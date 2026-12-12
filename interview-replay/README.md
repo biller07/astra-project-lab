@@ -4,6 +4,34 @@
 
 **English.** Interview Replay is an offline bilingual practice room for automation, QA and front-end interviews. Open [index.html](index.html) locally and choose **English**. Pick a track, start the timer, answer aloud, open the follow-up and compare the scripted answers. Confirm your own checklist and export a Markdown review. No sign-in, recording or grading.
 
+## 远端超时 · 同一日志能证明什么？
+
+**[直接打开面试题](remote.html)**。完整保留本目录文件后，双击 remote.html 即可离线使用。也可以从首页进入“远端超时”。无需服务器、安装依赖或真实服务。
+
+**English.** In the [remote timeout drill](remote.html), make a call from four local lines, then choose a policy. Inspect two possible remote histories and try an expired key or inconclusive lookup. Use **English** to switch languages without losing the current choice.
+
+1. 给虚构画板增加一块蓝砖。K7 是业务标识，A1 是首个请求。只看本地四行日志，判断能否断言远端执行情况，再选一个处理方案。
+2. 同时查看两种远端终态。对照首次凭证、后续操作、发送次数与最终业务次数。切换方案始终从原始超时点重算，结果不会叠加。
+3. 依次改为“去重键过期”和“查询无结论”。它们分别聚焦依赖该条件的方案。改选其他方案可对照哪一项会受影响。展开 45 秒口述题解释原因。
+4. Tab 或 Shift+Tab 移动，Enter 或空格选择。“重新判断”或刷新会清空进度。只使用原创合成记录，本地推演不发起远端调用，选择不写入文件、不进入常规复盘。
+
+<details>
+<summary>练习后展开 · 两种终态和两个失败样例</summary>
+
+本地日志始终为 PLAN K7、SEND A1、TIMEOUT A1 和 PENDING K7。超时只表示本地没按时收到响应。A 的远端终态 CLOSED_EMPTY 明确保证 A1 未执行且不能再生效。B 的远端终态 APPLIED 带有 R1。R1 证明这次业务提交，响应丢失是单独设定的模拟故障。两个世界各自从空画板开始，凭证只在一条推演内编号。
+
+| 方案 | A 未执行 | B 已执行，响应丢失 | 协作前提 |
+| --- | --- | --- | --- |
+| 无条件重试 | A2 新增 R1 | A2 新增 R2，共两次 | 远端没有用 K7 拦截重复。事后发现重复无法直接撤销 |
+| 远端按稳定键去重 | A2 新增 R1 | A2 复用 R1，共一次 | 同一业务范围内从首次请求起复用 K7 和相同内容。远端将生效结果与映射原子记录，保留期覆盖重试 |
+| 事后核对再决定 | 核实 A1 已关闭才补发 | 核实 R1 后停止，无需 A2 | 需要额外查询。只相信可信来源、匹配原请求与业务内容的明确终态 |
+
+键过期只移除映射，先前提交仍存在。B 此时即使重用 K7 仍会多写一笔。查询无结论时两边都暂停，不自动重发。复盘者可以看到实际为 0 次和 1 次，调用方看到的都是 UNKNOWN。查询缺失、记录延迟或未到终态都无法证明没有业务效果。
+
+[推演逻辑](remote.js) 限定单笔业务、最多补发一次、补发成功、没有并发。只让成功提交占用键，假定原子记录、同键同内容、终态可信。示例没有实际协议、凭证鉴真、跨系统事务或持久化，不能用于推断生产保证。运行时不依赖其他项目。
+
+</details>
+
 ## 回执排错 · 同一告警，三种结果
 
 **[开始排查](triage.html)**。打开本目录的 `triage.html` 或从首页选择“回执排错”。每例只提供 M1 超时、一次重投、告警页缺少业务回执和当前大小 4 B。先选择排查动作，拿到提交与内容两方面的证据再下判断。提交后可回看自己的排查顺序、完整摘要和事件序列。
@@ -95,16 +123,19 @@
 
 ## 离线复验
 
-在本目录运行。核心测试使用 Node.js 内置模块，开发验证使用 Node.js 24。最后两条只在已有 Playwright 和本机 Chrome 时使用。
+在本目录运行。核心测试使用 Node.js 内置模块，开发验证使用 Node.js 24。最后三条只在已有 Playwright 和本机 Chrome 时使用。
 
 ```sh
 node --test test.cjs ack.test.cjs ack-page.test.cjs poison.test.cjs poison-page.test.cjs triage.test.cjs triage-page.test.cjs triage-terminal.test.cjs
+node --test remote.test.cjs
 node ack-demo.cjs
 node sample.cjs
 node smoke.cjs
 node triage-smoke.cjs
+node remote-smoke.cjs
 ```
 
+- [远端超时测试](remote.test.cjs)核对共同日志、终态、重试次数、错误凭证与条件失效。[离线浏览器检查](remote-smoke.cjs)逐项比对两种语言下的 18 组结果、键盘操作、揭示时机和清空行为。
 - [回执排错浏览器检查](triage-smoke.cjs)核对三例、长摘要、按键和日志回放。[终端测试](triage-terminal.test.cjs)覆盖数字键、方向键、翻页和中英文混排折行。
 - [坏消息逻辑测试](poison.test.cjs)和[页面测试](poison-page.test.cjs)检查事件顺序、缺项、同秒状态、证据定位和清空。实际浏览器键盘检查在可选的 `smoke.cjs` 中。
 - [限时题测试](ack.test.cjs)覆盖计时边界、空项锁定、重练和变更事件后的判断。[页面测试](ack-page.test.cjs)在内存模拟控件上按 HTML 顺序加载脚本，完整走两轮。运行 `node ack-demo.cjs > ack-demo.md` 可重建合成对照表。

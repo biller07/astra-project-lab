@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Interview Replay · 远端超时</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="remote.css">
+  <script defer src="remote.js"></script>
+  <script defer src="remote-page.js"></script>
+</head>
+<body>
+<header><div class="wrap line">
+  <a class="brand" href="index.html">← Interview Replay</a>
+  <button id="lang" class="quiet">English</button>
+</div></header>
+<main class="wrap">
+  <div class="top">
+    <p class="kicker">REMOTE LAB　/　K7</p>
+    <button id="reset" hidden></button>
+  </div>
+  <h1 id="title" tabindex="-1"></h1>
+  <ol id="progress"></ol>
+  <div id="workspace"></div>
+  <noscript>请启用本地 JavaScript。This local exercise needs JavaScript.</noscript>
+  <footer id="privacy"></footer>
+</main>
+</body>
+</html>

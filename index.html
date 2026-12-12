@@ -33,12 +33,24 @@ nav small{margin-left:auto}
 footer{border-top:1px solid #bcc6b8;border-bottom:0;color:#536456;margin:18px 0 30px}
 @media(max-width:820px){section{display:block;margin:24px 0}video{margin:26px 0 0}.row{grid-template-columns:36px 1fr auto}.row .detail{grid-column:2/4;grid-row:2}.row strong{font-size:18px}.row .action{font-size:13px}nav small,header small{display:none}header{padding:15px 0}footer{display:block}h1 br{display:none}header strong{font-size:19px}nav{padding:16px 0}button{padding:5px 13px}}
 @media(max-width:420px){.row{grid-template-columns:26px 1fr auto;gap:6px;padding-inline:0}.row strong{font-size:16px}header a{font-size:13px}}
+#practice-set{border-top:1px solid #bdc8bd;padding:20px 0 24px}
+#practice-set h2{font-size:19px;margin:0 0 13px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+#practice-set h2 small{color:#9c4027;font-weight:600}
+.choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.choices a{padding:16px;min-height:108px;border-radius:8px;text-decoration:none;background:#e8ede3;display:flex;flex-direction:column;gap:8px;font-weight:600;line-height:1.45}
+.choices small{display:flex;justify-content:space-between;color:#924027;font-weight:600}
+.choices small:after{content:'↗';font-size:15px}
+.choices a:hover,.choices a:focus-visible{background:#163f36;color:#fff}
+.choices a:is(:hover,:focus-visible) small{color:#ffd2a8}
+.choices a.narrow{display:none}
+@media(max-width:900px){.choices{grid-template-columns:repeat(2,minmax(0,1fr))}.choices a{min-height:92px}.choices a.narrow{display:flex}.choices a.wide{display:none}}
+@media(max-width:530px){.choices{grid-template-columns:1fr;gap:7px}.choices a{padding:12px 14px;gap:3px;min-height:0;font-size:15px}}
 </style>
 <main>
-<header><strong>Astra Project Lab</strong><small>FIELD NOTES &nbsp; / &nbsp; VOL. 08</small><a href="README.md">使用说明 ↗</a></header>
+<header><strong>Astra Project Lab</strong><small>FIELD NOTES &nbsp; / &nbsp; VOL. 09</small><a href="README.md">使用说明 ↗</a></header>
 <section>
 <div>
-<div class="tag">10 PROJECTS &nbsp; / &nbsp; v1.6.0</div>
+<div class="tag">10 PROJECTS &nbsp; / &nbsp; v1.7.0</div>
 <h1>桥身转正了，<br>桥座为何<em>还缺面？</em></h1>
 <p>把三座桥都停在拆解 45% 的位置。打开「三维核对」，从正面看左桥座，再换到背面。哪一版能挡住你的视线？</p>
 <div class="links"><a id="bridge" href="showcase/v8/bridge.html">三维核对 · 同步旋转</a><a href="#catalog">全部项目 ↓</a><a id="routes" href="showcase/v6/routes.html">逐轮试跑 · 108 张图</a><a id="parts" href="receipt-lens/index.html#parts">分 P 对照</a><a id="predict" href="showcase/v3/v3-replay.html#predict">先猜再验证 · 3 题</a><a id="replay" href="showcase/v3/v3-replay.html">逐帧对比 →</a></div>
@@ -48,6 +60,16 @@ footer{border-top:1px solid #bcc6b8;border-bottom:0;color:#536456;margin:18px 0 
 <figcaption><a href="showcase/v8/bridge.mp4" download>下载桥座短片 · 38 秒</a><a href="showcase/v8/bridge.zh-Hans.vtt" download>中文字幕</a><a id="routeFilm" href="showcase/v6/routes.mp4">寻路 · 38 秒</a><a href="showcase/v6/routes.zh-Hans.vtt" download>寻路字幕</a><a id="comparisonFilm" href="showcase/v3/v3-replay.mp4">前后对照 · 30 秒</a><a id="originalFilm" href="showcase/build-notes.mp4">首版短片 · 28 秒</a></figcaption>
 </figure>
 </section>
+<aside id="practice-set" aria-labelledby="practice-title">
+<h2 id="practice-title">先猜，再查证据 <small>本期练习 · 任选一题</small></h2>
+<div class="choices">
+<a href="receipt-lens/recovery.html"><small>01　归档中断</small>重试成功，第二张色卡和原来一样吗？</a>
+<a href="deadline-lab/clock.html"><small>02　时区换算</small>同一天的 02:25，可能出现两次吗？</a>
+<a href="interview-replay/remote.html"><small>03　远端超时</small>没收到回复，能直接重发吗？</a>
+<a class="wide" href="trace-studio/examples/r010-weighted.svg"><small>04　静态寻路图</small>多走六步，为什么反而更省？</a>
+<a class="narrow" href="trace-studio/examples/r010-weighted-tall.svg"><small>04　静态寻路图</small>多走六步，为什么反而更省？</a>
+</div>
+</aside>
 <nav id="catalog" aria-label="筛选方向"></nav><div id="list"></div>
 <footer><span>ASTRA PROJECT LAB &nbsp;·&nbsp; MIT</span><span>演示使用合成样本及固定测试，结果仅对应标明的场景。</span></footer>
 </main>
@@ -56,7 +78,7 @@ const names=['全部','归档','3D 文旅','赛事数据','面试与系统','可
 const records=[
 ['ClipLoom','抖音与 B 站本地归档','Mac 离线示例中，只查 P2 显示一致，其他两项都完好吗？','https://github.com/biller07/cliploom/releases/latest'],
 ['Receipt Lens','只读归档体检','两次清单少了两个分 P，怎样核实文件还在不在？','receipt-lens'],
-['Pocket Peony','双语牡丹瓷展台','转动瓷花，拆开六层花瓣，保存带模型参数的观赏卡。','https://github.com/biller07/pocket-peony/releases/latest'],
+['Pocket Peony','双语牡丹瓷展台','保存一张瓷花观赏卡，再用 PNG 把原视角带回展台。','https://github.com/biller07/pocket-peony/releases/latest'],
 ['Arch Studio','参数化拱桥','在 45% 示例下导出三角面，核对桥座端面和向上轴。','arch-studio'],
 ['Hack Window','线上赛事筛选','两届共用一个网址，上一届的撤回会误伤下一届吗？','hack-window'],
 ['Deadline Lab','截止时间评测','复盘两次误报，找出更正公告中失效的时间。','deadline-lab'],

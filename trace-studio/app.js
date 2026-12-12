@@ -49,6 +49,7 @@ function loadRoute(text) {
   const data = TraceRoute.parse(text)
   mode(true)
   routeText = text
+  resetPoster()
   $('restore').hidden = false
   $('source').textContent = text.trim() === traceRouteExample.trim() ? 'Route Race · 合成示例' : 'Route Race · 导入地图'
   RoutePlayer.load(data)
@@ -57,6 +58,7 @@ $('routeDemo').onclick = () => loadRoute(traceRouteExample)
 function loadReport(data) {
   mode(false)
   routeText = ''
+  resetPoster()
   report = data
   summary = TraceReport.compare(report)
   const synthetic = report.source === 'synthetic'
@@ -198,15 +200,66 @@ document.querySelectorAll('[data-time]').forEach(el=>el.onclick=()=>{
   seek(Number(el.dataset.time)+(el.dataset.time==='2000'?2750:0))
 })
 $('filter').onchange = renderRows
-$('export').onclick = () => {
-  const contents = routeText ? RoutePlayer.exportSVG() : TraceExport.renderSVG(report)
+function saveSVG(contents,filename) {
   const url = URL.createObjectURL(new Blob([contents],{type:'image/svg+xml;charset=utf-8'}))
   const link = document.createElement('a')
   link.href = url
-  link.download = routeText ? 'route-'+RoutePlayer.algorithm()+'.svg' : 'trace-'+report.source+'.svg'
-  link.click()
-  setTimeout(()=>URL.revokeObjectURL(url),30000)
+  link.download = filename
+  try { link.click() }
+  finally { setTimeout(()=>URL.revokeObjectURL(url),30000) }
+}
+$('export').onclick = () => {
+  const contents = routeText ? RoutePlayer.exportSVG() : TraceExport.renderSVG(report)
+  saveSVG(contents,routeText ? 'route-'+RoutePlayer.algorithm()+'.svg' : 'trace-'+report.source+'.svg')
   notify('已生成 8 秒循环 SVG，可用浏览器打开。')
+}
+// Keep the last verified file separate from editable JSON and the live scrubber.
+const narrowPoster=matchMedia('(max-width:730px)')
+let layoutChosen=false
+$('posterLayout').value=narrowPoster.matches?'tall':'wide'
+narrowPoster.addEventListener('change',()=>{
+  if (layoutChosen) return
+  $('posterLayout').value=narrowPoster.matches?'tall':'wide'
+  if (!$('posterImage').hidden) poster(false)
+})
+function resetPoster() {
+  $('posterImage').hidden=true
+  $('posterImage').removeAttribute('src')
+  $('posterPreview').setAttribute('aria-expanded','false')
+  $('posterPreview').textContent='预览'
+  $('posterError').hidden=true
+}
+function poster(download) {
+  if (!routeText) return
+  const mode=$('posterMode').value, layout=$('posterLayout').value
+  try {
+    const svg=RouteStatic.renderSVG(routeText,mode,layout)
+    $('posterError').hidden=true
+    if (download) {
+      saveSVG(svg,'route-'+mode+'-'+layout+'.svg')
+      notify('已生成'+(mode==='weighted'?'加权':'等权')+'三算法静态图，含 RR1 实验码。')
+    } else {
+      const img=$('posterImage')
+      img.alt=(mode==='weighted'?'加权':'等权')+'终局。三算法数值见下方终局对照。'
+      img.className=layout
+      img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)
+      img.hidden=false
+      $('posterPreview').setAttribute('aria-expanded','true')
+      $('posterPreview').textContent='收起'
+    }
+  } catch {
+    $('notice').hidden=true
+    resetPoster()
+    $('posterError').textContent='未能生成静态图。请检查计费规则和浏览器的下载设置后重试。'
+    $('posterError').hidden=false
+  }
+}
+$('exportStatic').onclick=()=>poster(true)
+$('posterPreview').onclick=()=>$('posterImage').hidden?poster(false):resetPoster()
+$('posterMode').onchange=$('posterLayout').onchange=event=>{
+  if (event.target.id==='posterLayout') layoutChosen=true
+  if (!$('posterImage').hidden) poster(false)
+  else $('posterError').hidden=true
 }
 function example() { loadReport(TraceReport.parse(JSON.stringify(traceExample),true)) }
 $('restore').onclick = () => routeText ? loadReport(report) : example()

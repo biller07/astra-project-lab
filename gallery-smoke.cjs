@@ -194,6 +194,21 @@ async function exercise(p,name){
    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
    assert.equal(await p.locator('.row').count(),10)
    if (process.env.EVIDENCE)await p.screenshot({path:path.join(process.env.EVIDENCE,'home-'+width+'.png'),fullPage:true})
+   const choices=p.locator('#practice-set a:visible')
+   assert.equal(await choices.count(),4)
+   const destinations=['receipt-lens/recovery.html','deadline-lab/clock.html','interview-replay/remote.html',
+     'trace-studio/examples/r010-weighted'+(width<=900?'-tall':'')+'.svg']
+   for(const [i,dest] of destinations.entries()){
+    assert.equal(await choices.nth(i).getAttribute('href'),dest)
+    await choices.nth(i).press('Enter')
+    await p.waitForURL(url=>url.pathname.endsWith('/'+dest))
+    await p.waitForSelector(['#reset','#choice1','#lang','#rr1'][i],{state:'attached'})
+    if(i===3)assert.match((await p.textContent('#rr1')).replace(/\s/g,''),/^RR1[.].{111}$/)
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
+    await p.goBack()
+    await p.waitForSelector('#catalog')
+   }
+   console.log(width,'OK: four keyboard practice links and responsive poster')
    await predictions(p,width)
    if(process.argv.includes('--predictions-only')){
     assert.deepEqual(errors,[])

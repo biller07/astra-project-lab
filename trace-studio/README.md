@@ -1,6 +1,6 @@
 # Trace Studio
 
-Trace Studio replays two benchmark runs as an eight-second comparison and exports a self-contained animated SVG. Open `index.html` in a modern browser. No server, build step or network connection is needed. It also verifies Route Race replay JSON offline and compares searches round by round. The included examples use **synthetic** inputs.
+Trace Studio replays two benchmark runs as an eight-second comparison and exports a self-contained animated SVG. Open `index.html` in a modern browser. No server, build step or network connection is needed. It also verifies Route Race replay JSON offline. Compare searches round by round, or save one pricing rule and all three final routes as a self-contained static SVG. The included examples use **synthetic** inputs.
 
 Trace Studio 用中文界面回放两版测试结果。可以逐项核对失败、恢复通过和新增失败，也可以导出可独立打开的动画。
 
@@ -18,11 +18,26 @@ Trace Studio 用中文界面回放两版测试结果。可以逐项核对失败�
 
 **数据校验** 只接受 64 KiB 以内的 `route-race/replay-v1`。程序解码两份 RR1 实验码，核对预设、种子、起终点和全部地形，检查点、节点、步与轮四类单位。独立实现用有序集合逐次选取最小候选，重新计算并逐项比较六条轨迹的访问顺序、完整路径和代价。单位错误、重复字段、轨迹变更或两图不一致均拒绝导入，保留此前视图。校验只能确认内部一致性，无法证明文件来源。
 
-### 复验固定种子样本
+### 三算法终局图 · 同一规则下，哪条路更省？
 
-在 Route Race「种子对照」选择编号，打开单图后点击「导出回放」。将该 JSON 导入这里，无需改写旧文件。以 R010 为例，Dijkstra 和 A* 在加权地形分别扩展 217、92 个节点，代价同为 36 点，步数分别为 28、32。R011 不可达，三种算法访问和扩展均为 69，代价与步数留空。保留两个完整实验码即可还原准确地形，普通随机预设可能因重抽而得到另一张图。
+[打开 R010 加权对照图](examples/r010-weighted.svg) · [输入 JSON](examples/r010.json) · [打开不可达的 R011](examples/r011-weighted.svg) · [输入 JSON](examples/r011.json)
 
-界面根据原始访问序列另算扩展数。扩展指实际枚举相邻格子，终点出队后立即停止，已到达时扩展比访问少 1，搜索中或不可达时两者相等。单图读取继续严格校验 replay-v1，不额外引入字段。批量表格和汇总 JSON 供统计查阅，仅单图回放 JSON 可导入。导出的动画保留原访问计数，扩展数可在交互界面和终局对照查看。
+1. 打开 [Trace Studio](index.html) 后点「导入数据」，选上面的 R010 JSON，再点「生成回放」。没有文件也可直接点「路线回放示例」体验导出，内置示例使用另一张地图。
+2. 在双图下方的「三算法终局图」选择「加权 · 沙地 5 点」和横版或竖版，点「预览」，再点「下载静态 SVG」。屏幕宽度不超过 730 像素时默认竖版。手动指定布局后保留本页的选择。
+3. 将回放拖到第 0 轮，切换到 A*，再次下载。静态图始终使用已验证的三种算法终局。选「等权 · 沙地 1 点」重新导出，观察同一张图的变化。顶部「导出动态 SVG」仍生成所选算法两种计费的 8 秒动画。
+4. 用浏览器单独打开静态图。图底可选取 115 个字符的完整 RR1 实验码。若竖版复制时带入换行，先将四行连成一行。到 Route Race 的「实验码」窗口粘贴并载入，再导出回放 JSON 即可回到 Trace Studio。种子本身不能保证还原自定义地形。SVG 用于阅读和提取实验码，导入回放请用 JSON。
+
+| 固定输入 | BFS | Dijkstra | A* |
+| --- | --- | --- | --- |
+| R010 加权 | 26 步，54 点，扩展 237 个 | 28 步，36 点，扩展 217 个 | 32 步，36 点，扩展 92 个 |
+| R010 等权 | 26 步，26 点，扩展 237 个 | 26 步，26 点，扩展 237 个 | 26 步，26 点，扩展 56 个 |
+| R011 两种规则 | 不可达，扩展 69 个 | 不可达，扩展 69 个 | 不可达，扩展 69 个 |
+
+加权时每步先计 1 点，再给每个进入的沙地格加 4 点。R010 的 BFS 踩了 7 格沙地，26 + 7 × 4 = 54。Dijkstra 和 A* 分别踩 2 格与 1 格，总代价都是 36。S 为起点，G 为终点，图中坐标先列后行，从 1 开始。彩色方格表示扩展过的节点，实线连接最终路径，黄菱形为沙地。到达终点后不再展开它的邻居，所以扩展数比访问数少 1。R011 没有路径，步数和代价显示横线，扩展数等于访问数。
+
+**试一次错误恢复**　导入 R010 后再打开「导入数据」，把单位里的 points 改成 ms。点击「生成回放」会收到单位错误，取消可继续查看上一张图。即使只导出加权图，等权部分也必须通过复算。导出不使用编辑框内未提交的文字。
+
+两份样例由 Route Race 的固定种子研究生成，属于 Astra Project Lab 1.6.0 的合成样本。可在 Route Race「种子对照」选择 R010 或 R011，打开单图后导出回放。批量统计报告不属于单图协议。静态图包含计费、地形、起终点、种子及完整实验码，分享前请核对。图中没有脚本、动画、外链或外部字体。
 
 ## 基准测试 · 运行与演示
 
@@ -67,10 +82,13 @@ node --test tests/*.test.cjs
 
 ```sh
 node tests/offline.cjs
+node tests/static-browser.cjs
 ```
+
+静态图测试从两个 JSON 实际下载两种计费和两种排版的 8 份 SVG，读回 XML、路径坐标、扩展格、地形与实验码，检查文字边界和错误恢复。设定 EVIDENCE 时还会保留下载物和预览截图。
 
 ## 范围与局限
 
-路线模式支持固定 23 × 15 四向网格及两种计费规则，每次对比一种算法。基准模式只展示给定的观测数据，不执行基准测试，也不做显著性检验。请自行控制测量环境和重复次数。页面不持久化导入内容。图表可能截断长名称，明细和 SVG 保留原始名称。SVG 使用系统字体，静态查看器可能只显示完整对比帧。导出为 SVG，未提供 MP4 编码。页面回放与导出的动画采用不同布局，使用相同数据。
+路线模式支持固定 23 × 15 四向网格及两种计费规则，动态回放每次对比一种算法的两套规则，静态图固定一套规则对比三个算法。只验证了现代 Chrome 的本地下载与排版。其他 SVG 查看器对视口单位的支持和系统字体可能不同，窄屏推荐竖版。基准模式只展示给定的观测数据，不执行基准测试，也不做显著性检验。请自行控制测量环境和重复次数。页面不持久化导入内容。图表可能截断长名称，明细和 SVG 保留原始名称。动态 SVG 使用系统字体，静态查看器可能只显示完整对比帧。导出为 SVG，未提供 MP4 编码。页面回放与导出的动画采用不同布局，使用相同数据。
 
 [MIT 许可](LICENSE) · [变更记录](CHANGELOG.md)

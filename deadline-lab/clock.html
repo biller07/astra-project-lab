@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:">
+  <title>夏令时练习 · Deadline Lab</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="clock.css">
+  <script src="clock-data.js" defer></script>
+  <script src="clock.js" defer></script>
+</head>
+<body>
+<header>
+  <a href="index.html">‹　Deadline Lab</a>
+  <span>夏令时练习　/　离线</span>
+</header>
+<main>
+  <noscript>请启用 JavaScript，或在项目目录用 python3 -B clock_lab.py 核对全部八个时刻。</noscript>
+  <h1>这个时间，能确定<em>唯一截止点</em>吗？</h1>
+  <p class="lead">先预测有几个不同的 UTC 时刻能对应这条输入。只有一个时，才给出投稿截止。</p>
+  <nav aria-label="练习进度">
+    <div id="steps"></div>
+    <span id="progress"></span>
+    <button id="reset">全部重来</button>
+  </nav>
+  <div class="panels">
+    <section class="task" aria-labelledby="question">
+      <h2 id="question" tabindex="-1"></h2>
+      <div class="reading">
+        <svg viewBox="0 0 100 100" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round">
+          <circle cx="50" cy="50" r="45" stroke-width="2"/>
+          <path d="M50 11v6 M89 50h-6 M50 89v-6 M11 50h6" stroke-width="3"/>
+          <path d="M50 11v3 M89 50h-3 M50 89v-3 M11 50h3" transform="rotate(30 50 50)" stroke-width="2"/>
+          <path d="M50 11v3 M89 50h-3 M50 89v-3 M11 50h3" transform="rotate(60 50 50)" stroke-width="2"/>
+          <path id="hour" d="M50 50V29" stroke-width="5"/>
+          <path id="minute" d="M50 50V19" stroke-width="3" stroke="#73e3c3"/>
+          <circle cx="50" cy="50" r="3.5" fill="#73e3c3" stroke="none"/>
+        </svg>
+        <div><span id="date"></span><strong id="clock"></strong><span id="place"></span></div>
+      </div>
+      <code id="stamp"></code>
+      <h3 id="prompt">你的预测 · 有效 UTC 候选数</h3>
+      <div id="choices" role="group" aria-labelledby="prompt">
+        <button id="choice0"><b>0</b>不存在</button>
+        <button id="choice1"><b>1</b>唯一</button>
+        <button id="choice2"><b>2</b>有歧义</button>
+      </div>
+      <div class="actions">
+        <button id="check" disabled>核对预测</button>
+        <button id="retry" hidden>重试本题</button>
+      </div>
+      <p id="feedback" role="status"></p>
+    </section>
+
+    <section class="notes" aria-label="核对证据">
+      <div id="waiting">
+        <h2>怎样核对？</h2>
+        <ol>
+          <li><strong>试算偏移</strong>地区名要查当地时区规则。明确写出的偏移量可以直接使用。</li>
+          <li><strong>换回原地</strong>把每次试算得到的 UTC 换回当地，检查日期和时分是否仍与输入一致。</li>
+          <li><strong>去重后再数</strong>排除换不回原值的结果。两次试算得到同一个 UTC，只计一次。</li>
+        </ol>
+        <p>选好答案，点「核对预测」查看本题的实际换算过程。</p>
+      </div>
+      <div id="proof" hidden>
+        <h2 id="result" tabindex="-1"></h2>
+        <p id="decision"></p>
+        <p id="explanation"></p>
+        <h3>试算记录 · 按输入的时区回算</h3>
+        <div id="attempts"></div>
+        <p id="warning"></p>
+        <button id="advance">下一道未核对题</button>
+      </div>
+    </section>
+  </div>
+  <section id="recap" hidden>
+    <h2 id="recap-title" tabindex="-1">八题对照</h2>
+    <p>比较同一钟面对应的两个偏移，再看豪勋爵岛半小时的切换。选上方题号可回看证据。</p>
+    <ol id="answers"></ol>
+  </section>
+</main>
+<footer>原创合成输入 · 本地 Python 与 IANA 时区规则预先计算。练习独立于两组固定评测，刷新即清空。</footer>
+</body>
+</html>

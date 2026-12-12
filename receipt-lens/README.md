@@ -2,7 +2,26 @@
 
 用一份清单检查测试目录，也可直接对比两份回执，逐项查看中断前后留下的证据。整个过程在浏览器本地进行，源文件只读。
 
-**[试试 B 站分 P](index.html#parts)**　·　**[打开目录体检](index.html)**　·　**[打开回执对比](index.html#compare)**　·　[小屏预览](docs/compare-mobile.png)　·　[English](#english)　·　[版本记录](CHANGELOG.md)　·　[MIT](LICENSE)
+**[试试三页归档中断](recovery.html)**　·　**[试试 B 站分 P](index.html#parts)**　·　**[打开目录体检](index.html)**　·　**[打开回执对比](index.html#compare)**　·　[小屏预览](docs/compare-mobile.png)　·　[English](#english)　·　[版本记录](CHANGELOG.md)　·　[MIT](LICENSE)
+
+## 重试后，第二张色卡一样吗？
+
+双击 [recovery.html](recovery.html)，无需服务器、登录或选择本机目录。请保留项目中的脚本和样式文件。练习使用 ClipLoom 0.7.0 三页中断测试里的合成字节和两份 v1 回执的核对字段。
+
+1. **只看回执**。第 2 张色卡已保存，清单提交失败。前次这条记录只有文件名和 `pending: true`。用户点击「核对这一项并继续」后，ClipLoom 重新接收该项，两遍读取本地文件并核对大小与 SHA-256，匹配后才补记。先选一个判断，看看前次究竟留下了哪些证据。
+2. **再查目录**。回答后会自动检查原样目录。点「改 1 字节」，再点「缺第 2 张」。三次始终采用后次清单，分别得到 3 项通过、1 项损坏、1 项缺失。等长反例只把第 524305 个字节从十六进制 `02` 改为 `03`，名称、大小、修改时间保持不变。界面显示末 5 字节供观察，体检按完整摘要判断。
+3. **交给另一个人复查**。展开「查看两份原始核对字段」，分别保存前次与后次 JSON。打开[原回执对比](index.html#compare)，依次导入这两份文件。预期为第 1 项内容一致、第 2 项无法确认、第 3 项仅在后次。重试后首次得到的摘要无法追溯第 2 项的历史内容，当前目录中缺失也不能说明文件为何不在。
+
+本练习仅用内存中的合成文件，未接入平台。文件头和填充字节只用于校验测试。页面不补写回执，不修复文件。点击「重新练习」可清除本轮判断与体检结果。
+
+### 把中断题做成单个 HTML 文件
+
+只需 Python 3，在本目录中执行下面两行。第一行创建新文件，已有同名文件时会停止。第二行只比较内容。生成的 HTML 内含样例、摘要计算、样式、图标和 MIT 许可，直接双击即可作答，仍可下载两份合成回执。如需导入对比，请保留完整项目。
+
+```sh
+python3 -B build-recovery.py Receipt-Lens-Recovery-0.4.0.html
+python3 -B build-recovery.py --check Receipt-Lens-Recovery-0.4.0.html
+```
 
 ## 本次只选 P2，另外两项去哪了？
 
@@ -121,14 +140,19 @@ node examples/create-demo.cjs
 
 ## 离线测试
 
-Node.js 22+ 的标准库即可运行 31 项合成测试。浏览器的 12 组测试另需本机可解析的 Playwright 与 Chrome。测试在临时目录内生成样本，使用独立的离线上下文，检查双回执方向、旧清单、输入隔离、拖放、目录输入、下载脱敏、动画、筛选、分 P 范围、归档取消、前次清单转入目录体检和六档视口，最后比对源文件名称、字节哈希和修改时间。
+Node.js 22+ 的标准库即可运行 41 项合成测试。浏览器检查另需本机可解析的 Playwright 与 Chrome。测试在临时目录内生成样本，使用独立的离线上下文，检查双回执方向、旧清单、输入隔离、拖放、目录输入、下载脱敏、动画、筛选、分 P 范围、归档取消、前次清单转入目录体检和六档视口，最后比对源文件名称、字节哈希和修改时间。
 
 ```sh
 node --test tests/*.test.cjs
 node tests/browser.cjs
+node tests/recovery-browser.cjs
 ```
 
+三页练习新增 10 项 Node 检查。单独运行 `node --test tests/recovery.test.cjs` 即可复验。其浏览器检查覆盖五档宽度、首次体检前无文件读取、切换和重置，以及将两份下载的 JSON 导入原页面并核对脱敏报告。
+
 ## English
+
+Open [the three-page recovery exercise](recovery.html) to compare two synthetic ClipLoom 0.7.0 receipts. A later digest cannot establish what the earlier pending file contained. Check three in-memory folders against the same completed receipt. One matches, one differs by a single byte, and one lacks the second file. You can save both receipt projections and import them into the original comparison page.
 
 Choose **回执对比** (Compare receipts) to inspect two v1 JSON manifests without reading the archive. Try the interrupted transfer and retry example, then select **旧版无摘要** to remove the digests. Choose **B 站分 P** to compare all three parts against a single selection. The v2 comparison report marks paths as beforeOnly or afterOnly. It cannot establish file deletion. Check the two sample folders against the full receipt to see how identical receipts can coexist with zero or two missing paths. Pending records remain inconclusive. Equal sizes require two matching SHA-256 digests to establish a content match.
 

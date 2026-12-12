@@ -140,3 +140,35 @@ test('Trace Studio reconstructs all six runs for each frozen Route Race map', ()
     }
   }
 })
+
+test('Every static experiment code reconstructs its map, pricing and exact replay', () => {
+  const {decode} = require('./route-race/experiment.js')
+  const {rows} = require('./route-race/study/results.json')
+  const {renderSVG} = require('./trace-studio/route-static.js')
+  const seen = new Set()
+  for(const row of rows){
+    const exp = decode(row.code)
+    const original = exporter.stringify(exp)
+    const id = row.id.toLowerCase()
+    const bundled = ['r010','r011'].includes(id)
+    if(bundled) assert.equal(read('trace-studio/examples/'+id+'.json'),original)
+    for(const mode of ['uniform','weighted']){
+      const weighted = mode === 'weighted'
+      const expected = exporter.stringify({...exp,weighted})
+      for(const layout of ['wide','tall']){
+        const svg = renderSVG(original,mode,layout)
+        const text = svg.match(/<text id="rr1"[^>]*>(.*?)<\/text>/s)[1].replace(/<[^>]+>/g,'')
+        assert.equal(text.length,115)
+        const decoded = decode(text)
+        assert.equal(decoded.weighted,weighted)
+        assert.equal(exporter.stringify(decoded),expected,row.id+' '+mode+' '+layout)
+        if(bundled && weighted && (layout==='wide' || id==='r010')){
+          const suffix = layout==='wide' ? '' : '-tall'
+          assert.equal(read('trace-studio/examples/'+id+'-weighted'+suffix+'.svg'),svg)
+        }
+        seen.add([row.id,mode,layout].join('/'))
+      }
+    }
+  }
+  assert.equal(seen.size,432)
+})

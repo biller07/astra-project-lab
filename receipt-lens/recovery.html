@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'">
+  <title>第二张色卡 · Receipt Lens 离线练习</title>
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="recovery.css">
+  <script src="core.js" defer></script>
+  <script src="recovery-sample.js" defer></script>
+  <script src="recovery.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="wrap top">
+      <div class="brand"><img src="mark.svg" alt="" width="34" height="34">Receipt Lens</div>
+      <span class="local">合成数据 · 离线只读</span>
+      <button id="reset" type="button"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M3 9a7 7 0 1 1 1.9 6M3 3v6h6"/></svg>重新练习</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <div>
+        <div class="eyebrow">CLIPLOOM 0.7.0 <span>/</span> 三页归档中断</div>
+        <h1>重试后，第二张色卡一样吗？</h1>
+        <p>每页一张色卡。第 2 张已保存，清单提交失败。重启后，用户点击「核对这一项并继续」，后次回执列齐了三项。</p>
+      </div>
+      <div class="deck" aria-hidden="true"><i>01</i><i>02</i><i>03</i></div>
+    </div>
+    <noscript>练习需要 JavaScript，请在本地浏览器打开完整的练习页。</noscript>
+    <div class="panels">
+      <section aria-labelledby="compare-title">
+        <div class="heading"><span class="step">01</span><h2 id="compare-title">对比两份回执</h2><span class="hint">未读目录</span></div>
+        <p class="lead">看第 2 行。两次的文件名都是 <code>色卡_02_图001.jpg</code>。</p>
+        <table>
+          <caption class="sr">三张色卡的大小和摘要前八位。前次中断，后次已完成</caption>
+          <thead><tr><th>色卡</th><th>中断时</th><th>核对后</th><th>对比</th></tr></thead>
+          <tbody id="history"></tbody>
+        </table>
+        <div class="tiny">上表显示字节数和 SHA-256 前 8 位。核对使用完整摘要。</div>
+        <fieldset>
+          <legend>仅凭两份回执，能判断第 2 张的内容吗？</legend>
+          <div class="choices" id="answers">
+            <button data-answer="same" aria-pressed="false">内容一致</button>
+            <button data-answer="changed" aria-pressed="false">内容变化</button>
+            <button data-answer="uncertain" aria-pressed="false">无法确认</button>
+          </div>
+        </fieldset>
+        <div class="note" id="explain" role="status">选一个判断，查看每行的对比结果，再试三种合成目录。</div>
+      </section>
+      <section aria-labelledby="audit-title">
+        <div class="heading"><span class="step">02</span><h2 id="audit-title">检查当前目录</h2><span id="progress" class="hint">已试 0 / 3</span></div>
+        <p class="lead">固定使用后次清单。切换第 2 张，重新体检。</p>
+        <fieldset id="modes" disabled>
+          <legend class="sr">切换第 2 张的当前状态</legend>
+          <div class="choices">
+            <button data-mode="original" aria-pressed="false">保持原样</button>
+            <button data-mode="changed" aria-pressed="false">改 1 字节</button>
+            <button data-mode="missing" aria-pressed="false">缺第 2 张</button>
+          </div>
+        </fieldset>
+        <div id="waiting" class="waiting">
+          <svg aria-hidden="true" viewBox="0 0 166 98">
+            <path d="M18 75V19a6 6 0 0 1 6-6h35l12 11h67a7 7 0 0 1 7 7v40" fill="#a5c1fc" stroke="#7798e8"/>
+            <g fill="white" stroke="#7798e8"><rect x="28" y="31" width="33" height="42" rx="4"/><rect x="65" y="21" width="33" height="42" rx="4"/><rect x="102" y="31" width="33" height="42" rx="4"/></g>
+            <path d="M35 40h19" stroke="#57b9ac" stroke-width="6"/><path d="M72 30h19" stroke="#ffb151" stroke-width="6"/><path d="M109 40h19" stroke="#6b8ae9" stroke-width="6"/>
+            <path d="M12 51q-2-7 6-7h129q8 0 6 7l-7 31q-1 6-7 6H26q-6 0-7-6Z" fill="#d6e4ff" stroke="#7798e8"/>
+            <path d="M66 57h33" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+          </svg>
+          <strong>先做第 1 步，再打开合成目录</strong>
+          <p>无需选择本机文件。三组数据均在内存中生成。</p>
+        </div>
+        <div id="audit" hidden>
+          <div id="outcome" role="status" aria-live="polite"></div>
+          <div id="evidence" hidden>
+            <table>
+              <caption class="sr">后次清单与当前合成目录逐项核对</caption>
+              <thead><tr><th>色卡</th><th>当前大小</th><th>体检结果</th></tr></thead>
+              <tbody id="current"></tbody>
+            </table>
+            <div class="bytes"><span>第 2 张 · 末 5 字节</span><code id="tail"></code></div>
+            <p class="note" id="finding"></p>
+          </div>
+        </div>
+      </section>
+    </div>
+    <div id="recap" hidden role="status"></div>
+    <details>
+      <summary>查看两份原始核对字段 <span>v1 · JSON</span></summary>
+      <p>ClipLoom 的合成测试中，第 2 张接收了两次，只写入一次。第二次接收时，程序读了两遍本地文件，确认与本次来源相符后才补交清单。这里仅保留两份回执中的 version 和 files。修改时间是测试计数值。可另存后在 Receipt Lens 的「回执对比」中重新导入。</p>
+      <div class="inputs">
+        <div><h3>中断时 <a download="interrupted.json" id="download-before">保存前次 JSON</a></h3><pre id="before"></pre></div>
+        <div><h3>核对后 <a download="confirmed.json" id="download-after">保存后次 JSON</a></h3><pre id="after"></pre></div>
+      </div>
+    </details>
+    <footer>色卡仅为合成字节，未生成真实图片。练习只复查两份记录和当前样本，不访问平台、不补写清单。</footer>
+  </main>
+</body>
+</html>

@@ -13,6 +13,7 @@
   <script defer src="route.js"></script>
   <script defer src="route-example.js"></script>
   <script defer src="route-graphic.js"></script>
+  <script defer src="route-static.js"></script>
   <script defer src="route-player.js"></script>
   <script defer src="app.js"></script>
 </head>
@@ -48,6 +49,32 @@
         <select id="rSpeed" aria-label="路线回放速度"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
       </div>
     </div>
+    <section class="panel poster" aria-labelledby="posterTitle">
+      <div class="poster-row">
+        <div>
+          <h2 id="posterTitle">三算法终局图</h2>
+          <p>固定一种计费规则，保留完整实验码。上方轮次和算法选择不影响此图。</p>
+        </div>
+        <div class="poster-options">
+          <label>计费规则
+            <select id="posterMode">
+              <option value="weighted">加权 · 沙地 5 点</option>
+              <option value="uniform">等权 · 沙地 1 点</option>
+            </select>
+          </label>
+          <label>布局
+            <select id="posterLayout">
+              <option value="wide">横版并排</option>
+              <option value="tall">竖版分行</option>
+            </select>
+          </label>
+          <button id="posterPreview" aria-controls="posterImage" aria-expanded="false">预览</button>
+          <button id="exportStatic" class="primary"><i data-icon="down"></i>下载静态 SVG</button>
+        </div>
+      </div>
+      <p id="posterError" role="alert" hidden></p>
+      <img id="posterImage" hidden alt="">
+    </section>
     <div class="panel race-summary">
       <div class="split"><h2>终局对照</h2><span>等权 → 加权</span></div>
       <div id="raceTotals"></div>
@@ -93,7 +120,7 @@
     <p id="empty" hidden>所有用例的通过状态均未改变。</p>
   </section>
   </div>
-  <footer>Trace Studio 1.2.0 <span>耗时差按变更后减变更前计算，失败项不参与比较。</span></footer>
+  <footer>Trace Studio 1.3.0 <span>耗时差按变更后减变更前计算，失败项不参与比较。</span></footer>
 </main>
 <dialog id="editor" aria-labelledby="editorTitle">
   <div class="split"><h2 id="editorTitle">导入回放数据</h2><button class="plain close" aria-label="关闭"><i data-icon="close"></i></button></div>
@@ -107,7 +134,7 @@
 <dialog id="guide" aria-labelledby="guideTitle">
   <div class="split"><h2 id="guideTitle">数据格式</h2><button class="plain close" aria-label="关闭"><i data-icon="close"></i></button></div>
   <h3>Route Race 回放</h3>
-  <p>在 Route Race 点击「导出回放」，导入生成的 JSON 文件。程序核对两个实验码，复算六条轨迹。路径代价、节点、步数与轮次各自计量。导出 SVG 仅展示所选算法，复验请保留原始 JSON。</p>
+  <p>在 Route Race 点击「导出回放」，导入生成的 JSON 文件。程序核对两个实验码，复算六条轨迹。路径代价、节点、步数与轮次各自计量。动态 SVG 展示所选算法的两种计费。静态 SVG 展示同一计费下三种算法的终局，附 RR1 实验码。导入时请使用原始 JSON。</p>
   <h3>基准测试</h3>
   <p>两版各提供 1–12 项用例，名称唯一且两版一致。version 最长 18 个字符，name 最长 24 个字符。ms 是毫秒数，取值 0–999999.99，最多两位小数。ok 是表示是否通过的布尔值。</p>
   <pre id="snippet"></pre>

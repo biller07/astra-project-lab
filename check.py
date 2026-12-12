@@ -1,6 +1,8 @@
 """Run the component tests on local fixtures. No accounts or internet needed."""
 import re
 import subprocess
+import tempfile
+import hashlib
 import sys
 from pathlib import Path
 from html.parser import HTMLParser
@@ -36,6 +38,14 @@ def run(name):
     for subpage in sorted(folder.glob('*.html')):
         if subpage.name != 'index.html':
             Markup(subpage)
+    if name == 'receipt-lens':
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "Recovery.html"
+            cmd = [sys.executable, "-B", "build-recovery.py"]
+            for flags in ([], ["--check"]):
+                subprocess.run(cmd+flags+[str(out)], cwd=folder, check=True, stdout=subprocess.PIPE, timeout=15)
+            if hashlib.sha256(out.read_bytes()).hexdigest() != "34e0909581efbb87fc6d241a5a315910fb12f7a5cb1b5d87831547bbab0dc916":
+                raise ValueError("Recovery bundle differs from the reviewed release")
     if name == 'integration':
         args = ['node', '--test', 'integration.test.cjs']
     elif name in ('hack-window','deadline-lab'):

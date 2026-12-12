@@ -21,6 +21,14 @@
 | 09 [Trace Studio](trace-studio/) | 导入两版样本，导出 SVG 回放 | 排除失败项，检查同名用例是否配对 |
 | 10 [Route Race](route-race/) | 在加权网格下比较三种路径搜索 | 同时观察步数、总代价与访问节点 |
 
+## 1.7.0 换个人，能复现吗？
+
+- [归档中断](receipt-lens/recovery.html)　把两份合成回执交给同伴，请对方判断第二项能否确认。再分别检查原样、改动一字节、缺一张色卡的目录。可单独下载 [39,830 字节的离线练习](https://github.com/biller07/astra-project-lab/releases/download/v1.7.0/Receipt-Lens-Recovery-0.4.0.html)。
+- [时区八题](deadline-lab/clock.html)　先猜有几个有效时刻，再查看 UTC 候选与当地回算。留意豪勋爵岛和墨尔本切换的分钟数。
+- [超时面试题](interview-replay/remote.html)　四行相同日志，两种远端终态。用三种策略核对写入次数，再切换到去重键失效或查询没有结论。
+- [R010 竖版](trace-studio/examples/r010-weighted-tall.svg) · [横版](trace-studio/examples/r010-weighted.svg) · [R011 不可达](trace-studio/examples/r011-weighted.svg)　在 [Trace Studio](trace-studio/index.html) 导入 [R010 JSON](trace-studio/examples/r010.json) 即可自行生成。复制图底实验码，去掉换行，在 [Route Race](route-race/index.html) 载入并导出回放。跨项目测试会对 108 张地图的两种计费和横竖排版逐一核对，共 432 张图。
+- [Pocket Peony 1.2.0](https://github.com/biller07/pocket-peony/releases/tag/v1.2.0) 可从原始 PNG 读回瓷花参数。把展台保存的卡交给导览，核对视角和釉色。
+
 ## 1.6.0 怎样验证修复真的生效了？
 
 - [转了轴，为什么桥座仍缺面？](showcase/v8/bridge.html) 点「三维核对」，选「左桥座」和「前端」。同一姿态下，原版和仅转轴版都能看穿。切成三角面再导入后，桥座封闭。选「全桥」核对三次保存的 Model I/O 导入结果，开口边依次为 20、20、0。[实验条件与复验](showcase/v8/README.md) · [字幕](showcase/v8/bridge.zh-Hans.vtt)
@@ -75,6 +83,8 @@
 - 所有界面示例和性能输入只用于说明方法。演示和源码由 AI 辅助制作，呈现任务与项目迭代，不用于给模型评级。工具不需要上传个人文件。使用本地导出时，请自行保管记录。
 
 ## English
+
+Try the [bilingual timeout exercise](interview-replay/remote.html#en). Read the local log, choose a retry policy, then compare two remote histories and their receipts.
 
 Ten small projects, five pairs of engineering questions. Download and extract this repository, then open `index.html`. Eight browser demos work locally. The two separately released projects are linked above. Try [three prediction questions](showcase/v3/v3-replay.html#predict) before watching the 30-second comparison. Explore [108 weighted maps](showcase/v6/routes.html) or [compare receipt coverage with two directories](receipt-lens/index.html#parts). Switch to 静读 for 11 stills with captions. Try the Y-up triangle export in [Arch Studio](arch-studio/index.html) and step through six synthetic notices in [Hack Window](hack-window/index.html). Compare [three captured 3D imports](showcase/v8/bridge.html), or [predict a consumer crash](queue-clinic/commit.html) and check the results against temporary SQLite databases. All four silent films include Chinese captions. The code and fixtures are intended for reproducible practice. Results on the fixed examples are not predictions of real-world performance.
 

@@ -6,6 +6,7 @@ import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import NamedTuple
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 
@@ -26,8 +27,9 @@ DATASETS = {"original": "原始组", "revisions": "更正组"}
 METHODS = {"baseline": "末项基线", "previous": "原版规则", "rule": "当前规则"}
 ROOT = Path(__file__).resolve().parent
 UTC = timezone.utc
+# Match the declared clock range before fromisoformat can normalise 24:00.
 STAMP = re.compile(
-    r"(?P<wall>[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(?::[0-9]{2})?)"
+    r"(?P<wall>[0-9]{4}-[0-9]{2}-[0-9]{2}T(?:[01][0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9])?)"
     r"(?:(?P<offset>Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])|\[(?P<zone>[^]]+)\])?"
 )
 
@@ -39,8 +41,18 @@ def zone(name):
         raise ValueError("找不到时区，请检查 IANA 名称和本机时区库。") from None
 
 
-def instant(stamp, *, require_offset=False):
-    """Return UTC only when the input identifies one unique instant."""
+class Conversion(NamedTuple):
+    assumed: datetime
+    utc: datetime
+    returned: datetime
+
+    @property
+    def valid(self):
+        return self.returned.replace(tzinfo=None) == self.assumed.replace(tzinfo=None)
+
+
+def conversions(stamp, *, require_offset=False):
+    """Keep each round trip, including unsuccessful and duplicate trials."""
     match = STAMP.fullmatch(stamp) if isinstance(stamp, str) else None
     if not match:
         raise ValueError("需要完整的日期、时分与时区。")
@@ -51,19 +63,32 @@ def instant(stamp, *, require_offset=False):
         raise ValueError("日期或时刻无效。") from None
     if offset:
         suffix = "+00:00" if offset == "Z" else offset
-        return datetime.fromisoformat(wall + suffix).astimezone(UTC)
-    if require_offset or not name:
-        raise ValueError("缺少明确的时区偏移量。")
+        inputs = [datetime.fromisoformat(wall + suffix)]
+    else:
+        if require_offset or not name:
+            raise ValueError("缺少明确的时区偏移量。")
+        tz = zone(name)
+        inputs = [clock.replace(tzinfo=tz, fold=f) for f in (0, 1)]
+    trials = []
+    for assumed in inputs:
+        utc = assumed.astimezone(UTC)
+        trials.append(Conversion(assumed, utc, utc.astimezone(assumed.tzinfo)))
+    return trials
 
-    # Both folds must survive a UTC round trip. Ordinary times collapse to one.
-    tz = zone(name)
-    options = {clock.replace(tzinfo=tz, fold=f).astimezone(UTC) for f in (0, 1)}
-    valid = {t for t in options if t.astimezone(tz).replace(tzinfo=None) == clock}
+
+def utc_candidates(trials):
+    """Compare in UTC. Two local times with different folds can compare equal."""
+    return sorted({t.utc for t in trials if t.valid})
+
+
+def instant(stamp, *, require_offset=False):
+    """Return UTC only when the input identifies one unique instant."""
+    valid = utc_candidates(conversions(stamp, require_offset=require_offset))
     if not valid:
         raise ValueError("当地时钟跳过了这一时刻。")
     if len(valid) > 1:
         raise ValueError("当地时钟两次经过这一时刻，需注明偏移量。")
-    return valid.pop()
+    return valid[0]
 
 
 def infer(timeline, *, last=False, previous=False):

@@ -6,6 +6,8 @@ from pathlib import Path
 import subprocess
 import sys
 
+import clock_lab
+
 ROOT = Path(__file__).resolve().parent
 
 
@@ -22,14 +24,18 @@ def main():
         reports[name] = json.loads(result)
     payload = json.dumps(reports, ensure_ascii=False, indent=2)
     expected = "// Derived from synthetic fixtures by build_demo.py.\nconst DATA = " + payload + ";\n"
-    target = ROOT / "report.js"
-    if args.check:
-        if not target.exists() or target.read_text(encoding="utf-8") != expected:
-            sys.exit("Report is stale. Run python3 -B build_demo.py")
-        print("OK · report.js matches the offline CLI")
-    else:
-        target.write_text(expected, encoding="utf-8")
-        print("Built report.js")
+    clocks = json.dumps(clock_lab.exercise(), ensure_ascii=False, indent=2)
+    outputs = {"report.js": expected,
+               "clock-data.js": "// Separate practice, no benchmark scores.\nconst CLOCKS = " + clocks + ";\n"}
+    for name, content in outputs.items():
+        target = ROOT / name
+        if args.check:
+            if not target.exists() or target.read_text(encoding="utf-8") != content:
+                sys.exit(f"{name} is stale. Run python3 -B build_demo.py")
+            print(f"OK · {name} matches the offline CLI")
+        elif not target.exists() or target.read_text(encoding="utf-8") != content:
+            target.write_text(content, encoding="utf-8")
+            print("Built " + name)
 
 
 if __name__ == "__main__":

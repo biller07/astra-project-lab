@@ -84,3 +84,25 @@
   #raceTotals b{display:block;margin:4px 0 0}
 }
 @media(max-width:400px){.mode-values{font-size:11px}}
+
+/* The static comparison always uses one rule across all three algorithms. */
+.poster{margin-top:19px;padding:21px 30px}
+.poster-row,.poster-options{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.poster-row{justify-content:space-between;gap:16px}
+.poster-row p{margin-top:5px}
+.poster-options{align-items:flex-end}
+.poster-options label{display:grid;gap:5px}
+.poster-options select,.poster-options button{min-height:44px}
+.poster-options select{color:var(--ink);font-size:14px;padding-inline:10px}
+#posterImage{margin:20px auto 0;width:100%;display:block;border-radius:12px}
+#posterImage.tall{max-width:480px}
+#posterError{color:var(--bad);margin-top:12px}
+@media(max-width:730px){
+  .poster{padding:16px 14px}
+  .poster-options{display:grid;width:100%;grid-template-columns:1.2fr 1fr;gap:10px}
+  .poster-options label,.poster-options select{min-width:0;width:100%}
+  .poster-options select{font-size:13px;padding-inline:5px}
+  .poster-options button{padding-inline:5px}
+  #exportStatic{grid-column:1;grid-row:2}
+  #posterImage{max-width:none;border-radius:6px}
+}
