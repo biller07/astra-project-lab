@@ -1,6 +1,6 @@
 'use strict'
 const WatchFilters=(()=>{
- const format='local-watch/1',starFormat='local-watch/2'
+ const format='local-watch/1',starFormat='local-watch/2',termsFormat='local-watch/3'
  const limit=24
  const fail=msg=>{throw new Error(msg)}
  const normalize=s=>s.trim().normalize('NFC')
@@ -58,17 +58,60 @@ const WatchFilters=(()=>{
   }
   return out
  }
+ function tokens(value){
+  const text=field(value,80)
+  if(!text)return []
+  const seen=new Map()
+  for(const raw of text.split(/[,，]/)){
+   const term=normalize(raw)
+   if(term&&!seen.has(fold(term)))seen.set(fold(term),term)
+  }
+  if(!seen.size)fail('请填入词语或清空输入，不能只填逗号。')
+  if(seen.size>10)fail('包含词和排除词每栏最多 10 个。')
+  return [...seen.values()]
+ }
+ function titleTerms(raw){
+  shape(raw,['any','none'])
+  const any=tokens(raw.any),none=tokens(raw.none)
+  if(!any.length&&!none.length)fail('请至少填一个标题词。')
+  if(any.length&&any.every(word=>none.some(skip=>fold(word).includes(fold(skip)))))
+   fail('所有包含词都会被排除，请调整条件。')
+  return {any:any.join('，'),none:none.join('，')}
+ }
+ function termKey(t){
+  return t?['any','none'].map(k=>tokens(t[k]).map(fold).sort()):null
+ }
+ function titleHits(row,terms){
+  const label=fold(row.label)
+  const hits=phrase=>tokens(phrase).filter(word=>label.includes(fold(word)))
+  return {any:hits(terms.any),none:hits(terms.none)}
+ }
+ function bidEvidence(row,q){
+  const label=fold(row.label),area=fold(row.area||'')
+  function where(value){
+   if(!value)return []
+   const word=fold(value),fields=[]
+   if(label.includes(word))fields.push('标题')
+   if(area.includes(word))fields.push('来源地区')
+   if(!fields.length&&(label+' '+area).includes(word))fields.push('标题与来源地区拼接')
+   return fields
+  }
+  return {placeFields:where(q.place),keywordFields:where(q.keyword),
+   matchedTerms:q.terms?titleHits(row,q.terms).any:[],exactRegion:q.dimension||null}
+ }
  function rule(raw){
   const hasStar=raw!=null&&Object.hasOwn(raw,'star')
-  shape(raw,['source','dimension','place','keyword','recent',...(hasStar?['star']:[])])
+  const hasTerms=raw!=null&&Object.hasOwn(raw,'terms')
+  shape(raw,['source','dimension','place','keyword','recent',...(hasStar?['star']:[]),...(hasTerms?['terms']:[])])
   const {source,recent}=raw
   if(!['repos','bids'].includes(source)||typeof recent!=='boolean')fail('来源或变化范围无效。')
   const place=field(raw.place,32),dimension=field(raw.dimension,32),keyword=field(raw.keyword,90)
   if(source==='repos'&&place)fail('仓库不可指定城市。')
   if(hasStar&&source!=='repos')fail('星数条件只用于仓库。')
-  return {source,dimension,place,keyword,recent,...(hasStar?{star:starCondition(raw.star)}:{})}
+  if(hasTerms&&source!=='bids')fail('标题词分组只用于公告。')
+  return {source,dimension,place,keyword,recent,...(hasStar?{star:starCondition(raw.star)}:{}),...(hasTerms?{terms:titleTerms(raw.terms)}:{})}
  }
- function signature(q){return JSON.stringify([q.source,fold(q.dimension),fold(q.place),fold(q.keyword),q.recent,q.star?.direction,q.star?.minimum])}
+ function signature(q){return JSON.stringify([q.source,fold(q.dimension),fold(q.place),fold(q.keyword),q.recent,q.star?.direction,q.star?.minimum,termKey(q.terms)])}
  function merge(existing,incoming){
   if(!Array.isArray(incoming)||incoming.length>limit)fail('最多保存 24 组条件。')
   const out=new Map()
@@ -84,16 +127,21 @@ const WatchFilters=(()=>{
   let body
   try{body=JSON.parse(text.replace(/^\ufeff/,''))}catch{fail('无法读取 JSON。')}
   shape(body,['format','rules'])
-  if(![format,starFormat].includes(body.format)||!Array.isArray(body.rules)||
+  if(![format,starFormat,termsFormat].includes(body.format)||!Array.isArray(body.rules)||
+     (body.format!==termsFormat&&body.rules.some(q=>q&&Object.hasOwn(q,'terms')))||
      (body.format===format&&body.rules.some(q=>q&&Object.hasOwn(q,'star'))))fail('请使用信息观察台导出的关注条件。')
   return merge([],body.rules)
  }
  function exportText(items){
   const rules=merge([],items)
-  return JSON.stringify({format:rules.some(q=>q.star)?starFormat:format,rules},null,2)
+  return JSON.stringify({format:rules.some(q=>q.terms)?termsFormat:rules.some(q=>q.star)?starFormat:format,rules},null,2)
  }
  const changed=r=>r.status==='new'||r.status==='missing'||r.status==='changed'||!!r.delta
  function matches(row,q,prior=true){
+  if(q.terms){
+   const {any,none}=titleHits(row,q.terms)
+   if(none.length||(q.terms.any&&!any.length))return false
+  }
   const dim=q.source==='bids'?row.area:row.language
   const hay=fold(row.label+' '+(dim||''))
   return (!q.dimension||fold(dim||'')===fold(q.dimension))&&
@@ -109,7 +157,8 @@ const WatchFilters=(()=>{
  }
  function describe(q){
   return [q.source==='bids'?'公告':'GitHub',q.dimension||(q.source==='bids'?'全国':'全部语言'),
-   q.place?'地区含「'+q.place+'」':'',q.keyword?'关键词「'+q.keyword+'」':'',q.recent?'只看变化':'',
+   q.place?'地区含「'+q.place+'」':'',q.keyword?'关键词「'+q.keyword+'」':'',q.terms?.any?'标题任含「'+q.terms.any+'」':'',
+   q.terms?.none?'标题排除「'+q.terms.none+'」':'',q.recent?'只看变化':'',
    q.star?'Star '+names[q.star.direction]+(q.star.minimum?'至少 '+q.star.minimum+' 颗':''):''].filter(Boolean).join(' · ')
  }
  // Only the current sample participates. A matching link carries each reason once.
@@ -153,6 +202,6 @@ const WatchFilters=(()=>{
    scope:'仅本次成功样本。按来源和原链接去重，未收录仅上次可见的条目。首次采样的变化未知。Star 不代表搜索量。',
    groups,unique:rows.length,hits:groups.reduce((n,g)=>n+g.hits,0),rows}
  }
- return {rule,signature,merge,parse,exportText,changed,matches,report,describe,digest,limit,starOrder,starSummary,starDelta}
+ return {rule,titleTerms,bidEvidence,signature,merge,parse,exportText,changed,matches,report,describe,digest,limit,starOrder,starSummary,starDelta}
 })()
 if(typeof module!=='undefined')module.exports=WatchFilters

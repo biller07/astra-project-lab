@@ -8,7 +8,7 @@
   return node
  }
  const app=WatchLesson,body=$('report')
- let scene=['#stars','#trend'].includes(location.hash)?location.hash.slice(1):'watch',phase=1,order='source',doc
+ let scene=['#stars','#trend','#bids'].includes(location.hash)?location.hash.slice(1):'watch',phase=1,order='source',doc
  const boxes=app.choices.map((name,i)=>{
   const label=put($('rules'),'label',''),box=put(label,'input','')
   box.type='checkbox';box.checked=i<3;box.autocomplete='off'
@@ -144,13 +144,41 @@
   }
   $('save').disabled=$('print').disabled=!doc.rows.length
  }
+ function bids(){
+  doc=app.bids($('city').value,$('exactArea').value,$('subject').value,$('exclude').checked,$('outcome').value)
+  const {stages:s,query:q}=doc
+  $('total').textContent='入选 '+s.accepted+' / '+s.total+' 条 · 未入选 '+(s.total-s.accepted)+' 条'
+  $('meaning').textContent='合成示例 · '+(q.place?'地名含「'+q.place+'」':'不限地名')+' · '+(q.dimension?'来源地区等于「'+q.dimension+'」':'全国样本')+
+    ' · 标题含「'+$('subject').selectedOptions[0].textContent+'」 · '+(q.terms.none?'排除物业和保洁':'不设排除词')
+  const stages=put(body,'div','');stages.className='steps'
+  for(const [name,n] of [['原始样本',s.total],['地区符合',s.area],['再看主题',s.topic],['最终入选',s.accepted]]){
+   const card=put(stages,'div','');put(card,'small',name);put(card,'b',n+' 条')
+  }
+  put(body,'p','来源地区按原值匹配，「洛阳」不会自动归入「河南」。标题里提到地名也不能确定实施地点。实际项目要查原文。')
+  put(body,'h3',$('outcome').selectedOptions[0].textContent+' · '+doc.rows.length+' 条')
+  if(!doc.rows.length)put(body,'p','当前查看范围没有记录。切换到「全部及理由」核对每一项条件。')
+  const list=put(body,'ol','');list.className='tenders'
+  for(const r of doc.rows){
+   const li=put(list,'li',''),info=put(li,'div','')
+   put(info,'b',r.label)
+   const why=['来源地区 · '+r.area]
+   if(r.placeFields.length)why.push('「'+q.place+'」在'+r.placeFields.join('和')+'中')
+   if(r.matchedTerms.length)why.push('标题含「'+r.matchedTerms.join('、')+'」')
+   put(info,'small',why.join('　'))
+   if(r.failures.length)put(info,'small',r.failures.join(' · ')).className='reason'
+   put(li,'span',r.accepted?'入选':'未入选').className=r.accepted?'selected':''
+  }
+  $('save').disabled=$('print').disabled=false
+ }
  function draw(){
   body.replaceChildren()
   $('watch').hidden=scene!=='watch';$('rank').hidden=!['douyin','zhihu'].includes(scene)
+  $('bids').hidden=scene!=='bids'
   $('stars').hidden=scene!=='stars';$('trend').hidden=scene!=='trend'
   for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-pressed',String(scene===b.dataset.scene))
   for(const [i,b] of [...$('clock').children].entries())b.setAttribute('aria-pressed',String(i===phase))
   if(scene==='watch')combined()
+  else if(scene==='bids')bids()
   else if(scene==='stars')stars()
   else if(scene==='trend')trend()
   else ranks()
@@ -160,7 +188,11 @@
  }
  for(const [i,b] of [...$('clock').children].entries())b.onclick=()=>{phase=i;draw()}
  for(const b of $('sort').children)b.onclick=()=>{order=b.dataset.order;draw()}
- for(const id of ['starTime','starDirection','starMin','platform','coverage','presence'])$(id).onchange=draw
+ $('startOver').onclick=()=>{
+  for(const id of ['city','exactArea','subject','outcome'])$(id).selectedIndex=0
+  $('exclude').checked=true;draw()
+ }
+ for(const id of ['city','exactArea','subject','outcome','exclude','starTime','starDirection','starMin','platform','coverage','presence'])$(id).onchange=draw
  $('change').checked=false
  $('change').onchange=$('movement').onchange=draw
  $('save').onclick=()=>{

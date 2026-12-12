@@ -16,10 +16,11 @@
 <body>
 <header><a href="../index.html">← Hack Window</a><b>合成练习　/　北京时间</b></header>
 <main>
-<h1>几次快照之间，<br><em>发生了什么？</em></h1>
-<p class="intro">一条公告同时符合两个条件，该算几条？累计星数最多的仓库，这次也涨得最多吗？这次新见的标题，之前出现过吗？用虚构样本试一遍，页面不会向平台取数。</p>
+<h1>观察一组数据，<br><em>能得出什么结论？</em></h1>
+<p class="intro">标题里有地名，就能确定项目地点吗？累计星数最多的仓库，这次也涨得最多吗？这次新见的标题，之前出现过吗？用虚构样本试一遍，页面不会向平台取数。</p>
 <nav aria-label="练习类型">
 <button data-scene="watch" aria-pressed="true">公告与 GitHub</button>
+<button data-scene="bids" aria-pressed="false">招标筛选</button>
 <button data-scene="stars" aria-pressed="false">Star 增量</button>
 <button data-scene="douyin" aria-pressed="false">抖音榜</button>
 <button data-scene="zhihu" aria-pressed="false">知乎榜</button>
@@ -34,6 +35,17 @@
 <p id="explain"></p>
 <fieldset><legend>选取示例条件</legend><div id="rules"></div></fieldset>
 <label class="change"><input id="change" type="checkbox" autocomplete="off">只看发生变化的条目</label>
+</section>
+<section id="bids" hidden>
+<h2>为什么这条公告没入选？</h2>
+<p>用八份虚构公告试一遍。把「来源地区」改为河南，比较两条标题里都写着洛阳的公告。</p>
+<div class="criteria">
+<label>标题或来源地区含<select id="city" autocomplete="off"><option selected>洛阳</option><option>郑州</option><option value="">不限地名</option></select></label>
+<label>来源地区等于<select id="exactArea" autocomplete="off"><option value="">全国样本</option><option>河南</option><option>洛阳</option><option>郑州</option></select></label>
+<label>标题包含<select id="subject" autocomplete="off"><option value="展陈，巡展">展陈或巡展</option><option>展陈</option><option>巡展</option><option>导览</option></select></label>
+<label>查看范围<select id="outcome" autocomplete="off"><option value="all">全部及理由</option><option value="accepted">只看入选</option><option value="rejected">只看未入选</option></select></label>
+</div>
+<div class="exclude"><label><input type="checkbox" id="exclude" checked autocomplete="off">排除物业、保洁</label><button id="startOver">恢复示例</button></div>
 </section>
 <section id="stars" hidden>
 <h2>累计最多，这次也涨得最多吗？</h2>

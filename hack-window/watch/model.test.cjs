@@ -118,3 +118,33 @@ for(const key of ['douyin','zhihu']){
   assert.throws(()=>M.trend(key,2,'新见'),/出现状态/)
  })
 }
+test('notice selection shows where a city matched and all failed checks',()=>{
+ const doc=M.bids()
+ assert.deepEqual(doc.stages,{total:8,area:6,topic:5,accepted:3})
+ assert.deepEqual(doc.rows.filter(r=>r.accepted).map(r=>r.placeFields),[['标题'],['来源地区'],['标题','来源地区']])
+ assert.deepEqual(doc.rows.at(-1).failures,['标题和来源地区都没有「洛阳」','标题未含所选主题','标题含排除词「保洁」'])
+ assert.deepEqual(M.bids('洛阳','河南').stages,{total:8,area:3,topic:2,accepted:1})
+ assert.equal(M.bids('洛阳','河南','展陈，巡展',false).stages.accepted,2)
+ for(const args of [['bad'],['','bad'],['','','bad'],['','','展陈',1],['','','展陈',true,'bad']])assert.throws(()=>M.bids(...args))
+})
+test('288 independent notice combinations, cumulative counts and filtered exports',()=>{
+ let cases=0
+ for(const place of ['洛阳','郑州',''])for(const area of ['河南','洛阳','郑州',''])
+ for(const topic of ['展陈，巡展','展陈','巡展','导览'])for(const exclude of [false,true])
+ for(const show of ['all','accepted','rejected']){
+  const doc=M.bids(place,area,topic,exclude,show)
+  const original=M.bids().rows
+  const local=original.filter(r=>(!place||r.label.includes(place)||r.area.includes(place))&&(!area||r.area===area))
+  const withTopic=local.filter(r=>topic.split('，').some(t=>r.label.includes(t)))
+  const final=withTopic.filter(r=>!exclude||!/物业|保洁/.test(r.label))
+  assert.equal(doc.kind,'合成')
+  assert.deepEqual(doc.stages,{total:8,area:local.length,topic:withTopic.length,accepted:final.length})
+  assert.deepEqual(doc.rows.map(r=>r.url),original.filter(r=>show==='all'||final.includes(r)===(show==='accepted')).map(r=>r.url))
+  for(const r of doc.rows){
+   assert.equal(r.accepted,final.some(x=>x.url===r.url))
+   assert.equal(r.accepted,r.failures.length===0)
+  }
+  cases++
+ }
+ assert.equal(cases,288)
+})

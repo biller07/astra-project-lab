@@ -100,6 +100,44 @@ const WatchLesson=((F,R,T)=>{
   return {...data,format:'hack-window-trend/1',filter:{status},thirdLimit:limit,
    titleCount:data.rows.length,rows,lesson:'合成样本。最后两份中的新见可能是四次中的重新出现。两次均未见时 pairStatus 为空。'}
  }
- return {combine,ranking,stars,trend,choices:options.map(x=>x[0])}
+ // Each stage compares the same eight records. Do not count rejected reasons as records.
+ const tenders=[
+  notice(31,'洛阳沿河巡展及展陈','河南'),
+  notice(32,'城市记忆展陈','洛阳'),
+  notice(33,'巡展物业服务','洛阳'),
+  notice(34,'洛阳展陈保洁','河南'),
+  notice(35,'洛阳车站导览','河南'),
+  notice(36,'洛阳老街展陈','洛阳'),
+  notice(37,'郑州城南巡展','郑州'),
+  notice(38,'老街导览与保洁','郑州')
+ ]
+ function bids(place='洛阳',dimension='',topic='展陈，巡展',exclude=true,show='all'){
+  if(!['','洛阳','郑州'].includes(place)||!['','河南','洛阳','郑州'].includes(dimension)||
+    !['展陈，巡展','展陈','巡展','导览'].includes(topic)||typeof exclude!=='boolean'||
+    !['all','accepted','rejected'].includes(show))throw Error('请使用示例中的公告条件。')
+  const q=F.rule({...base,source:'bids',place,dimension,terms:{any:topic,none:exclude?'物业，保洁':''}})
+  const stages={total:tenders.length,area:0,topic:0,accepted:0}
+  const rows=[]
+  for(const entry of tenders){
+   const e=F.bidEvidence(entry,q)
+   const excluded=exclude?['物业','保洁'].filter(word=>entry.label.includes(word)):[]
+   const failures=[]
+   if(place&&!e.placeFields.length)failures.push('标题和来源地区都没有「'+place+'」')
+   if(dimension&&entry.area!==dimension)failures.push('来源地区不等于「'+dimension+'」')
+   if(!failures.length)stages.area++
+   if(!e.matchedTerms.length)failures.push('标题未含所选主题')
+   if(!failures.length)stages.topic++
+   if(excluded.length)failures.push('标题含排除词「'+excluded.join('、')+'」')
+   const accepted=F.matches(entry,q)
+   if(accepted!==(failures.length===0))throw Error('筛选结果和解释不一致。')
+   if(accepted)stages.accepted++
+   if(show==='all'||show===(accepted?'accepted':'rejected')){
+    rows.push({...entry,accepted,failures,matchedTerms:e.matchedTerms,placeFields:e.placeFields,excluded})
+   }
+  }
+  return {format:'hack-window-bids/1',kind:'合成',asof:stamp('10'),query:q,show,stages,rows,
+   scope:'虚构公告。按地区、主题、排除词依次筛选。地名出现不能证明项目实施地。来源地区按样本原值精确匹配。'}
+ }
+ return {combine,ranking,stars,trend,bids,choices:options.map(x=>x[0])}
 })(typeof module==='undefined'?WatchFilters:require('./filters.js'),typeof module==='undefined'?RankCompare:require('./rank-core.js'),typeof module==='undefined'?RankTrend:require('./trend-core.js'))
 if(typeof module!=='undefined')module.exports=WatchLesson

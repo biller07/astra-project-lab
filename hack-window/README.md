@@ -4,6 +4,17 @@ Practice checking eligibility against six fictional contest notices. Compare dea
 
 从两份虚构 RSS 和一份专用截止日日历出发，看看一则公告怎样改变筛选结果。候选仅供后续核实。工具不判断本人资格，也没有报名或提交功能。
 
+## 八条招标公告怎样筛到一条？
+
+在[招标筛选](watch/index.html#bids)中，从默认设置开始。标题或来源地区含洛阳的有六条。其中五条标题包含展陈或巡展。排除物业和保洁后剩下三条。
+
+1. 将「来源地区等于」改为河南。「洛阳沿河巡展及展陈」满足全部条件。「洛阳老街展陈」标注的来源地区是洛阳，与筛选值河南不完全相同。练习不推断行政区划关系。
+2. 「洛阳展陈保洁」符合地区和主题条件，但含保洁。取消勾选排除词后，它会重新入选。这时可以切换到「只看入选」。
+3. 在「只看未入选」中，一条公告可能列出多个原因。每一阶段只统计通过该阶段和先前全部条件的公告数。不能把排除原因的次数相加得出淘汰数量。
+4. 打印或导出 JSON 保留当前查看范围。即使没有符合的条目，也可查看全部样本的逐步计数。恢复示例会重置本题条件。
+
+这些记录是离线练习。来源地区和标题中的地名都不能代替原始文件中的实施地点。
+
 ## 榜单上「新见」的标题，以前出现过吗？
 
 [打开四次走势](watch/index.html#trend)。选抖音合成榜，按「重新出现」筛选。山顶的猫只在首尾两次出现。只看 11:30 和 14:00 会说它是「新见」。对照四次样本，能看到它 09:00 就出现过。
@@ -30,7 +41,7 @@ Practice checking eligibility against six fictional contest notices. Compare dea
 3. 切换「抖音榜」和「知乎榜」，筛选「上升」。两组虚构榜单各有一个标题上升，分别上升 1 位和 2 位。不能从榜单名次、热度或 Star 反推出搜索量。
 4. 可打印当前简报，或导出标有「合成」的 JSON。选项仅在当前页面生效。样本链接使用保留的无效域名，仅用于标识条目。
 
-在 Hack Window 目录运行 `node --test watch/model.test.cjs watch/trend.test.cjs`。若已安装 Playwright 和 Chrome，可用 `node watch/smoke.cjs` 离线测试键盘、导出和打印布局。
+在 Hack Window 目录运行 `node --test watch/model.test.cjs watch/trend.test.cjs watch/bids.test.cjs`。若已安装 Playwright 和 Chrome，可用 `node watch/smoke.cjs` 离线测试键盘、导出和打印布局。
 
 ## 先试一题 · 时间还够，条件也合适吗？
 

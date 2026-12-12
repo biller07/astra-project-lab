@@ -48,7 +48,7 @@ def run(name):
                 raise ValueError("Recovery bundle differs from the reviewed release")
     if name == 'hack-window':
         Markup(folder / 'watch' / 'index.html')
-        subprocess.run(['node','--test','watch/model.test.cjs','watch/trend.test.cjs'],cwd=folder,check=True,timeout=20)
+        subprocess.run(['node','--test','watch/model.test.cjs','watch/trend.test.cjs','watch/bids.test.cjs'],cwd=folder,check=True,timeout=20)
         for script in ['build_demo.py', 'eligibility.py']:
             subprocess.run([sys.executable, '-B', script, '--check'], cwd=folder, check=True, timeout=20)
     if name == 'deadline-lab':

@@ -21,6 +21,10 @@
 | 09 [Trace Studio](trace-studio/) | 导入两版样本，导出 SVG 回放 | 排除失败项，检查同名用例是否配对 |
 | 10 [Route Race](route-race/) | 在加权网格下比较三种路径搜索 | 同时观察步数、总代价与访问节点 |
 
+## 1.13.0 · 为什么只选中一条公告？
+
+打开[招标筛选](hack-window/watch/index.html#bids)，把「来源地区等于」从全国样本改为河南。对比洛阳沿河巡展、洛阳老街展陈和洛阳展陈保洁。三条标题都提到洛阳，只有第一条同时满足来源地区、主题和排除条件。试着取消排除物业、保洁，看看哪条会回来。练习使用八条虚构公告，支持导出和打印。
+
 ## 1.12.0 · 两次新见，四次再见
 
 [打开四次走势](hack-window/watch/index.html#trend)。选「重新出现」，会看到山顶的猫。把 11:30 的覆盖范围从前三名缩到前两名，海风花店也会出现。14:00 的名次没动，变的是你手上那份对照。练习提供两组独立合成榜单，支持打印和导出。
@@ -113,6 +117,8 @@
 - 所有界面示例和性能输入只用于说明方法。演示和源码由 AI 辅助制作，呈现任务与项目迭代，不用于给模型评级。工具不需要上传个人文件。使用本地导出时，请自行保管记录。
 
 ## English
+
+[Explain a tender shortlist](hack-window/watch/index.html#bids). Follow eight fictional notices through location, subject and exclusion filters. Compare a city mentioned in the title with the exact region supplied by the source. Each rejected row lists all failed checks. Export the visible rows or print the report offline.
 
 [Compare two rankings with four observations](hack-window/watch/index.html#trend). Reduce coverage in the third sample from three titles to two. The last ranking stays fixed, yet its leading title now looks like a returning entry. Each scenario uses fictional data, with gaps preserved in the JSON export.
 

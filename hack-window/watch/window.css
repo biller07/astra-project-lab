@@ -91,3 +91,26 @@ footer{font-size:13px;border-top:1px solid #c0cfc6;margin:24px 0;padding:16px 0 
  #trend{display:none}
  .samples div:last-child:not(.gap){background:white;color:inherit;border:2px solid #222}
 }
+#bids{padding:18px 22px;background:#e1ece3;border-radius:12px}
+#bids h2{font-size:20px}
+#bids p{margin:6px 0 12px;font-size:15px}
+.exclude{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0 14px}
+.steps div{padding:10px 14px;border:1px solid #b9cec4;background:white;border-radius:10px}
+.steps b{font-size:22px;font-variant-numeric:tabular-nums}
+.steps div:last-child{background:#174b41;color:white}
+.steps div:last-child small{color:inherit}
+.tenders .selected{color:#15604c}
+.tenders .reason{color:#943818}
+@media(max-width:610px){
+ #bids{padding:12px}
+ #bids .criteria label{flex-basis:120px}
+ .steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .steps div{padding:7px 10px}
+ .tenders li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:8px}
+}
+@media print{
+ #bids{display:none}
+ .steps div:last-child{background:white;color:black;border-color:black}
+ .tenders .selected,.tenders .reason{color:black}
+}
