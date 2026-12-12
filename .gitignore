@@ -1,0 +1,17 @@
+.DS_Store
+__pycache__/
+*.pyc
+.env*
+*.log
+*.zip
+.venv/
+node_modules/
+*.local
+.cache*
+.radar.lock
+showcase/still-*.png
+.runtime/
+**/playwright-artifacts-*/
+**/playwright_chromiumdev_profile-*/
+test-results/
+*.tmp

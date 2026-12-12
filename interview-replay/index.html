@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Interview Replay · 技术面试练习</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="questions.js"></script>
+  <script defer src="session.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<header><div class="wrap line">
+  <div class="brand"><svg aria-hidden="true" viewBox="0 0 40 40" width="37" height="37"><rect width="40" height="40" rx="12" fill="#584bc7"/><path d="M12 15a10 10 0 1 1-1 9m-2-14 1 7 7-2" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="m18 15 8 5-8 5z" fill="white"/></svg>Interview Replay</div>
+  <div class="tools"><small data-t="private"></small><button id="language" class="quiet">English</button><button id="export"><span aria-hidden="true">↓ </span><span data-t="export"></span></button></div>
+</div></header>
+<main class="wrap">
+  <div class="heading">
+    <div><p class="kicker">PRACTICE ROOM &nbsp; / &nbsp; 10 MIN</p><h1 data-t="title"></h1></div>
+    <nav id="roles"></nav>
+  </div>
+  <div id="steps"></div>
+  <div class="desk">
+    <article>
+      <div class="line"><span id="badge"></span><span id="position"></span></div>
+      <h2 id="topic"></h2>
+      <p id="ask"></p>
+      <div class="sample"><span data-t="fixture"></span><pre id="fixture"></pre></div>
+      <details id="probe"><summary data-t="follow"></summary><p id="follow"></p></details>
+      <section class="compare">
+        <div class="line"><h3 data-t="example"></h3><button class="quiet" id="play"></button></div>
+        <p id="hint" data-t="hint"></p>
+        <div id="pair" hidden>
+          <div class="answer draft"><b data-t="draft"></b><p id="before"></p></div>
+          <div id="revision" hidden><div class="answer edit"><b data-t="edit"></b><p id="after"></p></div>
+          <p class="limit"><b data-t="limit"></b> <span id="limit"></span></p></div>
+        </div>
+      </section>
+    </article>
+    <aside>
+      <section class="timing">
+        <div class="clock"><div id="dial"><strong id="time" role="timer"></strong></div>
+        <div><span id="state"></span><p id="budget"></p></div></div>
+        <div class="buttons"><button id="toggle" class="primary"></button><button id="reset" data-t="reset"></button></div>
+      </section>
+      <section class="review">
+        <div class="line"><h3 data-t="review"></h3><span id="checked"></span></div>
+        <p data-t="honest"></p>
+        <div id="list"></div>
+        <button class="primary" id="confirm" data-t="confirm"></button>
+        <button id="next"></button>
+        <p id="note" role="status"></p>
+      </section>
+    </aside>
+  </div>
+  <footer data-t="foot"></footer>
+</main>
+</body>
+</html>

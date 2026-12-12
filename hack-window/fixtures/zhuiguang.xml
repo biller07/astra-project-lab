@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>追光 · 虚构新活动</title>
+    <link>https://zhuiguang.example/</link>
+    <description>离线演示数据</description>
+    <item>
+      <title>雾岛地图赛</title>
+      <link>https://events.example/island</link>
+      <description>Online · Closes December 18, 2026</description>
+    </item>
+    <item>
+      <title>月面电台</title>
+      <link>https://events.example/radio</link>
+      <description>Onsite · Closes December 16, 2026</description>
+    </item>
+    <item>
+      <title>无声剧场</title>
+      <link>https://events.example/silent</link>
+      <description>Film - Online - Closes December 16, 2026</description>
+    </item>
+    <item>
+      <title>逆风信标</title>
+      <link>https://events.example/beacon</link>
+      <description>Online · Dates to be announced</description>
+    </item>
+  </channel>
+</rss>

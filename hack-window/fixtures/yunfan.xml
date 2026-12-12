@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>云帆 · 虚构报名窗口</title>
+    <link>https://yunfan.example/</link>
+    <description>离线演示数据</description>
+    <item>
+      <title>潮汐档案</title>
+      <link>https://events.example/tides</link>
+      <description>Online · Registration closes Sun, 13 Dec 2026 04:30:00 GMT</description>
+    </item>
+    <item>
+      <title>栖木造物节</title>
+      <link>https://events.example/perch</link>
+      <description>Maker · Online · Registration closes Tue, 15 Dec 2026 10:00:00 GMT</description>
+    </item>
+    <item>
+      <title>纸上星轨</title>
+      <link>https://events.example/orbit/#register</link>
+      <description>Online · Registration closes Sat, 19 Dec 2026 22:00:00 GMT</description>
+    </item>
+    <item>
+      <title>黄昏图鉴</title>
+      <link>https://events.example/dusk</link>
+      <description>Online · Registration closes Sun, 13 Dec 2026 01:00:00 GMT</description>
+    </item>
+    <item>
+      <title>雨林微光</title>
+      <link>https://events.example/glow</link>
+      <description>Online details pending · Registration closes Wed, 16 Dec 2026 01:00:00 GMT</description>
+    </item>
+  </channel>
+</rss>

@@ -1,0 +1,98 @@
+[
+  {
+    "id": "judging",
+    "title": "评审排在投递之后",
+    "timeline": "投稿截止=2026-12-18T23:00-08:00; 评审开始=2026-12-21T09:00-08:00",
+    "gold": "2026-12-19T07:00:00Z"
+  },
+  {
+    "id": "missing-zone",
+    "title": "投递时间没写时区",
+    "timeline": "submit by=2026-12-08T17:00; results=2026-12-16T09:00Z",
+    "gold": null
+  },
+  {
+    "id": "conflict",
+    "title": "两处截止时间冲突",
+    "timeline": "投稿截止=2026-12-11T12:00Z; submissions=2026-12-11T13:00Z",
+    "gold": null
+  },
+  {
+    "id": "no-submission",
+    "title": "仅有报名和评审",
+    "timeline": "报名截止=2026-12-03T08:00Z; 评审结束=2026-12-18T16:00Z",
+    "gold": null
+  },
+  {
+    "id": "registration",
+    "title": "报名早于投递",
+    "timeline": "registration=2026-12-01T09:00Z; submissions=2026-12-04T18:00Z",
+    "gold": "2026-12-04T18:00:00Z"
+  },
+  {
+    "id": "new-year",
+    "title": "两种写法指向同一时刻",
+    "timeline": "submit by=2026-12-31T19:00Z; 投稿截止=2027-01-01T06:00+11:00",
+    "gold": "2026-12-31T19:00:00Z"
+  },
+  {
+    "id": "half-hour",
+    "title": "半小时偏移与跨日",
+    "timeline": "Submission Deadline=2026-08-12T23:45+05:30; winners=2026-08-16T14:45+05:30",
+    "gold": "2026-08-12T18:15:00Z"
+  },
+  {
+    "id": "date-only",
+    "title": "只有日期",
+    "timeline": "投稿截止=2026-11-12",
+    "gold": null
+  },
+  {
+    "id": "fold",
+    "title": "夏令时结束，时刻重复",
+    "timeline": "submit by=2026-04-05T02:15[Australia/Melbourne]",
+    "gold": null
+  },
+  {
+    "id": "gap",
+    "title": "夏令时开始，时刻跳过",
+    "timeline": "submit by=2026-10-04T02:15[Australia/Melbourne]; results=2026-10-06T14:00Z",
+    "gold": null
+  },
+  {
+    "id": "offset-resolves-fold",
+    "title": "偏移量消除歧义",
+    "timeline": "submit by=2026-04-05T02:15+10:00",
+    "gold": "2026-04-04T16:15:00Z"
+  },
+  {
+    "id": "after-gap",
+    "title": "切换后的有效本地时间",
+    "timeline": "提交截止=2026-10-04T03:15[Australia/Melbourne]; 公布结果=2026-10-06T15:00Z",
+    "gold": "2026-10-03T16:15:00Z"
+  },
+  {
+    "id": "vague-label",
+    "title": "截止事项不明",
+    "timeline": "deadline=2026-07-07T11:00Z",
+    "gold": null
+  },
+  {
+    "id": "partial",
+    "title": "只有一处注明时区",
+    "timeline": "提交截止=2026-09-05T11:00; submit by=2026-09-05T11:00Z",
+    "gold": null
+  },
+  {
+    "id": "extension",
+    "title": "延期后仍保留原日期",
+    "timeline": "原投稿截止=2026-10-23T14:00Z; 投稿截止=2026-10-25T14:00Z; 评审=2026-10-28T16:00Z",
+    "gold": "2026-10-25T14:00:00Z"
+  },
+  {
+    "id": "calendar",
+    "title": "非闰年的二月二十九日",
+    "timeline": "报名截止=2026-02-27T11:00Z; 投稿截止=2026-02-29T11:00Z",
+    "gold": null
+  }
+]

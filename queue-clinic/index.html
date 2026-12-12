@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Queue Clinic · 异步队列故障实验室</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="engine.js"></script>
+  <script defer src="timeline.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<header class="wrap">
+  <div class="brand"><svg aria-hidden="true" viewBox="0 0 40 40" width="38" height="38"><rect width="40" height="40" rx="11" fill="#103b38"/><g fill="none" stroke-width="3" stroke-linecap="round"><path d="M9 12h20M9 20h12M9 28h6" stroke="#a0efc4"/><path d="M29 21v11m-5.5-5.5h11" stroke="#fff"/></g></svg>Queue Clinic</div>
+  <span class="offline">离线模拟 <i></i> v1.0</span>
+</header>
+<main class="wrap">
+  <div class="intro">
+    <div><p class="eyebrow">ASYNC LAB　/　01–03</p><h1>异步队列故障实验室</h1></div>
+    <p>同一个消息，两套处理策略。<br>观察重试、幂等和死信如何改变结果。</p>
+  </div>
+  <nav aria-label="选择故障">
+    <button data-case="timeout" aria-pressed="true"><span>01</span>确认丢失</button>
+    <button data-case="poison" aria-pressed="false"><span>02</span>坏消息</button>
+    <button data-case="duplicate" aria-pressed="false"><span>03</span>重复投递</button>
+  </nav>
+  <section class="lab">
+    <div class="challenge"><div><h2 id="question"></h2><p id="fault"></p></div><span>合成输入 · M1</span></div>
+    <div class="board">
+      <div id="lanes"></div>
+      <div class="controls">
+        <div class="transport">
+          <button id="play">▶ 播放对照</button>
+          <button id="prev">上一步</button>
+          <button id="next">下一步</button>
+          <button id="end">看结局</button>
+          <button id="home">重置</button>
+        </div>
+        <div class="seek">
+          <output id="stamp" for="scrub"></output>
+          <input id="scrub" type="range" value="0" min="0" step="1" aria-label="拖动查看每步事件">
+          <select id="speed" aria-label="回放速度"><option value="1">1× 速度</option><option value="2">2× 速度</option><option value="0.5">0.5× 速度</option></select>
+        </div>
+      </div>
+    </div>
+    <p class="caption">滑杆按事件步推进。同一秒可以发生多步，无新事件的一侧保留上次状态。播放速度不代表模拟时长。</p>
+  </section>
+  <section class="summary">
+    <div class="section-title"><h2>10 秒观察结果</h2><span>修正前 → 修正后 · 全程累计</span></div>
+    <div id="stats"></div>
+    <p id="finding"></p>
+  </section>
+  <details id="history">
+    <summary>逐步记录 <span>选择任意一行回到现场</span></summary>
+    <div class="columns"><b>模拟秒</b><b>修正前</b><b>修正后</b></div>
+    <div id="rows"></div>
+  </details>
+  <details class="notes">
+    <summary>实验假设与限制</summary>
+    <p>这里假设队列至少投递一次。消费者完成业务写入后还要单独确认。确认丢失时，队列可以再次投递同一消息。</p>
+    <p>修正前每次失败立即重投，不设尝试上限。修正后在第 1、2 次失败后分别等 2、4 秒，第 3 次失败转入死信队列。幂等检查按业务标识 M1 生效，假定记录与写入一起提交。</p>
+    <p>尝试从开始到写入或失败耗时 1 秒，正常确认再耗时 1 秒。等待确认满 3 秒按超时处理。第 10 秒只结算，不发起新尝试。每次外部投递独立计算尝试上限。</p>
+    <p>单消费者串行内存模型。未模拟并发争用、进程崩溃、持久化或死信重放。所有数字均为设定条件下的计数，不能外推服务性能。</p>
+  </details>
+</main>
+<footer class="wrap">Queue Clinic　/　An offline simulator for retries, dead letters and idempotency.</footer>
+</body>
+</html>
