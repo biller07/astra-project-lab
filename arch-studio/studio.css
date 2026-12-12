@@ -9,7 +9,7 @@ button:hover,summary:hover{background:#dee9e3}
 .wrap,.row,.board-top,.board-bottom,.transport,.track,.actions,.views,.legend,.toggle,.legend li{display:flex;align-items:center;justify-content:space-between}
 .wrap{width:min(94%,1440px);margin:auto}
 .mast{background:var(--paper);border-bottom:1px solid var(--line)}
-.mast .wrap{height:76px;justify-content:flex-start;gap:14px}
+.mast .wrap{min-height:76px;padding-block:8px;justify-content:flex-start;gap:14px}
 h1{font:700 25px/1.3 var(--serif);letter-spacing:.06em}
 .brand,footer [lang=en]{font:600 12px/1.4 system-ui,sans-serif;letter-spacing:.17em;color:var(--mid)}
 .brand{border-left:1px solid #bac5bf;padding:3px 0 3px 16px}
@@ -37,7 +37,7 @@ h2{font-size:18px;letter-spacing:.04em}
 .views{background:#e8ece6;border-radius:11px;padding:3px;gap:2px}
 .views button{font-size:14px;color:var(--mid);min-height:34px;padding:0 16px;border-radius:8px}
 .views button[aria-pressed=true]{background:#fff;box-shadow:0 1px 4px #172f2820;color:var(--ink);font-weight:650}
-#scene{position:relative;min-height:clamp(335px,calc(100svh - 406px),670px);flex:1;touch-action:none;user-select:none;cursor:grab}
+#scene{container-type:inline-size;position:relative;min-height:clamp(335px,calc(100svh - 406px),670px);flex:1;touch-action:none;user-select:none;cursor:grab}
 #scene:active{cursor:grabbing}
 #scene svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #scene:focus-visible{outline-offset:-5px}
@@ -50,12 +50,12 @@ h2{font-size:18px;letter-spacing:.04em}
 .toggle{gap:7px;cursor:pointer;min-height:33px}
 .toggle input{width:17px;height:17px;accent-color:var(--teal);margin:0}
 .player{padding-top:20px;padding-bottom:20px;border-top:1px solid var(--line)}
-.transport{gap:clamp(14px,2vw,34px)}
+.transport{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:12px}
 #play{min-width:125px}
 #play svg{fill:#fff;stroke:none}
 #play .pause,#play[data-playing=true] .play{display:none}
 #play[data-playing=true] .pause{display:block}
-.track{flex:1;gap:10px}
+.track{min-width:0;gap:10px}
 .track button{flex:none;min-width:44px}
 .track button[aria-pressed=true]{color:var(--teal);background:#e7f1ed}
 #caption,#hint{font-size:14px;line-height:1.65;color:var(--mid);margin-top:13px}
@@ -95,7 +95,7 @@ dialog .caution{margin-top:16px;color:#873717}
 }
 @media(max-width:800px){
   .wrap{width:min(94%,650px)}
-  .mast .wrap{height:64px;gap:10px}
+  .mast .wrap{min-height:64px;gap:10px}
   .mast .wrap>svg{width:36px}
   h1{font-size:21px}
   main.wrap{display:flex;flex-direction:column;gap:14px;margin-top:14px}
@@ -141,6 +141,28 @@ dialog .caution{margin-top:16px;color:#873717}
   button,summary{border:1px solid ButtonText}
   [aria-pressed=true]{outline:2px solid Highlight}
 }
-@media(max-width:650px){
-  #scene text{font-size:28px}
+
+
+#sample{border:1px solid #aec8be;min-height:44px;padding:0 13px;color:var(--teal)}
+#explodeValue{width:4.5ch;text-align:right;color:var(--orange)}
+#play,#sample,.track button{white-space:nowrap}
+.mast .wrap,.board-top,.board-bottom,.legend{flex-wrap:wrap;row-gap:8px}
+@media(max-width:620px),(min-width:801px) and (max-width:940px){
+  .transport{grid-template-columns:auto 1fr auto;gap:8px}
+  .track{grid-column:1/-1;grid-row:2;gap:8px}
+  #play,#sample,.track button{min-width:44px;min-height:44px;padding:0 9px}
+  #sample{justify-self:start}
+  #explode{height:40px}
 }
+@media(max-width:500px){
+  #sample{font-size:13px}
+  #explodeValue{font-size:15px}
+  .views button{min-height:40px}
+  .toggle{min-height:40px}
+}
+/* Labels use SVG units. Size them by the drawing width, including split layouts. */
+#scene text{font-size:22px}
+@container (max-width:640px){#scene text{font-size:26px}}
+@container (max-width:520px){#scene text{font-size:32px}}
+@container (max-width:420px){#scene text{font-size:37px}}
+@container (max-width:360px){#scene text{font-size:44px}}

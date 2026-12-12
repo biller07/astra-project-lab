@@ -96,6 +96,18 @@ async function run() {
     await map('maze')
     assert.deepEqual(await all('.state'),['已到达','已到达','已到达'])
     await page.reload()
+    const save=async()=>{
+      const [download]=await Promise.all([page.waitForEvent('download'),click('#exportReplay')])
+      assert.equal(download.suggestedFilename(),'route-replay.json')
+      return require('node:fs').readFileSync(await download.path())
+    }
+    const bytes=await save()
+    assert.deepEqual(bytes,require('node:fs').readFileSync(path.resolve(__dirname,'../examples/replay.json')))
+    await click('#uniform')
+    await click('#rewind')
+    assert.deepEqual(await save(),bytes)
+    assert.equal(await page.inputValue('#progress'),'0')
+    await page.reload()
     for (const width of [1280,1024,768,390,320]) {
       await page.setViewportSize({width,height:844})
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)

@@ -30,12 +30,33 @@
 
 再选 **坏消息**。同一个缺字段的输入，在 10 秒窗口内分别触发 10 次和 3 次处理尝试。前者仍待重试，后者在第 9 秒进入死信队列。隔离保留了待排查的输入，未修复其内容。
 
+## 用确认丢失日志练习面试
+
+在本目录运行 `node ack-log.cjs`。[生成器](ack-log.cjs)分别运行 `engine.run('timeout', false)` 和 `engine.run('timeout', true)`，把完整的两组事件作为独立 JavaScript 脚本输出到标准输出。命令本身不写文件。Interview Replay 可直接使用其中的 `AckTrace.before` 和 `AckTrace.after`，无需加载模拟器。生成的脚本也支持 CommonJS 导出。
+
+下表按各自发生顺序列出模拟秒数、消息标识和事件类型。**先沿一列往下读**。每列有 8 个事件，同一行的时间可能不同。界面的 11 步来自两侧按时间对齐后的结果。
+
+| 修正前 | 修正后 |
+| --- | --- |
+| 0 M1 enqueue | 0 M1 enqueue |
+| 0 M1 start | 0 M1 start |
+| 1 M1 apply | 1 M1 apply |
+| 3 M1 timeout | 3 M1 timeout |
+| 3 M1 retry | 5 M1 retry |
+| 3 M1 start | 5 M1 start |
+| 4 M1 apply | 6 M1 dedup |
+| 5 M1 ack | 7 M1 ack |
+
+**修正后还能看到两次 `start`，修复有效吗？** 两次 `start` 表示同一消息进入处理流程两次。要判断是否重复写入，可以数一数 `apply`。两边第一次写入都在第 1 秒，确认丢失后都超时并重投一次。左侧第 4 秒再次写入。右侧多等 2 秒，第 6 秒发现 M1 已经生效，执行 `dedup` 跳过写入，第 7 秒确认。退避改变重试时间，幂等检查避免重复写入。
+
+这份快照只包含本次模拟的 `time`、`id`、`kind`。从中可以核对事件顺序和次数，不能推断真实故障概率或并发写入的安全性。修改引擎后可重新生成并复验。
+
 ## 离线复验
 
 从本目录运行，核心测试仅使用 Node.js 内置模块，开发验证使用 Node.js 24。最后一条只在已有 Playwright 与本机 Chrome 时运行。
 
 ```sh
-node --test test.cjs timeline.test.cjs
+node --test test.cjs timeline.test.cjs ack-log.test.cjs
 node -e "const q=require('./engine.js'); for(const s of ['timeout','poison','duplicate']) console.table([q.run(s,false).stats,q.run(s,true).stats])"
 node smoke.cjs
 ```

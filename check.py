@@ -31,9 +31,14 @@ class Markup(HTMLParser):
 
 
 def run(name):
-    folder = ROOT / name
+    folder = ROOT if name == 'integration' else ROOT / name
     Markup(folder / 'index.html')
-    if name in ('hack-window','deadline-lab'):
+    for subpage in sorted(folder.glob('*.html')):
+        if subpage.name != 'index.html':
+            Markup(subpage)
+    if name == 'integration':
+        args = ['node', '--test', 'integration.test.cjs']
+    elif name in ('hack-window','deadline-lab'):
         args = [sys.executable, '-B', '-m', 'unittest', 'discover']
     elif name == 'arch-studio':
         args = ['node', 'test.cjs']
@@ -54,9 +59,8 @@ def run(name):
 
 
 if __name__ == '__main__':
-    Markup(ROOT / 'index.html')
     failures = []
-    for project in PROJECTS:
+    for project in [*PROJECTS, 'integration']:
         try:
             run(project)
         except Exception as error:
@@ -64,4 +68,4 @@ if __name__ == '__main__':
             print(project, 'FAIL', error)
     if failures:
         sys.exit('Failed: ' + ', '.join(failures))
-    print('8 project checks passed')
+    print('8 project checks and cross-project tests passed')

@@ -13,10 +13,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="verify without writing")
     args = parser.parse_args()
-    result = subprocess.check_output(
-        [sys.executable, "-B", "deadline_lab.py", "--demo"], cwd=ROOT, encoding="utf-8"
-    )
-    payload = json.dumps(json.loads(result), ensure_ascii=False, indent=2)
+    reports = {}
+    for name in ("original", "revisions"):
+        result = subprocess.check_output(
+            [sys.executable, "-B", "deadline_lab.py", "--set", name, "--demo"],
+            cwd=ROOT, encoding="utf-8"
+        )
+        reports[name] = json.loads(result)
+    payload = json.dumps(reports, ensure_ascii=False, indent=2)
     expected = "// Derived from synthetic fixtures by build_demo.py.\nconst DATA = " + payload + ";\n"
     target = ROOT / "report.js"
     if args.check:

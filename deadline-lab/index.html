@@ -26,24 +26,32 @@
   <noscript>请启用 JavaScript，或运行 python3 -B deadline_lab.py 复验命令行结果。</noscript>
   <div class="intro">
     <div>
-      <h1>哪一天才是<em>投稿截止日</em>？</h1>
-      <p><span id="total"></span> 组合成时间表 · 点选方格，比较同一条时间表的两种判断。</p>
+      <h1><span id="headline">更正后，哪天才是</span><em>投稿截止日</em>？</h1>
+      <p><span id="intro"></span></p>
     </div>
     <div class="key"><span>匹配</span><span>误判</span></div>
   </div>
 
-  <section class="scores" aria-label="基线与规则在固定样例上的对照">
+  <div class="tools">
+    <div class="datasets" role="group" aria-label="选择样例组">
+      <button id="revisions">更正组</button><button id="original">原始组</button>
+    </div>
+    <button id="next-guess">跳到下一次误报</button>
+  </div>
+  <section class="scores" aria-label="两种方法在同一组样例上的对照">
     <div class="line axis" aria-hidden="true">
       <span>判断方式</span><span>匹配数</span><div id="numbers" class="track"></div><span>证据不足仍给出时间</span>
     </div>
     <div class="line">
-      <h2>取最后一项</h2>
+      <select id="method" aria-label="对照方法">
+        <option value="previous">原版规则</option><option value="baseline">取最后一项</option>
+      </select>
       <div class="ratio" id="baseline-score"></div>
       <div id="baseline-cells" class="track"></div>
       <div class="guess" id="baseline-guess"></div>
     </div>
     <div class="line">
-      <h2>核对投稿标签</h2>
+      <h2>当前规则</h2>
       <div class="ratio" id="rule-score"></div>
       <div id="rule-cells" class="track"></div>
       <div class="guess" id="rule-guess"></div>
@@ -79,15 +87,16 @@
       <span id="reason"></span>
       <span role="status" id="progress"></span>
     </div>
+    <div id="basis" hidden></div>
   </article>
-  <footer><span>固定回归样例，仅反映两种规则在本组的表现。</span><span>Deadline Lab　v0.1.0</span></footer>
+  <footer><span>仅处理固定标签。更正组先测原版，再用于修复和复测，无法估算新日程的准确率。</span><span>Deadline Lab　v0.2.0</span></footer>
 </main>
 
 <dialog aria-labelledby="help">
   <h2 id="help">怎样算匹配？</h2>
-  <p>每列对应一份合成时间表。第一行只取最后一个字段，第二行先识别投稿标签，再检查时区和多个时间是否一致。</p>
-  <p>判断结果和预先写好的参考答案指向同一时刻，或两边都保留未知，就记为匹配。参考答案为未知却给出具体时刻，会额外记为一次无依据判断。</p>
-  <p>用左右箭头或方格切换样例。「重放对照」按顺序显示两种结果和判断理由。页面使用本地 Python 工具生成的固定数据，无需联网。</p>
+  <p>每列是一条合成日程。第一行可选原版规则或末项基线。原版只认普通投稿标签，末项基线只取最后一个字段。当前规则优先使用明确的投稿更正，日期冲突或缺时区时保留未知。</p>
+  <p>判断结果和预先写好的参考答案指向同一时刻，或两边都保留未知，就记为匹配。参考答案为未知却给出具体时刻，记为一次误报。右栏的分母是参考答案为未知的条数。「下一次误报」按顺序跳转到第一行的误报样例。</p>
+  <p>用左右箭头或方格切换样例。「重放对照」按顺序显示两种结果和判断理由。原始组沿用旧样例，更正组的日程和答案在首次运行原版前封存。核算说明使用 UTC。页面使用本地数据，无需联网。</p>
   <form method="dialog"><button>知道了</button></form>
 </dialog>
 </body>

@@ -9,12 +9,17 @@
   <link rel="stylesheet" href="styles.css">
   <script src="core.js" defer></script>
   <script src="sample.js" defer></script>
+  <script src="pair-sample.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
   <header class="bar">
     <div class="wrap nav">
       <div class="brand"><img src="mark.svg" width="36" height="36" alt="">Receipt Lens</div>
+      <nav class="modes" aria-label="检查方式">
+        <a href="#audit" id="audit-mode" aria-current="page">目录体检</a>
+        <a href="#compare" id="pair-mode">回执对比</a>
+      </nav>
       <div class="nav-actions">
         <span class="privacy"><i data-icon="shield"></i>本地只读</span>
         <button class="plain" id="help"><i data-icon="book"></i>使用说明</button>
@@ -22,7 +27,7 @@
     </div>
   </header>
   <main class="wrap">
-    <section class="hero" aria-labelledby="title">
+    <section class="hero" id="audit-hero" aria-labelledby="title">
       <img class="art" src="archive.svg" alt="">
       <div class="intro">
         <h1 id="title">归档文件体检</h1>
@@ -32,6 +37,23 @@
           <button id="load" class="btn ghost"><i data-icon="import"></i>导入清单</button>
           <input type="file" id="directory" webkitdirectory multiple hidden aria-label="选择测试目录">
           <input type="file" id="manifest" accept=".json,application/json" hidden aria-label="选择 JSON 清单">
+        </div>
+      </div>
+    </section>
+    <section class="hero pair-hero" id="pair-hero" aria-labelledby="pair-title" hidden>
+      <div class="intro">
+        <h1 id="pair-title">回执对比</h1>
+        <p>点下方卡片导入两份 JSON。缺失只表示后次回执中未列出，未检查磁盘。</p>
+        <div class="pair-files">
+          <button id="pick-left" class="receipt" aria-label="选择前次 JSON 回执">
+            <i data-icon="doc"></i><span>前次回执<strong id="source-left"></strong></span><i data-icon="import"></i>
+          </button>
+          <input id="file-left" type="file" accept=".json,application/json" hidden aria-label="导入前次回执">
+          <button id="swap" title="互换两份回执" aria-label="互换两份回执"><i data-icon="swap"></i></button>
+          <button id="pick-right" class="receipt" aria-label="选择后次 JSON 回执">
+            <i data-icon="doc"></i><span>后次回执<strong id="source-right"></strong></span><i data-icon="import"></i>
+          </button>
+          <input id="file-right" type="file" accept=".json,application/json" hidden aria-label="导入后次回执">
         </div>
       </div>
     </section>
@@ -60,6 +82,10 @@
           </div>
           <button id="play" class="plain"></button>
         </div>
+        <div class="switch" id="pair-demo" role="group" aria-label="选择回执示例" hidden>
+          <button id="with-hashes" aria-pressed="true">含摘要</button>
+          <button id="legacy" aria-pressed="false">旧版无摘要</button>
+        </div>
         <button id="export" class="btn outline"><i data-icon="download"></i>导出脱敏报告</button>
       </div>
       <div id="metrics" class="metrics" role="group" aria-label="按结果筛选"></div>
@@ -73,7 +99,7 @@
         </div>
         <div class="table-frame">
           <table>
-            <thead><tr><th scope="col">文件名</th><th scope="col">核对结果</th><th scope="col">清单大小</th><th scope="col">实际大小</th><th scope="col">说明</th></tr></thead>
+            <thead><tr><th scope="col">文件名</th><th scope="col">核对结果</th><th id="column-left" scope="col">清单大小</th><th id="column-right" scope="col">实际大小</th><th scope="col">说明</th></tr></thead>
             <tbody id="rows"></tbody>
           </table>
         </div>
@@ -89,10 +115,13 @@
     </section>
     <p class="sr" id="live" role="status" aria-live="polite"></p>
   </main>
-  <footer class="wrap"><span>Receipt Lens <span class="version">v0.1.0</span></span><span>报告不含文件名、路径或摘要值</span></footer>
+  <footer class="wrap"><span>Receipt Lens <span class="version">v0.2.0</span></span><span>报告不含文件名、路径或摘要值</span></footer>
   <dialog id="guide" aria-labelledby="guide-title">
     <div class="dialog-heading"><h2 id="guide-title">使用说明</h2><button id="close" class="plain" aria-label="关闭说明" autofocus><i data-icon="x"></i></button></div>
     <div class="instructions">
+      <h3>两份回执之间发生了什么？</h3>
+      <p>切到「回执对比」，先看潮位表的等长改写，再选「旧版无摘要」。缺乏内容证据时会标为「无法确认」。点中间的箭头可以对调前后顺序。</p>
+      <p>点击或拖放到前次、后次卡片，各选一份测试清单。只要一侧写入未完成，就无法确认内容是否变化。两侧都完成且大小和 SHA-256 均相同才标为「内容一致」。只比较记录，不检查目录。切换检查方式会清空输入。</p>
       <h3>1　先试合成示例</h3>
       <p>点击「播放对比」核对两份独立的海岸观察样本。整理后使用另一份完整样本，工具不会修复、移动或删除文件。</p>
       <h3>2　选择测试目录</h3>

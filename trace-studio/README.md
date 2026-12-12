@@ -1,10 +1,24 @@
 # Trace Studio
 
-Trace Studio replays two benchmark runs as an eight-second comparison and exports a self-contained animated SVG. Open `index.html` in a modern browser. No server, build step or network connection is needed. The included numbers are **synthetic**.
+Trace Studio replays two benchmark runs as an eight-second comparison and exports a self-contained animated SVG. Open `index.html` in a modern browser. No server, build step or network connection is needed. It also verifies Route Race replay JSON offline and compares searches round by round. The included examples use **synthetic** inputs.
 
 Trace Studio 用中文界面回放两版测试结果。可以逐项核对失败、恢复通过和新增失败，也可以导出可独立打开的动画。
 
-## 运行与演示
+## 路线回放 · 同一张地图的两种计费规则
+
+打开 [index.html](index.html)，点「路线回放示例」即可离线操作。要复验自己的地图，在 Route Race 点击「导出回放」，再在这里点击「导入数据」，选择下载的 JSON，点「生成回放」。两个工具都可单独运行，之间仅传递文件。
+
+1. 默认显示 Dijkstra。等权时穿过沙地，代价 20 点。把每个沙地格的代价从 1 提到 5 后，路线绕开沙地，代价 26 点。
+2. 切换至 A*，在终局点「上一轮」。第 56 轮，等权已经访问 21 个节点并到达，加权已访问 56 个节点，尚无最终代价。点「下一轮」后，加权以 26 点代价到达。切至 BFS，路径保持 20 步，代价从 20 点变为 40 点。
+3. 点击「导出动态 SVG」保存所选算法的双图动画。该文件用于展示，数据复验仍需 JSON。展开「取出实验码」，复制某一模式的实验码即可在 Route Race 中复跑。点「返回基准示例」或「返回上次基准」切回基准视图。
+
+随附 [标准图 JSON](examples/route.json) 与 [不可达图 JSON](examples/unreachable.json) 都由 Route Race 直接生成。后者封住起点四邻，六次搜索各访问一个节点。路径步数与代价显示为横线。
+
+每份文件含一张合成网格，三种算法在等权与加权模式各搜索一次。重复导入会替换当前回放，样本量保持为一张地图。每轮每条未结束的轨迹访问一个节点。访问数含起点与实际到达的终点，步数按移动次数计算，路径代价累加进入每格的点数。动画节奏不能用于推断搜索耗时。
+
+**数据校验** 只接受 64 KiB 以内的 `route-race/replay-v1`。程序解码两份 RR1 实验码，核对预设、种子、起终点和全部地形，检查点、节点、步与轮四类单位。独立实现用有序集合逐次选取最小候选，重新计算并逐项比较六条轨迹的访问顺序、完整路径和代价。单位错误、重复字段、轨迹变更或两图不一致均拒绝导入，保留此前视图。校验只能确认内部一致性，无法证明文件来源。
+
+## 基准测试 · 运行与演示
 
 1. 保留本目录内的文件，双击 [index.html](index.html)。页面初始显示完整对比。点击播放，从变更前开始，用进度条、阶段按钮或倍速控件查看变化。
 2. 选中「只看状态变化」。内置合成示例中，「配置解析」和「并发读取」从失败变为通过。通过数由 3/5 变成 5/5，没有新增失败。
@@ -43,7 +57,7 @@ Trace Studio 用中文界面回放两版测试结果。可以逐项核对失败�
 node --test tests/*.test.cjs
 ```
 
-如本机已有可被 Node.js 加载的 Playwright 和 Chrome，可选运行浏览器测试。测试使用临时浏览器配置、离线页面和合成数据，涵盖导入、错误提示、筛选、回放、实际下载后的 SVG 循环与窄屏布局。可将环境变量 `EVIDENCE` 设置为已有的输出目录以保留截图和动画。
+如本机已有可被 Node.js 加载的 Playwright 和 Chrome，可选运行浏览器测试。测试使用临时浏览器配置、离线页面和合成数据，涵盖基准导入、错误提示、筛选、回放、实际下载后的 SVG 循环、路线单步、不可达与窄屏布局。可将环境变量 `EVIDENCE` 设置为已有的输出目录以保留截图和动画。
 
 ```sh
 node tests/offline.cjs
@@ -51,6 +65,6 @@ node tests/offline.cjs
 
 ## 范围与局限
 
-只展示给定的观测数据，不执行基准测试，也不做显著性检验。请自行控制测量环境和重复次数。页面不持久化导入内容。图表可能截断长名称，明细和 SVG 保留原始名称。SVG 使用系统字体，静态查看器可能只显示完整对比帧。导出为 SVG，未提供 MP4 编码。页面回放与导出的动画采用不同布局，使用相同数据。
+路线模式支持固定 23 × 15 四向网格及两种计费规则，每次对比一种算法。基准模式只展示给定的观测数据，不执行基准测试，也不做显著性检验。请自行控制测量环境和重复次数。页面不持久化导入内容。图表可能截断长名称，明细和 SVG 保留原始名称。SVG 使用系统字体，静态查看器可能只显示完整对比帧。导出为 SVG，未提供 MP4 编码。页面回放与导出的动画采用不同布局，使用相同数据。
 
 [MIT 许可](LICENSE) · [变更记录](CHANGELOG.md)

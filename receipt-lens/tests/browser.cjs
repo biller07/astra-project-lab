@@ -63,14 +63,15 @@ async function run() {
         !document.querySelector('#results').hidden &&
         Array.from(document.querySelectorAll('.metric strong'), el => +el.textContent).join(',') === values.join(','), list)
     }
-    const drop = text => page.evaluate(str => {
+    const drop = (text, id) => page.evaluate(([str, target]) => {
       const dt = new DataTransfer()
       dt.items.add(new File([str], 'fixture.json', { type:'application/json' }))
-      for (const type of ['dragover','drop']) window.dispatchEvent(new DragEvent(type, {dataTransfer:dt, cancelable:true}))
-    }, text)
-    async function download() {
+      const surface = target ? document.getElementById(target) : window
+      for (const type of ['dragover','drop']) surface.dispatchEvent(new DragEvent(type, {dataTransfer:dt, cancelable:true, bubbles:true}))
+    }, [text,id])
+    async function download(expected = 'receipt-lens-report.json') {
       const [file] = await Promise.all([page.waitForEvent('download'), el('export').click()])
-      assert.equal(file.suggestedFilename(), 'receipt-lens-report.json')
+      assert.equal(file.suggestedFilename(), expected)
       return fs.readFileSync(await file.path(), 'utf8')
     }
     const first = [5,2,1,2,1]
@@ -110,7 +111,7 @@ async function run() {
     }
     await el('before').click()
     await counts(first)
-    console.log('PASS 1/5 · 本地启动、四种宽度、筛选、搜索、播放对比')
+    console.log('PASS 1/8 · 本地启动、四种宽度、筛选、搜索、播放对比')
     stage = 'directory input and download'
     await el('directory').setInputFiles(before)
     await el('reset').waitFor()
@@ -121,7 +122,7 @@ async function run() {
     assert.doesNotMatch(JSON.stringify(report), /[\u4e00-\u9fff]|\.wav|[a-f0-9]{64}/)
     await el('directory').setInputFiles(after)
     await counts(end)
-    console.log('PASS 2/5 · 两次真实目录选择、匿名报告下载')
+    console.log('PASS 2/8 · 两次真实目录选择、匿名报告下载')
     stage = 'drop, pending, redaction'
     await drop(sheet)
     await el('activity').waitFor()
@@ -133,7 +134,7 @@ async function run() {
     await el('reset').click()
     await counts(first)
     assert.doesNotMatch(await page.locator('body').innerText(), /fixture|synthetic/)
-    console.log('PASS 3/5 · 先拖放清单、后配对目录、待核查与清空')
+    console.log('PASS 3/8 · 先拖放清单、后配对目录、待核查与清空')
     stage = 'reverse pairing and invalid input'
     await el('directory').setInputFiles(testdir)
     await el('activity').waitFor()
@@ -145,12 +146,79 @@ async function run() {
     assert.doesNotMatch(await page.locator('body').innerText(), /fixture-bad/)
     await el('cancel').click()
     await counts(first)
-    console.log('PASS 4/5 · 先选目录、后导入清单、错误输入与恢复')
+    console.log('PASS 4/8 · 先选目录、后导入清单、错误输入与恢复')
+    stage = 'receipt comparison on desktop and small screens'
+    await el('pair-mode').click()
+    const compared = [1,1,1,2,1]
+    await counts(compared)
+    const row = name => page.locator('tbody tr').filter({hasText:name})
+    assert.match(await row('白塔.mp4').innerText(), /缺失/)
+    assert.match(await row('白塔.jpg').innerText(), /无法确认/)
+    assert.match(await row('风速').innerText(), /未完成/)
+    assert.match(await row('潮位').innerText(), /内容变化/)
+    for (const width of [1360,768,390,320]) {
+      await page.setViewportSize({width,height:width > 800 ? 960 : 844})
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true)
+      if (process.argv.includes('--preview') && [1360,390].includes(width)) {
+        const shot = await page.screenshot({animations:'disabled',fullPage:true})
+        fs.writeFileSync(path.join(__dirname,'.runtime','compare-' + width + '.png'), shot, {flag:'wx'})
+      }
+    }
+    await el('legacy').focus()
+    await page.keyboard.press('Enter')
+    await counts([1,1,0,4,0])
+    assert.match(await row('潮位').innerText(), /无法确认/)
+    await el('with-hashes').click()
+    await counts(compared)
+    await el('swap').click()
+    assert.match(await row('白塔.mp4').innerText(), /新增/)
+    assert.match(await row('日落').innerText(), /缺失/)
+    await el('legacy').click()
+    await counts([1,1,0,4,0])
+    assert.match(await row('白塔.mp4').innerText(), /新增/)
+    await el('with-hashes').click()
+    await counts(compared)
+    await el('swap').click()
+    console.log('PASS 5/8 · 双回执、旧版无摘要、互换方向、键盘与四档宽度')
+    stage = 'comparison file inputs and export'
+    await page.setViewportSize({width:1360,height:900})
+    await el('file-left').setInputFiles(path.join(before,'manifest.json'))
+    await el('activity').waitFor()
+    assert.equal(await el('results').isVisible(),false)
+    await drop(sheet,'pick-right')
+    await counts([2,8,0,1,0])
+    await page.locator('.metric.uncertain').click()
+    assert.equal(await page.locator('tbody tr').count(),1)
+    const downloaded = await download('receipt-lens-report-comparison.json')
+    const anonymous = JSON.parse(downloaded)
+    assert.equal(anonymous.kind,'receipt-comparison')
+    assert.equal(anonymous.items.length,11)
+    assert.deepEqual(anonymous.counts,{added:2,missing:8,changed:0,uncertain:1,same:0})
+    assert.doesNotMatch(downloaded, /fixture|synthetic|item_|\.txt|\.svg|[a-f0-9]{64}|[\u4e00-\u9fff]/)
+    await el('file-right').setInputFiles(path.join(after,'manifest.json'))
+    await counts([0,0,0,0,8])
+    console.log('PASS 6/8 · 两个独立输入、拖放配对、筛选时导出完整匿名报告')
+    stage = 'comparison errors and state isolation'
+    await drop('{bad-synthetic-json','pick-left')
+    await page.waitForFunction(() => document.getElementById('activity-title').textContent === '回执未能读取')
+    assert.equal(await el('export').isVisible(),false)
+    assert.doesNotMatch(await page.locator('body').innerText(),/bad-synthetic-json/)
+    await el('cancel').click()
+    await counts(compared)
+    await el('audit-mode').click()
+    await counts(first)
+    await el('play').click()
+    await el('pair-mode').click()
+    await counts(compared)
+    await page.waitForTimeout(3600)
+    assert.equal(await page.locator('tbody .tag.changed').count(),1)
+    console.log('PASS 7/8 · 失败时隐藏旧结果、清空恢复、切换模式取消旧动画')
     stage = 'read-only and offline'
     assert.deepEqual([before,after,testdir].map(fingerprint), originals)
     assert.equal(remote,0)
     assert.deepEqual(errors,[])
-    console.log('PASS 5/5 · 源文件名称、内容和修改时间未变，页面 HTTP(S) 请求 0，脚本错误 0')
+    console.log('PASS 8/8 · 源文件名称、内容和修改时间未变，页面 HTTP(S) 请求 0，脚本错误 0')
   } finally { await browser.close() }
 }
 run().catch(e => {

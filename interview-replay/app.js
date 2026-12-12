@@ -3,6 +3,7 @@ const $ = s => document.querySelector(s)
 const lesson = Replay.create()
 let lang = 'zh', stage = 0, animation
 const copy = {
+  special:['确认丢失 · 两轮限时判断，每轮 60 秒','Lost acknowledgement · Two 60-second rounds'],
   private:['离线练习 · 不录音','Offline · No recording'],
   export:['导出复盘','Export review'],
   title:['十分钟技术面试','Ten-minute interview'],
@@ -73,6 +74,7 @@ function draw() {
   document.title = 'Interview Replay · '+q.title
   document.querySelectorAll('[data-t]').forEach(el => { el.textContent = t(...copy[el.dataset.t]) })
   $('#language').textContent = t('English','中文')
+  $('#caseLink').href = t('ack.html','ack.html#en')
   $('#badge').textContent = Replay.grades[lang][index]+' · '+entry.id
   $('#position').textContent = '0'+(index+1)+' / 03'
   $('#topic').textContent = q.title

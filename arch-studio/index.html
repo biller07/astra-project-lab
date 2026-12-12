@@ -68,11 +68,13 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path class="play" d="M6 4l14 8-14 8z"/><path class="pause" d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg>
             <span id="playText">播放装配</span>
           </button>
+          <button id="sample" title="恢复默认几何与轴测视图并分解至 45%">45% 示例</button>
           <div class="track">
             <button id="after">合拢</button>
             <input id="explode" type="range" aria-label="分解程度" min="0" max="100" value="0" step="1">
             <button id="before">分解</button>
           </div>
+          <output id="explodeValue" for="explode" aria-live="off" aria-label="分解程度">0%</output>
         </div>
         <p id="caption">拱顶石位于跨中。点“分解”查看楔形拱石，再播放装配。</p>
       </div>
@@ -114,7 +116,7 @@
     </aside>
   </main>
 
-  <footer class="wrap"><span>教学示意 · 不用于结构计算或施工</span><span lang="en">ARCH STUDIO &nbsp; / &nbsp; 0.1.0</span></footer>
+  <footer class="wrap"><span>教学示意 · 不用于结构计算或施工</span><span lang="en">ARCH STUDIO &nbsp; / &nbsp; 0.2.0</span></footer>
   <p id="notice" role="status"></p>
   <dialog id="manual" aria-labelledby="manualTitle">
     <form method="dialog"><button class="text-btn" aria-label="关闭说明" autofocus>×</button></form>
@@ -125,7 +127,8 @@
     <h3>02 &nbsp; 看一看接缝</h3>
     <p>切到正视，从 7 块增加到 23 块。每块用直边近似圆弧，奇数分段让正中始终有一块橙色拱顶石。俯视可观察桥的宽度，俯视图省略拱高标注。</p>
     <h3>03 &nbsp; 分解、装配和导出</h3>
-    <p>拖动合拢与分解之间的滑杆，或播放、暂停装配。标注始终描述合拢时的理论内弧。SVG 保存当前投影，OBJ 保存当前分离程度的三维构件，以米为单位，Z 轴朝上。</p>
+    <p>点“45% 示例”恢复默认几何与轴测视角，停在分解 45% 处。可拖动滑杆或用方向键每次调节 1%。开启系统的减少动态效果后，点“逐步装配”切换静止姿态。</p>
+    <p>标注始终描述合拢时的理论内弧。SVG 保存当前投影，OBJ 保存当前分离程度的三维构件，以米为单位，Z 轴朝上。</p>
     <p class="caution">本工具只说明几何关系。动画为示意，未模拟支架、受力、材料或真实施工工序。请勿据此设计或施工。</p>
   </dialog>
   <noscript>此工具需启用 JavaScript。所有脚本均随项目提供，可离线运行。</noscript>

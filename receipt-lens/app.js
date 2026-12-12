@@ -8,6 +8,7 @@
     return el
   }
   const paths = {
+    swap: 'M3 7h17l-4-4M21 17H4l4 4',
     shield: 'M12 3 20 6V12Q19 18 12 21 5 18 4 12V6Z M8.5 12l2.3 2.4 4.9-5.2',
     book: 'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14',
     folder: 'M3 17V6a2 2 0 0 1 2-2h5l2.4 3H18a2 2 0 0 1 2 2v1M3 18l2-7h17l-2.3 8H4Z',
@@ -45,7 +46,10 @@
     return svg
   }
   document.querySelectorAll('[data-icon]').forEach(el => el.replaceWith(icon(el.dataset.icon)))
-  const labels = { ok:'通过', missing:'缺失', damaged:'损坏', extra:'额外', duplicate:'重复', unverified:'待核查' }
+  const auditLabels = { ok:'通过', missing:'缺失', damaged:'损坏', extra:'额外', duplicate:'重复', unverified:'待核查' }
+  const pairLabels = { added:'新增', missing:'缺失', changed:'内容变化', uncertain:'无法确认', same:'内容一致' }
+  const pairIcons = {added:'extra', missing:'missing', changed:'damaged', uncertain:'unverified', same:'ok'}
+  let labels = auditLabels, comparing = false, pair
   const order = ['missing', 'damaged', 'unverified', 'extra', 'duplicate', 'ok']
   const pageSize = 40
   let rows = [], page = 0, filter = '', report
@@ -85,9 +89,20 @@
     }
     cell(name)
     cell(tags)
-    for (const bytes of [row.expected, row.bytes]) {
-      const td = cell(formatSize(bytes))
-      if (bytes != null) td.title = bytes.toLocaleString('zh-CN') + ' 字节'
+    if (row.sides) {
+      for (const entry of row.sides) {
+        if (!entry) { cell('未列出'); continue }
+        if (entry.pending) { cell('未完成'); continue }
+        const td = cell(formatSize(entry.bytes))
+        td.title = entry.bytes.toLocaleString('zh-CN') + ' 字节'
+        const evidence = !entry.sha256 ? '无摘要' : pair.demo ? entry.sha256.slice(0, 8) + '…' : '含摘要'
+        td.append(node('small', 'evidence', evidence))
+      }
+    } else {
+      for (const bytes of [row.expected, row.bytes]) {
+        const td = cell(formatSize(bytes))
+        if (bytes != null) td.title = bytes.toLocaleString('zh-CN') + ' 字节'
+      }
     }
     cell(row.reasons.join(' · '))
     return tr
@@ -102,7 +117,8 @@
     $('rows').replaceChildren(...group.map(displayRow))
     if (!group.length) {
       const tr = node('tr')
-      const td = node('td', 'empty', q ? '未找到匹配的文件名' : filter ? '没有此类文件' : '目录和清单都为空')
+      const td = node('td', 'empty', q ? '未找到匹配的文件名' : filter ? '没有此类文件'
+        : comparing ? '两份回执均为空' : '目录和清单都为空')
       td.colSpan = 5
       tr.append(td)
       $('rows').append(tr)
@@ -135,26 +151,7 @@
       }
     }
     rows = [...all.values()]
-    $('metrics').replaceChildren()
-    $('metrics').classList.toggle('six', data.unverified.length > 0)
-    for (const [key, label] of Object.entries(labels)) {
-      if (key === 'unverified' && !data[key].length) continue
-      const btn = node('button', 'metric ' + key)
-      btn.dataset.key = key
-      const symbol = node('span', 'symbol')
-      symbol.append(icon(key))
-      const value = node('span', 'value', label)
-      value.append(node('strong', '', data[key].length))
-      btn.append(symbol, value)
-      btn.addEventListener('click', () => select(key))
-      $('metrics').append(btn)
-    }
-    const counts = '清单 ' + data.expected + ' 项 · 实有 ' + data.actual + ' 个文件'
-    $('totals').textContent = counts
-    $('query').value = ''
-    select('')
-    $('demo').hidden = $('sample-tag').hidden = !demo
-    $('reset').hidden = demo
+    const summary = '清单 ' + data.expected + ' 项 · 实有 ' + data.actual + ' 个文件'
     $('before').setAttribute('aria-pressed', String(!after))
     $('after').setAttribute('aria-pressed', String(!!after))
     const message = demo && after ? '整理后样本的 8 个文件均与清单一致。对比只切换合成样本，没有修改任何文件。'
@@ -162,9 +159,33 @@
       : !demo && data.unverified.length ? '有项目待核查。请查看文件明细中的原因，未完成的记录不会计为通过。'
       : !demo && data.ok.some(x => !x.reason.includes('SHA-256')) ? '部分文件只核对了大小或修改时间，无法据此确认全部内容完整。' : ''
     $('context').classList.toggle('good', !!(demo && after))
+    showTable(report.counts, summary, message, demo)
+  }
+  function showTable(counts, summary, message, demo) {
+    $('metrics').replaceChildren()
+    $('metrics').classList.toggle('six', counts.unverified > 0)
+    for (const [key, label] of Object.entries(labels)) {
+      if (key === 'unverified' && !counts[key]) continue
+      const btn = node('button', 'metric ' + key)
+      btn.dataset.key = key
+      const symbol = node('span', 'symbol')
+      symbol.append(icon(comparing ? pairIcons[key] : key))
+      const value = node('span', 'value', label)
+      value.append(node('strong', '', counts[key]))
+      btn.append(symbol, value)
+      btn.addEventListener('click', () => select(key))
+      $('metrics').append(btn)
+    }
+    $('totals').textContent = summary
+    $('query').value = ''
+    select('')
+    $('sample-tag').hidden = !demo
+    $('demo').hidden = comparing || !demo
+    $('pair-demo').hidden = !comparing || !demo
+    $('reset').hidden = demo
     $('context').hidden = !message
     $('context').textContent = message
-    $('live').textContent = counts + '。' + Object.keys(labels).map(k => labels[k] + ' ' + data[k].length).join('，')
+    $('live').textContent = summary + '。' + Object.keys(labels).map(k => labels[k] + ' ' + counts[k]).join('，')
     $('activity').hidden = true
     $('results').hidden = false
     $('results').classList.remove('reveal')
@@ -278,6 +299,121 @@
     $('activity').hidden = true
     return sample(after)
   }
+
+  // Only normalized entries are retained. Replacing one demo side discards both samples.
+  const sides = ['left', 'right']
+  function renderPair() {
+    const ready = sides.every(k => pair[k]?.entries)
+    $('swap').disabled = !ready
+    for (const side of sides) {
+      const source = pair[side]
+      $('source-' + side).textContent = source?.entries
+        ? source.title + ' · ' + source.entries.length + ' 项'
+        : source?.error ? '请重新选择' : source ? '读取中…' : '点击或拖入 JSON'
+    }
+    if (!ready) {
+      clearResults()
+      const invalid = sides.find(k => pair[k]?.error)
+      const busy = sides.some(k => pair[k]?.loading)
+      activity(invalid ? '回执未能读取' : busy ? '正在读取回执' : '还需一份回执',
+        invalid ? pair[invalid].error : busy ? '仅在本页处理。' :
+          '请在上方选择' + (pair.left ? '后' : '前') + '次回执。两份都就绪后才开始对比。')
+      return
+    }
+    const data = ReceiptLens.compareReceipts(pair.left.entries, pair.right.entries)
+    report = ReceiptLens.redactedComparison(data)
+    rows = data.rows.map(({name, before, after, status, reason}) => ({
+      name, sides: [before, after], keys: [status], reasons: [reason]
+    }))
+    $('with-hashes').setAttribute('aria-pressed', String(!pair.legacy))
+    $('legacy').setAttribute('aria-pressed', String(!!pair.legacy))
+    $('context').classList.remove('good')
+    const message = !pair.demo ? '按两次回执中的记录判断。缺少任一侧摘要时，大小相同仍无法确认内容一致。'
+      : pair.legacy ? '移除摘要后，潮位表和观测札记都变为「无法确认」。文件大小和修改时间相同也不能证明内容一致。'
+      : '潮位表两次都是 956 B，只有 1 个字节不同。切到「旧版无摘要」看看还能确认什么。'
+    showTable(data.counts, '前次 ' + data.before + ' 项 · 后次 ' + data.after + ' 项', message, pair.demo)
+  }
+  async function pairSample(legacy = false) {
+    const state = pair = {demo:true, legacy, reversed:pair?.demo && pair.reversed}
+    showError('')
+    clearResults()
+    $('activity').hidden = true
+    try {
+      const {before, after} = await ReceiptPairSample(legacy)
+      if (pair !== state) return
+      state[state.reversed ? 'right' : 'left'] = {title:'写入中断', entries:ReceiptLens.parseManifest(before)}
+      state[state.reversed ? 'left' : 'right'] = {title:'重试结束', entries:ReceiptLens.parseManifest(after)}
+      renderPair()
+    } catch {
+      if (pair === state) showError('无法加载示例，请检查示例文件是否完整。')
+    }
+  }
+  async function chooseReceipt(side, file) {
+    if (!file || !comparing) return
+    showError('')
+    if (pair.demo) pair = {demo:false}
+    const slot = pair[side] = {loading:true}
+    renderPair()
+    try {
+      const {entries, name} = await readManifest(file)
+      if (pair?.[side] !== slot) return
+      pair[side] = {title:name, entries}
+    } catch (error) {
+      if (pair?.[side] !== slot) return
+      pair[side] = {error:error.constructor === Error ? error.message : '无法读取回执，请重试。'}
+    }
+    renderPair()
+  }
+  for (const side of sides) {
+    const button = $('pick-' + side), input = $('file-' + side)
+    button.onclick = () => input.click()
+    input.onchange = () => {
+      const [file] = input.files
+      input.value = ''
+      chooseReceipt(side, file)
+    }
+    button.ondragover = event => {
+      if (isFileDrag(event)) button.classList.add('drag')
+    }
+    button.ondragleave = () => button.classList.remove('drag')
+    button.ondrop = event => {
+      event.preventDefault()
+      event.stopPropagation()
+      button.classList.remove('drag')
+      const files = event.dataTransfer.files
+      if (files.length === 1) chooseReceipt(side, files[0])
+      else showError('请在每个卡片上拖入一份 JSON 回执。')
+    }
+  }
+  $('swap').onclick = () => {
+    const previous = pair.left
+    pair.left = pair.right
+    pair.right = previous
+    pair.reversed = !pair.reversed
+    renderPair()
+  }
+  $('legacy').onclick = () => pairSample(true)
+  $('with-hashes').onclick = () => pairSample()
+
+  function mode() {
+    task?.abort()
+    stopPlay()
+    waiting = pair = null
+    comparing = location.hash === '#compare'
+    labels = comparing ? pairLabels : auditLabels
+    $('drop').hidden = true
+    $('source-left').textContent = $('source-right').textContent = ''
+    document.body.classList.toggle('comparing', comparing)
+    $('pair-hero').hidden = !comparing
+    $('audit-hero').hidden = comparing
+    $(comparing ? 'pair-mode' : 'audit-mode').setAttribute('aria-current','page')
+    $(comparing ? 'audit-mode' : 'pair-mode').removeAttribute('aria-current')
+    $('result-title').textContent = comparing ? '对比结果' : '体检结果'
+    $('column-left').textContent = comparing ? '前次回执' : '清单大小'
+    $('column-right').textContent = comparing ? '后次回执' : '实际大小'
+    document.title = 'Receipt Lens · ' + (comparing ? '回执对比' : '归档体检')
+    return comparing ? pairSample() : reset()
+  }
   $('play').onclick = async () => {
     if (playing) {
       stopPlay()
@@ -295,7 +431,7 @@
   }
   $('before').onclick = () => reset(false)
   $('after').onclick = () => reset(true)
-  $('reset').onclick = $('cancel').onclick = () => reset()
+  $('reset').onclick = $('cancel').onclick = () => comparing ? pairSample() : reset()
   $('filter').onclick = () => select('')
   $('query').oninput = () => { page = 0; renderList() }
   $('prev').onclick = () => { page--; renderList() }
@@ -318,13 +454,14 @@
   function isFileDrag(e) { return e.dataTransfer.types.includes('Files') }
   window.addEventListener('dragover', event => {
     event.preventDefault()
-    if (isFileDrag(event)) $('drop').hidden = false
+    if (!comparing && isFileDrag(event)) $('drop').hidden = false
   })
   window.addEventListener('dragleave', event => { if (!event.relatedTarget) $('drop').hidden = true })
   window.addEventListener('drop', event => {
     event.preventDefault()
     $('drop').hidden = true
     if (!isFileDrag(event)) return
+    if (comparing) return showError('请把清单拖到「前次回执」或「后次回执」卡片。')
     const files = event.dataTransfer.files
     if (files.length !== 1) return showError('一次请拖入一份 JSON 清单。选择目录请使用上方按钮。')
     imported({manifest: files[0]})
@@ -336,9 +473,10 @@
     const url = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2)], {type:'application/json'}))
     const a = node('a')
     a.href = url
-    a.download = 'receipt-lens-report.json'
+    a.download = comparing ? 'receipt-lens-report-comparison.json' : 'receipt-lens-report.json'
     a.click()
     setTimeout(() => URL.revokeObjectURL(url), 30000)
   }
-  reset()
+  window.addEventListener('hashchange', mode)
+  mode()
 })()

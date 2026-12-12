@@ -13,6 +13,18 @@ LABELS = {
     "投稿截止", "提交截止", "投递截止", "交稿截止",
     "submissions", "submit by", "submission deadline",
 }
+# Only full submission labels can supersede a deadline. A correction to
+# registration or judging must never override the submission time.
+ZH = {key for key in LABELS if not key.isascii()}
+EN = LABELS - ZH
+CORRECTIONS = (
+    {prefix + key for key in ZH for prefix in ("更正后的", "修订后的", "更正后", "修订后")}
+    | {key + suffix for key in ZH for suffix in ("更正为", "修订为")}
+    | {prefix + " " + key for key in EN for prefix in ("corrected", "revised")}
+)
+DATASETS = {"original": "原始组", "revisions": "更正组"}
+METHODS = {"baseline": "末项基线", "previous": "原版规则", "rule": "当前规则"}
+ROOT = Path(__file__).resolve().parent
 UTC = timezone.utc
 STAMP = re.compile(
     r"(?P<wall>[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(?::[0-9]{2})?)"
@@ -54,21 +66,35 @@ def instant(stamp, *, require_offset=False):
     return valid.pop()
 
 
-def infer(timeline, *, last=False):
+def infer(timeline, *, last=False, previous=False):
     fields = [part.strip().partition("=") for part in re.split("[;；]", timeline)]
     if any(not sep or not key.strip() for key, sep, _ in fields):
         return None, "时间表格式应为 字段=时间，用分号分隔。"
     selected = fields[-1:] if last else [
-        field for field in fields if field[0].strip().casefold() in LABELS
+        f for f in fields if f[0].strip().casefold() in LABELS
     ]
+    corrected = []
+    if not last and not previous:
+        corrected = [f for f in fields if f[0].strip().casefold() in CORRECTIONS]
+        # Select before parsing. An incomplete replacement invalidates the old
+        # value even when the old timestamp is perfectly well formed.
+        if corrected:
+            selected = corrected
     if not selected:
         return None, "找不到明确的投稿截止标签。"
     try:
         times = {instant(value.strip()) for _, _, value in selected}
     except ValueError as error:
+        if corrected:
+            return None, "更正时间不明确，原截止已失效。" + str(error)
         return None, str(error)
     except OverflowError:
         return None, "时区换算超出日期范围。"
+    if corrected:
+        if len(times) != 1:
+            return None, "多条投稿更正指向不同时刻，无法确定哪条生效。"
+        reason = "采用明确更正的投稿截止时间。" if len(corrected) == 1 else "全部更正换算为同一时刻，采用更正值。"
+        return times.pop(), reason
     if len(times) != 1:
         return None, "多个投稿截止时间换算后互相冲突。"
     reason = "只取末项。" if last else "按投稿标签筛选，排除其他阶段。"
@@ -83,12 +109,29 @@ def show(value, tz):
 
 def compare(timeline, tz):
     baseline, _ = infer(timeline, last=True)
+    previous, _ = infer(timeline, previous=True)
     rule, reason = infer(timeline)
-    return {"baseline": show(baseline, tz), "rule": show(rule, tz), "reason": reason}
+    return {"baseline": show(baseline, tz), "previous": show(previous, tz),
+            "rule": show(rule, tz), "reason": reason}
 
 
-def cases():
-    return json.loads(Path(__file__).with_name("cases.json").read_text(encoding="utf-8"))
+def cases(dataset="original", *, with_labels=True):
+    if dataset == "original":
+        return json.loads((ROOT / "cases.json").read_text(encoding="utf-8"))
+    if dataset != "revisions":
+        raise ValueError("未知样例组。")
+    folder = ROOT / "revisions"
+    records = json.loads((folder / "schedules.json").read_text(encoding="utf-8"))
+    ids = {r["id"] for r in records}
+    if len(ids) != len(records):
+        raise ValueError("时间表编号重复。")
+    if not with_labels:
+        return records
+    labels = json.loads((folder / "labels.json").read_text(encoding="utf-8"))
+    if ids != labels.keys():
+        raise ValueError("时间表和参考答案编号不一致。")
+    return [dict(r, gold=labels[r["id"]]["gold"], basis=labels[r["id"]]["basis"])
+            for r in records]
 
 
 def parse_answers(lines, expected):
@@ -120,7 +163,9 @@ def evaluate(label, predictions, gold):
     wrong = [k for k, expected in gold.items() if predictions[k] != expected]
     guesses = [k for k in wrong if gold[k] is None]
     print(f"{label}  完全匹配 {len(gold) - len(wrong)}/{len(gold)}  "
-          f"证据不足仍给出时间 {len(guesses)}")
+          f"证据不足仍给出时间 {len(guesses)}/{sum(v is None for v in gold.values())}")
+    if guesses:
+        print("  无依据给出时间  " + ", ".join(guesses))
     if wrong:
         print("  误判项  " + ", ".join(wrong))
     return len(wrong)
@@ -133,11 +178,13 @@ def emit(data):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--zone", default="Australia/Melbourne", help="输出使用的 IANA 时区")
+    parser.add_argument("--set", dest="dataset", choices=DATASETS, default="original",
+                        help="original 为原始组，revisions 为独立更正组")
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--infer", metavar="TIMELINE", help="比较一条自拟时间表")
     group.add_argument("--demo", action="store_true", help="输出本地可视化数据 JSON")
     group.add_argument("--export", action="store_true", help="导出无答案的 JSONL")
-    group.add_argument("--answers", choices=("baseline", "rule"), help="生成示例答案 JSONL")
+    group.add_argument("--answers", choices=METHODS, help="生成示例答案 JSONL")
     group.add_argument("--score", metavar="FILE", help="评测答案 JSONL，- 表示标准输入")
     args = parser.parse_args()
 
@@ -146,15 +193,15 @@ def main():
         if args.infer is not None:
             emit(compare(args.infer, tz))
             return
-        records = cases()
+        records = cases(args.dataset, with_labels=not (args.export or args.answers))
         if args.export:
             for row in records:
                 emit({"id": row["id"], "timeline": row["timeline"]})
             return
         if args.answers:
             for row in records:
-                answer, _ = infer(row["timeline"], last=args.answers == "baseline")
-                emit({"id": row["id"], "answer": show(answer, UTC)})
+                answer = compare(row["timeline"], UTC)[args.answers]
+                emit({"id": row["id"], "answer": answer})
             return
         gold = {r["id"]: instant(r["gold"], require_offset=True) if r["gold"] is not None
                 else None for r in records}
@@ -172,15 +219,16 @@ def main():
             for r in records
         ]
         if args.demo:
-            emit({"zone": tz.key, "cases": rows})
+            emit({"zone": tz.key, "dataset": args.dataset, "cases": rows})
             return
-        print(f"合成样例 · {tz.key} · 未知表示需要复核")
+        print(f"合成样例 · {DATASETS[args.dataset]} · {tz.key} · 未知表示需要复核")
         for row in rows:
             print(f"\n{row['title']}  {row['id']}")
-            print(f"  末项 {row['baseline'] or '未知'}  →  投稿规则 {row['rule'] or '未知'}")
+            print(f"  末项 {row['baseline'] or '未知'}  ·  原版 {row['previous'] or '未知'}"
+                  f"  →  当前 {row['rule'] or '未知'}")
             print(f"  参考 {row['gold'] or '未知'}  {row['reason']}")
         print()
-        for label, method in (("末项基线", "baseline"), ("投稿规则", "rule")):
+        for method, label in METHODS.items():
             answers = {row["id"]: row[method] for row in rows}
             errors = evaluate(label, answers, {r["id"]: r["gold"] for r in rows})
             if method == "rule" and errors:

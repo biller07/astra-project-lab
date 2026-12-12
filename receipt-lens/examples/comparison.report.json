@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "kind": "receipt-comparison",
+  "before": 5,
+  "after": 5,
+  "counts": {
+    "added": 1,
+    "missing": 1,
+    "changed": 1,
+    "uncertain": 2,
+    "same": 1
+  },
+  "items": [
+    {
+      "id": "F0001",
+      "status": "uncertain"
+    },
+    {
+      "id": "F0002",
+      "status": "missing"
+    },
+    {
+      "id": "F0003",
+      "status": "changed"
+    },
+    {
+      "id": "F0004",
+      "status": "uncertain"
+    },
+    {
+      "id": "F0005",
+      "status": "same"
+    },
+    {
+      "id": "F0006",
+      "status": "added"
+    }
+  ]
+}

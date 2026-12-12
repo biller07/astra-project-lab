@@ -23,9 +23,15 @@ function element() {
         fn.call(this, { target: this, currentTarget: this, preventDefault() {}, ...event })
     },
     setPointerCapture(id) { this.captured = id },
-    querySelector(q) { assert.equal(q,'summary'); return { focus() {} } },
+    querySelector(q) { assert.equal(q,'summary'); return summary },
     showModal() { this.open = true }
   }
+}
+const summary = { focus() { document.activeElement = this } }
+const motion = Object.assign(element(), { matches: true })
+function reduce(matches) {
+  motion.matches = matches
+  motion.emit('change', { matches })
 }
 const ui = {}
 for (const [tag, id] of html.matchAll(/<[^>]*?\sid="([^"]+)"[^>]*>/g)) {
@@ -45,10 +51,22 @@ const env = vm.createContext({
   document, Blob, URL: { createObjectURL: blob => blob, revokeObjectURL() {} },
   requestAnimationFrame(fn) { frames.set(++sequence, fn); return sequence },
   cancelAnimationFrame: id => frames.delete(id), performance: { now: () => clock },
-  setTimeout() {}, clearTimeout() {}, matchMedia: () => ({ matches: false })
+  setTimeout() {}, clearTimeout() {},
+  matchMedia(query) {
+    assert.equal(query, '(prefers-reduced-motion: reduce)')
+    return motion
+  }
 })
 env.window = env
-for (const file of scripts) vm.runInContext(read(file), env, { filename: file })
+const load = file => vm.runInContext(read(file), env, { filename: file })
+load('geometry.js')
+load('view.js')
+let lastFrame
+const render = env.ArchView.render
+env.ArchView.render = (model, options = {}) => render(model, options.file ? options : {
+  ...options, onFrame: frame => { lastFrame = frame }
+})
+load('app.js')
 
 function tick(ms = 17) {
   clock += ms
@@ -61,6 +79,32 @@ const value = id => Number(ui[id].value)
 const pose = () => [value('yaw'), value('pitch')]
 function click(id) { ui[id].emit('click'); tick() }
 function slide(id, n) { ui[id].value = String(n); ui[id].emit('input'); tick() }
+function key(key, modifiers = {}) {
+  let prevented = false
+  ui.scene.emit('keydown', { key, ...modifiers, preventDefault() { prevented = true } })
+  tick()
+  return prevented
+}
+
+// Capture the actual download while the renderer still holds the displayed frame.
+async function verifyExport(percent) {
+  const before = scene(), frame = lastFrame
+  const index = downloads.length
+  ui.exports.open = true
+  click('obj')
+  assert.equal(downloads.length, index + 1)
+  const [filename, objBlob] = downloads[index]
+  assert.equal(filename, 'arch-12m-13pcs-' + percent + 'pct.obj')
+  assert.equal(frames.size, 0)
+  assert.equal(scene(), before)
+  assert.equal(lastFrame, frame)
+  assert.ok(frame)
+  assert.equal(ui.explodeValue.textContent, percent + '%')
+  require('./precision.cjs').verify({
+    obj: await objBlob.text(), svg: scene(), frame:lastFrame,
+    span:12, rise:4, count:13, explode:percent/100, yaw:30, pitch:20
+  })
+}
 
 async function run() {
   tick()
@@ -68,6 +112,24 @@ async function run() {
   assert.match(initial, /<svg\b[\s\S]*<\/svg>/)
   assert.deepEqual(['span', 'rise', 'count', 'explode'].map(value), [12, 4, 13, 0])
   assert.deepEqual(pose(), [30, 20])
+  assert.equal(ui.playText.textContent, '逐步装配')
+  for (const stop of [100, 45, 20, 10, 0, 100]) {
+    click('play')
+    assert.equal(value('explode'), stop)
+    assert.equal(ui.explodeValue.textContent, stop + '%')
+    assert.equal(frames.size, 0, 'a reduced-motion step must finish in one paint')
+  }
+  reduce(false)
+  assert.equal(ui.playText.textContent, '播放装配')
+  assert.equal(frames.size, 0)
+  click('after')
+  ui.exports.open = true
+  document.activeElement = ui.obj
+  document.emit('keydown', { key:'Escape', shiftKey:true })
+  assert.equal(ui.exports.open, true)
+  document.emit('keydown', { key:'Escape' })
+  assert.equal(ui.exports.open, false)
+  assert.equal(document.activeElement, summary)
   click('help')
   assert(ui.manual.open)
   ui.manual.open = false
@@ -90,9 +152,17 @@ async function run() {
   click('iso')
   assert.deepEqual(pose(), [30, 20])
   slide('yaw', -75); slide('pitch', 15)
-  ui.scene.emit('keydown', { key: 'ArrowLeft' }); tick()
-  assert.notEqual(value('yaw'), -75)
-  ui.scene.emit('keydown', { key: 'Home' }); tick()
+  for (const modifier of ['altKey','shiftKey','metaKey','ctrlKey','isComposing','defaultPrevented']) {
+    for (const name of ['ArrowLeft','Home']) {
+      assert.equal(key(name, { [modifier]:true }), false)
+      assert.deepEqual(pose(), [-75,15])
+    }
+  }
+  assert(key('ArrowLeft')); assert.deepEqual(pose(), [-80,15])
+  assert(key('ArrowUp')); assert.deepEqual(pose(), [-80,20])
+  assert(key('ArrowRight')); assert.deepEqual(pose(), [-75,20])
+  assert(key('ArrowDown')); assert.deepEqual(pose(), [-75,15])
+  assert(key('Home'))
   assert.deepEqual(pose(), [30, 20])
   ui.scene.emit('pointerdown', { isPrimary:true, button:0, pointerId:7, clientX:35, clientY:60 })
   assert.equal(ui.scene.captured,7)
@@ -158,9 +228,52 @@ async function run() {
   slide('span',7.5)
   assert.equal(+ui.rise.max,3.7)
   assert(!/NaN|Infinity/.test(scene()))
-  console.log('Controls OK — parameters, views, keyboard, pointer, assembly, pause, reset, SVG and OBJ')
+
+  slide('count', 7)
+  click('front')
+  ui.dims.checked = false
+  ui.dims.emit('change')
+  click('play'); tick(200); click('sample')
+  assert.deepEqual(['span','rise','count','explode'].map(value), [12,4,13,45])
+  assert.equal(+ui.rise.max, 6)
+  assert.deepEqual(pose(), [30,20])
+  assert(ui.dims.checked)
+  assert.equal(frames.size, 0)
+  await verifyExport(45)
+  click('play'); tick(720)
+  const animated = value('explode')
+  assert.equal(animated,30)
+  assert.equal(ui.play.dataset.playing, 'true')
+  await verifyExport(animated)
+  assert.equal(ui.play.dataset.playing, 'false')
+
+  click('play'); tick(240)
+  const partial = value('explode')
+  assert(partial > 20 && partial < animated)
+  reduce(true); tick(5000)
+  assert.equal(ui.playText.textContent, '逐步装配')
+  assert.equal(value('explode'), partial)
+  assert.equal(frames.size, 0)
+  click('play')
+  assert.equal(value('explode'), 20)
+  reduce(false); tick(5000)
+  assert.equal(ui.playText.textContent, '播放装配')
+  assert.equal(value('explode'), 20)
+  assert.equal(frames.size, 0)
+  // Export before the requested animation frame gets a chance to run.
+  ui.explode.value = '37'
+  ui.explode.emit('input')
+  assert.equal(frames.size,1)
+  ui.obj.emit('click')
+  assert.equal(frames.size,0)
+  assert.equal(ui.explodeValue.textContent, '37%')
+  require('./precision.cjs').verify({
+    obj:await downloads.at(-1)[1].text(),svg:scene(),frame:lastFrame,
+    span:12,rise:4,count:13,explode:.37,yaw:30,pitch:20
+  })
+  console.log('Controls OK — keyboard, pointer, motion settings, assembly, reset, SVG export, screen vs OBJ at 45%, '+animated+'% and pending 37%')
 }
 run().catch(error => {
-  console.error(error.stack.match(/(?:app.js|controls.test.cjs):\d+/)?.[0], error.message.slice(0, 200))
+  console.error(error.stack.match(/(?:app.js|controls.test.cjs|precision.cjs):\d+/)?.[0], error.message.split('\n')[0].slice(0, 200))
   process.exitCode = 1
 })

@@ -142,3 +142,31 @@ dialog button{height:38px;margin-left:auto}
  .answer strong{font-size:15px}.answer b{justify-self:end}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Switching datasets resets the comparison but leaves the original suite intact. */
+.tools,.datasets{display:flex;align-items:center}
+.tools{justify-content:space-between;gap:12px;margin:0 0 13px}
+.datasets{padding:3px;border:1px solid var(--edge);border-radius:12px;background:var(--panel)}
+.datasets button,#next-guess{padding:7px 15px;font-size:14px;border:0;color:var(--muted)}
+.datasets button[aria-pressed=true]{color:var(--text);background:#413b68;font-weight:600}
+#next-guess{color:var(--violet);font-size:13px;padding:7px}
+#next-guess:disabled{opacity:.65;cursor:default;background:transparent}
+#method{background:#25293d;color:var(--text);border:1px solid #565975;padding:6px 4px;font:600 14px system-ui,sans-serif;border-radius:7px;cursor:pointer;max-width:100%}
+#method:focus-visible{outline:2px solid var(--violet);outline-offset:2px}
+#basis{font-size:13px;color:#c6cbe0;padding:14px 28px;line-height:1.65;border-top:1px solid var(--edge)}
+article{overflow:hidden}
+.evidence{border-radius:0}
+.intro p{max-width:62ch}
+.key{flex-shrink:0}
+@media(max-width:860px){
+  .guess:before{content:"误报　"}
+  #basis{padding:12px 20px}
+}
+@media(max-width:710px){
+  .intro{padding-bottom:12px}
+  .datasets button,#next-guess{font-size:12px;padding:6px 10px}
+  #method{font-size:12px}
+  #basis{padding:11px 16px;font-size:12px}
+  h1{font-size:clamp(20px,6.15vw,28px)}
+  .title h2{overflow-wrap:anywhere}
+}

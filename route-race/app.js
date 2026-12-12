@@ -3,6 +3,7 @@ const $ = id => document.getElementById(id)
 const shapes = {
   book:'M3 5q4-3 9 0 5-3 9 0v15q-4-3-9 0-5-3-9 0zM12 5v15',
   code:'M8 7 3 12l5 5m8-10 5 5-5 5M14 4l-4 16',
+  download:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
   down:'m6 9 6 6 6-6', map:'m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16',
   wall:'M3 4h18v16H3zM3 9h18M3 15h18M12 4v5M7 9v6M17 9v6M12 15v5',
   sand:'m3 12 9-9 9 9-9 9zM9 12l3-3 3 3-3 3z',
@@ -330,6 +331,21 @@ for (const board of boards) {
   }
 }
 $('help').onclick=()=>{jump(round);$('explain').showModal()}
+$('exportReplay').onclick=()=>{
+  const file=new Blob([RouteReplay.stringify(experiment)],{type:'application/json;charset=utf-8'})
+  const link=document.createElement('a')
+  link.href=URL.createObjectURL(file)
+  link.download='route-replay.json'
+  link.hidden=true
+  document.body.append(link)
+  try {
+    link.click()
+    notify('已生成等权与加权两组完整回放')
+  } finally {
+    link.remove()
+    setTimeout(()=>URL.revokeObjectURL(link.href),10000)
+  }
+}
 document.querySelectorAll('.close').forEach(b=>b.onclick=()=>b.closest('dialog').close())
 function message(text='',error=false) {
   $('message').className=error?'invalid':''

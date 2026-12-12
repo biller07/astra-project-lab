@@ -33,13 +33,13 @@ footer{border-top:1px solid #bcc6b8;border-bottom:0;color:#536456;margin:18px 0 
 @media(max-width:420px){.row{grid-template-columns:26px 1fr auto;gap:6px;padding-inline:0}.row strong{font-size:16px}header a{font-size:13px}}
 </style>
 <main>
-<header><strong>Astra Project Lab</strong><small>FIELD NOTES &nbsp; / &nbsp; VOL. 01</small><a href="README.md">使用说明 ↗</a></header>
+<header><strong>Astra Project Lab</strong><small>FIELD NOTES &nbsp; / &nbsp; VOL. 02</small><a href="README.md">使用说明 ↗</a></header>
 <section>
 <div>
-<div class="tag">10 PROJECTS &nbsp; / &nbsp; 05 PAIRS</div>
+<div class="tag">10 PROJECTS &nbsp; / &nbsp; v1.1.0</div>
 <h1>从一个问题，<br>到一次<em>实测。</em></h1>
-<p>漏掉一段实况，为什么还显示归档完成？确认消息丢失，为什么会写入两次？选一个场景，看看程序如何处理。</p>
-<div class="links"><a href="#catalog">浏览全部项目 ↓</a><a href="showcase/build-notes.mp4" download>下载短片 · 28 秒</a></div>
+<p>两份文件同名同大小，内容也一样吗？消息处理了两次，写入也会重复吗？用合成数据亲手验证。</p>
+<div class="links"><a href="#catalog">浏览全部项目 ↓</a><a href="showcase/build-notes.mp4" download>首版短片 · 28 秒</a></div>
 </div>
 <video aria-label="四个项目的开发与修正演示，中文字幕，无声" controls playsinline preload="metadata" poster="showcase/cover.png" src="showcase/build-notes.mp4"></video>
 </section>
@@ -50,15 +50,15 @@ footer{border-top:1px solid #bcc6b8;border-bottom:0;color:#536456;margin:18px 0 
 const names=['全部','归档','3D 文旅','赛事数据','面试与系统','可视化']
 const records=[
 ['ClipLoom','抖音与 B 站本地归档','先存两项，再移走一项，观察下一次归档会做什么。','https://github.com/biller07/cliploom/releases/latest'],
-['Receipt Lens','只读归档体检','找出清单中缺失、变化和多出的文件，导出脱敏报告。','receipt-lens'],
+['Receipt Lens','只读归档体检','切换两份回执的摘要，观察哪些变化可以确认。','receipt-lens'],
 ['Pocket Peony','双语牡丹瓷展台','转动一朵瓷花，拆开六层花瓣，辨别工艺资料和艺术设定。','https://github.com/biller07/pocket-peony/releases/latest'],
-['Arch Studio','参数化拱桥','改变跨度和拱高，旋转观察构件怎样沿圆弧拼合。','arch-studio'],
+['Arch Studio','参数化拱桥','打开 45% 装配示例，导出当前姿态的 OBJ 模型。','arch-studio'],
 ['Hack Window','线上赛事筛选','用模拟订阅重放去重、过期筛除和来源核对。','hack-window'],
-['Deadline Lab','截止时间评测','对比按日期顺序和按活动阶段两种判断方式。','deadline-lab'],
-['Interview Replay','技术面试复盘','限时回答分级问题，按要点自评并导出练习记录。','interview-replay'],
+['Deadline Lab','截止时间评测','复盘两次误报，找出更正公告中失效的时间。','deadline-lab'],
+['Interview Replay','技术面试复盘','用两轮 60 秒练习，区分重复处理和重复写入。','interview-replay'],
 ['Queue Clinic','消息队列故障演练','模拟确认丢失，比较直接重试与幂等处理的结果。','queue-clinic'],
-['Trace Studio','基准测试回放','把两版本数据做成可回放、可导出的动态 SVG。','trace-studio'],
-['Route Race','加权网格寻路','比较 BFS、Dijkstra 与 A* 的探索顺序和路径代价。','route-race']
+['Trace Studio','基准测试回放','导入路线实验，逐步重放同一张地图的六次搜索。','trace-studio'],
+['Route Race','加权网格寻路','比较三种算法，把等权、加权的结果一起导出。','route-race']
 ]
 const nav=document.querySelector('nav'),list=document.querySelector('#list')
 const counter=document.createElement('small')

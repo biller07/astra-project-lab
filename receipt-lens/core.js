@@ -260,7 +260,58 @@
     return { version: 1, counts, issues };
   }
 
-  const api = Object.freeze({ parseManifest, audit, redacted });
+  // Compare recorded evidence only. A pending path does not establish file presence.
+  function classify(a, b) {
+    if (a?.pending || b?.pending) {
+      if (a?.pending && b && !b.pending) return ["uncertain", "后次已写入，前次记录未完成"];
+      if (a?.pending && b?.pending) return ["uncertain", "两次写入均未完成"];
+      return ["uncertain", a?.pending ? "前次写入未完成" : "后次写入未完成"];
+    }
+    if (!a) return ["added", "仅后次回执有此记录"];
+    if (!b) return ["missing", "后次回执缺少此记录"];
+    if (a.bytes !== b.bytes) {
+      return a.sha256 && a.sha256 === b.sha256
+        ? ["uncertain", "大小不同但摘要相同，记录矛盾"]
+        : ["changed", "两次记录相差 " + Math.abs(a.bytes - b.bytes) + " 字节"];
+    }
+    if (!a.sha256 || !b.sha256) {
+      if (!a.sha256 && !b.sha256) return ["uncertain", "两次均无摘要，仅凭大小无法判断"];
+      return ["uncertain", !a.sha256 ? "前次缺少 SHA-256" : "后次缺少 SHA-256"];
+    }
+    return a.sha256 === b.sha256
+      ? ["same", "大小与 SHA-256 均一致"]
+      : ["changed", "大小相同，SHA-256 不同"];
+  }
+
+  function countChanges(rows) {
+    const counts = { added: 0, missing: 0, changed: 0, uncertain: 0, same: 0 };
+    for (const { status } of rows) {
+      if (typeof status !== "string" || !Object.hasOwn(counts, status)) throw new Error("回执对比分类无效。");
+      counts[status]++;
+    }
+    return counts;
+  }
+
+  function compareReceipts(before, after) {
+    const index = list => new Map(uniqueRows(list, entry).map(row => [row.name, row]));
+    const left = index(before), right = index(after);
+    const names = new Set([...left.keys(), ...right.keys()]);
+    const rows = Array.from(names, name => {
+      const a = left.get(name) ?? null, b = right.get(name) ?? null;
+      const [status, reason] = classify(a, b);
+      return { name, before: a, after: b, status, reason };
+    });
+    return { before: left.size, after: right.size, counts: countChanges(rows), rows };
+  }
+
+  function redactedComparison({ before, after, rows }) {
+    if (!isCount(before) || !isCount(after) || !Array.isArray(rows)) throw new Error("回执统计无效。");
+    const counts = countChanges(rows);
+    const items = rows.map(({ status }, i) => ({ id: "F" + String(i + 1).padStart(4, "0"), status }));
+    return { version: 1, kind: "receipt-comparison", before, after, counts, items };
+  }
+
+  const api = Object.freeze({ parseManifest, audit, redacted, compareReceipts, redactedComparison });
   globalThis.ReceiptLens = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })();

@@ -4,7 +4,22 @@
 
 **English.** Interview Replay is an offline bilingual practice room for automation, QA and front-end interviews. Open [index.html](index.html) locally and choose **English**. Pick a track, start the timer, answer aloud, open the follow-up and compare the scripted answers. Confirm your own checklist and export a Markdown review. No sign-in, recording or grading.
 
-![自动化进阶题的两版回答与自查项](preview.png)
+## 新专题 · 确认丢失
+
+**[开始两轮限时题](ack.html)** · [查看合成回放](ack-demo.md)
+
+**English.** In the lost-acknowledgement drill, predict whether processing and business writes repeat under two policies. Submit round one to reveal the two event streams. Reconsider each choice in round two. Each round lasts 60 seconds. Reading time between rounds is unlimited. The bundled trace works without Queue Clinic.
+
+从首页选择 Queue Clinic 专题，也可以直接打开本目录的 `ack.html`。这道题独立于下方三条十分钟路线。原有自动化进阶题仍然保留。
+
+1. **第一轮，60 秒。** M1 首次写入成功，但确认丢失。分别预测立即重投、退避且按消息标识去重这两种策略下，会不会重复处理和重复写入。先口述，再填四格。
+2. **查看证据，不限时。** 提交或到时锁定第一轮。沿各列从上到下读 8 条事件，同一秒可以发生多个事件。找出两次开始处理的时刻，说明重投、开始处理和业务写入有什么区别。
+3. **第二轮，60 秒。** 重新选择四格。复盘逐行对照两轮选择、日志判断和对应秒数。任一轮提前提交需先填满，超时的空项保留为“未答”。后台时间计入限时，切换语言不重置。
+4. **复演。** 选择“重新练习”回到起点。“看合成示范”使用固定选项，展示一次把重新处理误判为重复写入的过程。选择只保留在当前页内存，无录音、文字输入、自动上传或个人成绩。此专题不会写入常规三题复盘。
+
+**证据来源。** [事件快照](ack-trace.js)由 Queue Clinic 的 `ack-log.cjs` 离线运行同一合成输入的两种策略生成，仅保留顺序、模拟秒、标识和事件类型。本地[判断逻辑](ack.js)按同一 M1 的 `start` 和 `apply` 各自计数，超过一次才算重复。`retry` 表示重投，`dedup` 表示幂等跳过写入。串行模型的结果无法证明真实并发下的写入安全。题目运行和测试只用本目录文件。
+
+![常规路线的两版回答与自查项](preview.png)
 
 ## 立即使用
 
@@ -38,17 +53,19 @@
 在本目录运行。核心测试使用 Node.js 内置模块，开发验证使用 Node.js 24。最后一条只在已有 Playwright 和本机 Chrome 时使用。
 
 ```sh
-node --test test.cjs
+node --test test.cjs ack.test.cjs ack-page.test.cjs
+node ack-demo.cjs
 node sample.cjs
 node smoke.cjs
 ```
 
+- [限时题测试](ack.test.cjs)覆盖计时边界、空项锁定、重练和变更事件后的判断。[页面测试](ack-page.test.cjs)在内存模拟控件上按 HTML 顺序加载脚本，完整走两轮。运行 `node ack-demo.cjs > ack-demo.md` 可重建合成对照表。
 - [测试](test.cjs)覆盖双语题库、计时、切换、复盘状态和导出。可用 `node sample.cjs > sample.md` 重新生成未评分样本。
 - [浏览器检查](smoke.cjs)用隔离的离线环境验证四档视口、回放与实际下载内容。加 `--preview` 会更新本目录预览图。
 - [题库](questions.js)是纯数据。[计时与复盘](session.js)可用注入的时钟测试。[页面逻辑](app.js)只在点击导出时生成本地文件。
 
 ## 范围与版本
 
-十分钟为三题口述时间之和。切题、切换到后台、查看示范、确认和导出都会暂停，时间到不自动跳题。重练只清空当前题。没有保存口述内容、自由文本或历史会话，也没有简历、身份与个人经历。计时按已用整秒展示，浏览器调度可能延迟刷新。
+常规路线的十分钟为三题口述时间之和。切题、切换到后台、查看示范、确认和导出都会暂停，时间到不自动跳题。重练只清空当前题。没有保存口述内容、自由文本或历史会话，也没有简历、身份与个人经历。计时按已用整秒展示，浏览器调度可能延迟刷新。
 
 [版本记录](CHANGELOG.md) · [MIT 许可](LICENSE)

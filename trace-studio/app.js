@@ -32,8 +32,31 @@ function notify(message) {
   clearTimeout(timeout)
   timeout = setTimeout(() => $('notice').hidden = true,3000)
 }
-function loadReport(data) {
+let routeText = ''
+function mode(route) {
   pause()
+  RoutePlayer.pause()
+  $('benchmark').hidden = route
+  $('routePanel').hidden = !route
+  $('routeDemo').hidden = route
+  $('restore').textContent = route ? (report?.source==='custom'?'返回上次基准':'返回基准示例') : '恢复示例'
+  document.querySelector('h1').textContent = route ? '路线回放' : '基准测试回放'
+  document.querySelector('footer span').textContent = route ?
+    '每轮每条尚未结束的轨迹访问一个新节点。播放速度仅供演示。' : '耗时差按变更后减变更前计算，失败项不参与比较。'
+  document.title = 'Trace Studio · '+document.querySelector('h1').textContent
+}
+function loadRoute(text) {
+  const data = TraceRoute.parse(text)
+  mode(true)
+  routeText = text
+  $('restore').hidden = false
+  $('source').textContent = text.trim() === traceRouteExample.trim() ? 'Route Race · 合成示例' : 'Route Race · 导入地图'
+  RoutePlayer.load(data)
+}
+$('routeDemo').onclick = () => loadRoute(traceRouteExample)
+function loadReport(data) {
+  mode(false)
+  routeText = ''
   report = data
   summary = TraceReport.compare(report)
   const synthetic = report.source === 'synthetic'
@@ -176,24 +199,25 @@ document.querySelectorAll('[data-time]').forEach(el=>el.onclick=()=>{
 })
 $('filter').onchange = renderRows
 $('export').onclick = () => {
-  const contents = TraceExport.renderSVG(report)
+  const contents = routeText ? RoutePlayer.exportSVG() : TraceExport.renderSVG(report)
   const url = URL.createObjectURL(new Blob([contents],{type:'image/svg+xml;charset=utf-8'}))
   const link = document.createElement('a')
   link.href = url
-  link.download = 'trace-'+report.source+'.svg'
+  link.download = routeText ? 'route-'+RoutePlayer.algorithm()+'.svg' : 'trace-'+report.source+'.svg'
   link.click()
   setTimeout(()=>URL.revokeObjectURL(url),30000)
   notify('已生成 8 秒循环 SVG，可用浏览器打开。')
 }
 function example() { loadReport(TraceReport.parse(JSON.stringify(traceExample),true)) }
-$('restore').onclick = example
+$('restore').onclick = () => routeText ? loadReport(report) : example()
 $('import').onclick = () => {
   pause()
+  RoutePlayer.pause()
   $('error').textContent = ''
-  $('json').value = report.source==='custom' ? JSON.stringify({before:report.before,after:report.after},null,2) : ''
+  $('json').value = routeText || (report.source==='custom' ? JSON.stringify({before:report.before,after:report.after},null,2) : '')
   $('editor').showModal()
 }
-$('format').onclick = $('help').onclick = () => { pause(); $('guide').showModal() }
+$('format').onclick = $('help').onclick = () => { pause(); RoutePlayer.pause(); $('guide').showModal() }
 $('snippet').textContent = JSON.stringify({before:{version:'a',cases:[{name:'解析',ms:8,ok:false}]},after:{version:'b',cases:[{name:'解析',ms:9,ok:true}]}},null,2).replace(/\[\s+\{\s+/g,'[{').replace(/,\s+"/g,', "').replace(/\s+\}\s+\]/g,'}]').replace(/, "after"/,',\n  "after"')
 document.querySelectorAll('.close').forEach(el=>el.onclick=()=>el.closest('dialog').close())
 $('fill').onclick = () => { $('json').value = JSON.stringify(traceExample,null,2); $('error').textContent='' }
@@ -210,7 +234,16 @@ $('file').onchange = async () => {
 }
 $('apply').onclick = () => {
   try {
-    const input = TraceReport.parse($('json').value)
+    const text = $('json').value
+    if (new TextEncoder().encode(text).length > TraceReport.limit) throw new Error('输入上限为 64 KiB')
+    let raw
+    try { raw = JSON.parse(text) } catch { throw new Error('无法解析 JSON，请检查引号、逗号和括号') }
+    if (raw && typeof raw==='object' && ('runs' in raw || 'codes' in raw || String(raw.schema).startsWith('route-race/'))) {
+      loadRoute(text)
+      $('editor').close()
+      return
+    }
+    const input = TraceReport.parse(text)
     if (JSON.stringify([input.before,input.after])===JSON.stringify([traceExample.before,traceExample.after])) example()
     else loadReport(input)
     $('editor').close()

@@ -2,9 +2,9 @@
 
 把一座单孔石拱桥拆开，再看看正中的橙色拱顶石如何合拢。打开 [index.html](index.html) 即可离线操作。保留同目录的 CSS 和三个 JS 文件，无需安装、构建、账号或服务器。
 
-**Arch Studio** is a small offline 3D classroom tool for exploring a circular masonry arch. Open `index.html`, change the span, rise and number of blocks, then rotate the model. Select 分解 (Explode) and 播放装配 (Play assembly) to see how the keystone fits. 导出 (Export) saves the current SVG view or 3D OBJ parts. The geometry is illustrative and has no engineering validation.
+**Arch Studio** is a small offline 3D classroom tool for exploring a circular masonry arch. Open `index.html`, change the span, rise and number of blocks, then rotate the model. Select 分解 (Explode) and 播放装配 (Play assembly) to see how the keystone fits. 导出 (Export) saves the current SVG view or 3D OBJ parts. Use 45% 示例 for a repeatable checkpoint. Reduced motion switches playback to manual steps. The geometry is illustrative and has no engineering validation.
 
-![相同参数和视角下的分解与合拢，橙色为拱顶石](assembly.svg)
+![相同参数和视角下的分解、45% 示例和合拢，橙色为拱顶石](assembly.svg)
 
 ## 做一次对照实验
 
@@ -13,6 +13,33 @@
 3. 切到 **正视**，保持跨径和拱高不动，把分段从 7 调到 23。观察内缘直线如何逼近圆弧，以及半径和圆心角为什么保持不变。
 4. 拖动模型或用两个角度滑杆旋转。键盘聚焦画面后，方向键每次转 5°，Home 返回轴测。俯视不显示拱高，投影过短时自动省略相应标注。
 5. 点 **导出**。SVG 保存当前投影和标注开关状态。OBJ 以米为建模单位，Z 轴朝上，每块都有独立对象名。OBJ 保留分解位置，不含相机、颜色和尺寸线。播放中导出会暂停。
+
+### 减少动态效果与键盘
+
+启用系统的“减少动态效果”后，按钮改为 **逐步装配**。从合拢态点一次到 100%，再依次到 45%、20%、10%、0%。从任意分解度出发会跳到下一个更低的停点。播放途中启用时立即停在当前姿态，关闭偏好不会自动续播。可用 Tab 聚焦按钮和滑杆。画面只接管无修饰键的方向键与 Home，导出菜单可按 Esc 关闭并回到菜单按钮。
+
+### 复验 45% 中间姿态
+
+1. 点 **45% 示例**，恢复 12 m 跨径、4 m 拱高、13 块、水平 30° 和俯角 20°，停在分解 45%。该操作会重置当前参数。
+2. 导出 OBJ。程序先绘制尚在排队的输入，再导出显示中的网格。选择 **播放装配** 会从 45% 继续。
+3. 在本目录运行以下命令。前两行分别直接验证和跨进程传递同一份合成样本。第三行可单独检验上一步导出并放在本目录的示例文件。
+
+```sh
+node precision.cjs
+node precision.cjs --sample-obj | node precision.cjs --stdin
+node precision.cjs --stdin < arch-12m-13pcs-45pct.obj
+```
+
+[检查器](precision.cjs) 独立解析项目输出的 OBJ 子集，检查命名构件、三维坐标、正整数全局面索引与绕序。它用合拢模型的顶点重新计算位移和相机旋转，核对渲染器在背面剔除前使用的全部顶点，再逐面读取 SVG 填充路径。标准输入模式只针对这一组示例参数，不能通用导入其他 OBJ。
+
+| 最大绝对误差 | 默认 45% | 221 组姿态 | 容差 |
+| --- | ---: | ---: | ---: |
+| OBJ 与画面网格的三维距离，m | 0 | 0 | 1 × 10⁻⁹ |
+| OBJ 与独立重算位移后的三维距离，m | 0 | 1.78 × 10⁻¹⁵ | 1 × 10⁻⁹ |
+| 投影坐标含深度的三维距离，视图单位 | 8.04 × 10⁻¹⁴ | 1.63 × 10⁻¹³ | 1 × 10⁻⁹ |
+| SVG 可见面路径每轴差值，视图单位 | 0.00499063 | 0.0049999922 | 0.0050001 |
+
+45% 样本含 19 件、156 个顶点、58 个朝向相机的面，共 234 个面角点。SVG 使用 1000 × 560 的坐标系，路径四舍五入至小数点后两位，因此每轴允许半个末位加浮点余量。表中结果来自本地 Node 24，软件容差只用于检查数字一致性。
 
 ## 几何约定
 
@@ -38,10 +65,12 @@ node test.cjs
 
 - [geometry.test.cjs](geometry.test.cjs) 验证圆弧、共享接缝、封闭性、面朝向、刚体位移、采样姿态下的分离关系及 OBJ 回读。
 - [view.test.cjs](view.test.cjs) 检查投影边界、侧视时前后底座遮挡、标签和对比图一致性。[comparison.cjs](comparison.cjs) 按默认参数重建本目录的 `assembly.svg`，会覆盖同名生成文件。
-- [controls.test.cjs](controls.test.cjs) 以模拟 DOM 和时钟运行真实脚本，检查限高、键盘、指针、动画、复位和两种导出内容。
+- [precision.test.cjs](precision.test.cjs) 走完默认模型的 101 个百分比位置，再检查 3 组几何、5 个视角和 8 个中间进度的组合。另改错 12 个样例，验证检查能拒绝过期姿态、错误顶点、缺面、错误相机或投影等。
+- [layout.test.cjs](layout.test.cjs) 用 CSS 规则和 SVG 坐标系估算 13 个视口宽度的标注与控件空间，不启动浏览器。单独运行 `node layout.test.cjs` 可查看数表。
+- [controls.test.cjs](controls.test.cjs) 以模拟 DOM 和时钟运行真实脚本，检查限高、键盘、指针、动画、复位、减少动态效果和两种导出内容。45%、播放中 30%、等待绘制的 37% 三种情况均截取实际生成的 Blob，核对当帧投影和 SVG。
 
 ## 范围和许可
 
 这是原创的参数化几何示意。支撑尺寸、构件比例、颜色和装配轨迹为教学设定。未建模道路、临时支架、材料、受力或实际施工次序，不能用于工程设计、结构计算或施工。测试未覆盖真机触控、读屏器和浏览器实际下载。
 
-版本 0.1.0 · [变更记录](CHANGELOG.md) · [MIT](LICENSE)
+版本 0.2.0 · [变更记录](CHANGELOG.md) · [MIT](LICENSE)

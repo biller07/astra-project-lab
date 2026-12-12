@@ -9,6 +9,11 @@
   <script defer src="example.js"></script>
   <script defer src="report.js"></script>
   <script defer src="export.js"></script>
+  <link rel="stylesheet" href="route.css">
+  <script defer src="route.js"></script>
+  <script defer src="route-example.js"></script>
+  <script defer src="route-graphic.js"></script>
+  <script defer src="route-player.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -20,8 +25,42 @@
   <div class="heading">
     <h1>基准测试回放</h1><span class="badge" id="source"></span>
     <button id="restore" class="plain" hidden><i data-icon="reset"></i>恢复示例</button>
+    <button id="routeDemo" class="plain"><i data-icon="activity"></i>路线回放示例</button>
     <span class="local"><i data-icon="lock"></i>数据仅在本机处理</span>
   </div>
+  <section id="routePanel" hidden aria-label="单图双模式回放">
+    <div class="panel journey">
+      <div class="race-head">
+        <div role="group" aria-label="选择算法" class="race-tabs">
+          <button data-alg="bfs">BFS</button><button data-alg="dijkstra">Dijkstra</button><button data-alg="astar">A*</button>
+        </div>
+        <span id="verified">已复算 6 条轨迹</span>
+      </div>
+      <div id="maps"></div>
+      <div class="race-key"><span>普通格 1</span><span>沙地</span><span>障碍</span><span>已访问</span><span>最终路径</span></div>
+      <div class="replay-controls">
+        <button id="rPlay" class="primary">重播</button>
+        <button id="rStart" aria-label="回到第零轮" title="回到第零轮">|‹</button>
+        <button id="rBack" aria-label="上一轮" title="上一轮">‹</button>
+        <button id="rNext" aria-label="下一轮" title="下一轮">›</button>
+        <input type="range" id="rRound" min="0" step="1" aria-label="同步回放轮次">
+        <output id="rPosition" for="rRound"></output>
+        <select id="rSpeed" aria-label="路线回放速度"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+      </div>
+    </div>
+    <div class="panel race-summary">
+      <div class="split"><h2>终局对照</h2><span>等权 → 加权</span></div>
+      <div id="raceTotals"></div>
+      <p id="sampleInfo"></p>
+      <p>进入格子才计费，起点免费。路径步数按移动次数计算。访问节点按实际出队确认的格子计数，含起点和到达的终点。不可达时仅报告访问数。</p>
+      <details><summary>取出实验码，在 Route Race 中复验</summary>
+        <p>将相应的实验码粘贴到 Route Race 的「实验码」窗口并载入。选择相同算法，按轮次核对。</p>
+        <label>等权<input readonly id="codeUniform" aria-label="等权实验码"></label>
+        <label>加权<input readonly id="codeWeighted" aria-label="加权实验码"></label>
+      </details>
+    </div>
+  </section>
+  <div id="benchmark">
   <div class="columns">
     <section class="panel player" aria-label="八秒对比回放">
       <div class="stage">
@@ -53,19 +92,23 @@
     <div class="scroll"><table><thead><tr><th>用例名称</th><th>变更前 <span id="oldVersion"></span></th><th>变更后 <span id="newVersion"></span></th><th>状态变化</th><th>耗时差</th></tr></thead><tbody id="body"></tbody></table></div>
     <p id="empty" hidden>所有用例的通过状态均未改变。</p>
   </section>
-  <footer>Trace Studio 1.0.0 <span>耗时差按变更后减变更前计算，失败项不参与比较。</span></footer>
+  </div>
+  <footer>Trace Studio 1.1.0 <span>耗时差按变更后减变更前计算，失败项不参与比较。</span></footer>
 </main>
 <dialog id="editor" aria-labelledby="editorTitle">
-  <div class="split"><h2 id="editorTitle">导入两版数据</h2><button class="plain close" aria-label="关闭"><i data-icon="close"></i></button></div>
-  <p>粘贴一个含 before 和 after 的 JSON，或选择本地文件。用例将按名称配对。<button class="link" id="help">查看格式</button></p>
+  <div class="split"><h2 id="editorTitle">导入回放数据</h2><button class="plain close" aria-label="关闭"><i data-icon="close"></i></button></div>
+  <p>选择 Route Race 导出的回放 JSON，或粘贴含 before 和 after 的两版基准数据。<button class="link" id="help">查看格式</button></p>
   <div class="split"><button id="pick"><i data-icon="file"></i>选择 JSON 文件</button><button class="link" id="fill">填入合成示例</button></div>
   <input type="file" accept=".json,application/json" id="file" hidden>
-  <textarea id="json" placeholder='{"before":{…},"after":{…}}' spellcheck="false" aria-label="两版 JSON 数据"></textarea>
+  <textarea id="json" placeholder='{"before":{…},"after":{…}}' spellcheck="false" aria-label="基准或路线回放 JSON"></textarea>
   <div id="error" role="alert"></div>
   <div class="end"><button class="close">取消</button><button id="apply" class="primary">生成回放</button></div>
 </dialog>
 <dialog id="guide" aria-labelledby="guideTitle">
   <div class="split"><h2 id="guideTitle">数据格式</h2><button class="plain close" aria-label="关闭"><i data-icon="close"></i></button></div>
+  <h3>Route Race 回放</h3>
+  <p>在 Route Race 点击「导出回放」，导入生成的 JSON 文件。程序核对两个实验码，复算六条轨迹。路径代价、节点、步数与轮次各自计量。导出 SVG 仅展示所选算法，复验请保留原始 JSON。</p>
+  <h3>基准测试</h3>
   <p>两版各提供 1–12 项用例，名称唯一且两版一致。version 最长 18 个字符，name 最长 24 个字符。ms 是毫秒数，取值 0–999999.99，最多两位小数。ok 是表示是否通过的布尔值。</p>
   <pre id="snippet"></pre>
   <p>示例为合成数据。只汇总两版都通过的同名用例。单次耗时差不能证明性能改善。导出文件包含版本、名称与数值，请在分享前核对。</p>

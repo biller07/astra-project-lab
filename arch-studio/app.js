@@ -5,6 +5,8 @@
   const value = id => Number($(id).value)
   const defaults = {span:12, rise:4, count:13, yaw:30, pitch:20, explode:0}
   const presets = {iso:[30,20], front:[0,0], plan:[0,90]}
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
+  const plainKey = e => !(e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.isComposing || e.defaultPrevented)
   const clamp = (x,min,max) => Math.min(max,Math.max(min,x))
   const set = (id,n) => { $(id).value = String(n) }
   const put = (id,s) => {
@@ -15,7 +17,7 @@
     span:value('span'),rise:value('rise'),count:value('count'),explode:value('explode')/100
   })
   const view = () => ({yaw:value('yaw'),pitch:value('pitch'),dims:$('dims').checked})
-  let scheduled = 0, animation = 0, phase = 'idle', pointer, noticeTimer
+  let scheduled = 0, animation = 0, phase = 'idle', pointer, noticeTimer, displayed
 
   function draw() {
     scheduled = 0
@@ -23,13 +25,14 @@
     const {span,rise,count,explode} = m
     const {yaw,pitch} = camera
     scene.innerHTML = ArchView.render(m,camera)
+    displayed = {mesh:m,camera}
     scene.setAttribute('aria-label',`单孔石拱桥，跨径 ${span} 米，拱高 ${rise} 米，共 ${count} 块拱石，其中一块拱顶石。水平 ${yaw}°，俯角 ${pitch}°，分解 ${value('explode')}%。`)
     for (const id of Object.keys(defaults)) {
       const el = $(id)
       const percent = (value(id)-Number(el.min))/(Number(el.max)-Number(el.min))*100
       el.style.setProperty('--pct',percent+'%')
       const unit = {span:' m',rise:' m',count:' 块',explode:'%'}[id] || '°'
-      if (id !== 'explode') put(id+'Value',value(id)+unit)
+      put(id+'Value',value(id)+unit)
       el.setAttribute('aria-valuetext',value(id)+(unit===' m'?' 米':unit))
     }
     put('radius',m.radius.toFixed(2)+' m')
@@ -56,11 +59,20 @@
     animation = 0
     phase = next
     $('play').dataset.playing = String(next==='playing')
-    put('playText',{idle:'播放装配',playing:'暂停装配',paused:'继续装配'}[next])
+    put('playText',motion.matches ? '逐步装配' : {idle:'播放装配',playing:'暂停装配',paused:'继续装配'}[next])
   }
+  // A preference change freezes the displayed pose. Opting back in never starts a run.
+  motion.addEventListener('change',() => setPhase('idle'))
+  setPhase('idle')
 
   // A run is clock-based. Quantise to the same 101 positions as the slider.
   function togglePlay() {
+    if (motion.matches) {
+      const current = value('explode')
+      setExplosion([45,20,10,0].find(stop => stop < current) ?? 100)
+      notice('当前分解程度 '+value('explode')+'%。')
+      return
+    }
     if (phase==='playing') {
       setPhase('paused')
       return
@@ -123,6 +135,7 @@
     $(name).addEventListener('click',() => camera(...angles))
   }
   scene.addEventListener('keydown',event => {
+    if (!plainKey(event)) return
     const delta = {ArrowUp:[0,5],ArrowDown:[0,-5],ArrowLeft:[-5,0],ArrowRight:[5,0]}
     if (event.key==='Home') camera(...presets.iso)
     else if (Object.hasOwn(delta,event.key)) {
@@ -145,16 +158,18 @@
       if (pointer?.id===event.pointerId) pointer = null
     })
   }
-  $('reset').addEventListener('click',() => {
+  function restore(explode) {
     setPhase('idle')
     pointer = null
     set('span',defaults.span)
     setRiseLimit()
-    for (const [id,n] of Object.entries(defaults)) set(id,n)
+    for (const [id,n] of Object.entries({...defaults,explode})) set(id,n)
     $('dims').checked = true
     schedule()
-    notice('已恢复初始参数和轴测视图。')
-  })
+    notice(explode ? '已载入轴测示例，分解程度 45%。' : '已恢复初始参数和轴测视图。')
+  }
+  $('reset').addEventListener('click',() => restore(0))
+  $('sample').addEventListener('click',() => restore(45))
   $('help').addEventListener('click',() => $('manual').showModal())
   const menu = $('exports')
   function closeMenu() {
@@ -162,16 +177,18 @@
     menu.open = false
     menu.querySelector('summary').focus()
   }
-  document.addEventListener('keydown',e => { if (e.key==='Escape') closeMenu() })
+  document.addEventListener('keydown',e => { if (e.key==='Escape' && plainKey(e)) closeMenu() })
   document.addEventListener('click',e => {
     if (menu.open && !menu.contains(e.target)) menu.open = false
   })
   for (const ext of ['svg','obj']) {
     $(ext).addEventListener('click',() => {
       if (phase==='playing') setPhase('paused')
-      const m = model()
+      // A keyboard input can still be waiting for its first paint.
+      if (scheduled) { cancelAnimationFrame(scheduled); draw() }
+      const {mesh:m,camera} = displayed
       const svg = ext==='svg'
-      const data = svg ? ArchView.render(m,{...view(),file:true}) : ArchGeometry.toOBJ(m)
+      const data = svg ? ArchView.render(m,{...camera,file:true}) : ArchGeometry.toOBJ(m)
       const type = svg ? 'image/svg+xml' : 'text/plain'
       const url = URL.createObjectURL(new Blob([data],{type}))
       const link = document.createElement('a')

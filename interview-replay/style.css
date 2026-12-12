@@ -117,3 +117,8 @@ footer{padding:23px 0 35px;text-align:center}
   footer{text-align:left}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.case-link{display:flex;gap:10px;align-items:center;background:#e9f6f2;border:1px solid #c3e4da;border-radius:12px;padding:12px 17px;margin-bottom:16px;color:#175848;font-size:14px;text-decoration:none}
+.case-link span:first-child{font-weight:700;white-space:nowrap;padding-right:11px;border-right:1px solid #abcfc3}
+.case-link span:last-child{margin-left:auto}
+.case-link:hover,.case-link:focus-visible{background:#ddf2eb;outline:2px solid #2b7e6d}
+@media(max-width:480px){.case-link{font-size:13px;gap:7px;padding:10px}}

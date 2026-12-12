@@ -83,7 +83,7 @@
     return `<g data-part="${part.id}"><path d="${d}" fill="rgb(${color})" stroke="${rim}" stroke-width="3"/><path d="${d}" fill="none" stroke="${ink}" stroke-width="1.4"/></g>`
   }
 
-  function render(model, {yaw=30, pitch=20, dims=true, file=false} = {}) {
+  function render(model, {yaw=30, pitch=20, dims=true, file=false, onFrame} = {}) {
     if (![yaw,pitch].every(Number.isFinite)) throw new TypeError('Expected numeric view angles')
     const {span:L, rise:h, depth, count, explode, radius, halfAngle, centerZ} = model
     const a = yaw*rad, b = pitch*rad
@@ -101,9 +101,12 @@
       const [x,y,z] = raw(v)
       return [ox+x*scale,oy+y*scale,z*scale]
     }
+    // Tests can inspect the exact vertices used below, including culled corners.
+    const projected = onFrame ? new Map() : null
     const faces = []
     for (const part of model.parts) {
       const vertices = part.vertices.map(project)
+      projected?.set(part.id,vertices)
       for (const indices of part.faces) {
         const points = indices.map(i => vertices[i])
         const [p,q,r] = points
@@ -143,6 +146,7 @@
       drawing += `<path d="${path(arc)}" fill="none" stroke="#996842" stroke-width="1.6" stroke-dasharray="6 6"/>`
     }
     drawing += order(faces).map(surface).join('')
+    if (onFrame) onFrame({model,projected,scale,ox,oy})
     if (dims) {
       const label = (x,y,text) => `<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" font-size="19" font-weight="600" text-anchor="middle" fill="#214745" stroke="#faf9f4" stroke-width="7" paint-order="stroke">${text}</text>`
       const left = point(-L/2,0), rightEnd = point(L/2,0)

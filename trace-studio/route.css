@@ -1,0 +1,79 @@
+#routeDemo{color:var(--primary);font-size:13px}
+#routePanel{--paper:#141723}
+.journey{background:var(--paper);color:white;box-shadow:0 4px 16px #181c3610}
+.race-head,.race-tabs,.mode-title,.mode-values,.race-key,.replay-controls,.race-key span,#raceTotals>div{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.race-head{padding:20px 30px}
+.race-tabs{border:1px solid #343951;padding:4px;background:#1e2234;border-radius:11px;gap:3px}
+.race-tabs button{min-height:33px;color:#bbc3df;background:transparent;border:0;padding:0 20px}
+.race-tabs button:hover{background:#2c3148}
+.race-tabs button[aria-pressed=true]{background:#ede9ff;color:#36248d}
+#verified{color:var(--mint);font-size:13px}
+#verified:before{content:"✓";margin-right:6px}
+#maps{display:grid;grid-template-columns:1fr 1fr;gap:32px;padding:0 30px}
+#maps svg{width:100%;display:block}
+.mode-title{margin-bottom:13px}
+.mode-title h3{color:var(--tone);font-size:18px}
+.mode-title small{color:#c5cbe1;margin-left:6px;font-size:13px}
+.mode-title span{font-size:12px;color:var(--tone)}
+.mode-title span.unreachable{color:var(--salmon)}
+.mode-values{padding:17px 3px 7px;justify-content:space-around;font-size:13px;color:#c5cbe1}
+.mode-values strong{color:#f8f8fc;font-size:21px;margin-left:6px}
+.mode-values .rcost{color:var(--tone)}
+.race-key{justify-content:center;gap:23px;color:#bbc4da;font-size:12px;padding:20px 10px}
+.race-key span{gap:7px}
+.race-key span:before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;background:#252b3e;border:1px solid #3a4055}
+.race-key span:nth-child(2):before{width:8px;height:8px;background:#ffd083;transform:rotate(45deg);border:0;border-radius:1px}
+.race-key span:nth-child(3):before{background:#69738a}
+.race-key span:nth-child(4):before{background:linear-gradient(90deg,#635c96 50%,#216e66 50%)}
+.race-key span:nth-child(5):before{background:linear-gradient(90deg,var(--violet) 50%,var(--mint) 50%);height:4px;border:0;width:18px}
+.replay-controls{background:white;color:var(--ink);padding:17px 28px;gap:6px}
+.replay-controls button:not(.primary){padding:0;min-height:35px;width:33px;font-size:21px;border:0}
+.replay-controls button:disabled{opacity:.28;cursor:default}
+#rPlay{min-width:78px}
+#rPosition{font-size:13px;min-width:96px;text-align:center}
+#rRound{flex:1;min-width:0;cursor:pointer;margin:0 12px}
+#rSpeed{font-size:13px}
+.race-summary{padding:23px 30px;margin-top:19px}
+.race-summary .split span{font-size:13px;color:var(--muted)}
+#raceTotals{margin:18px 0}
+#raceTotals>div{padding:14px 0;border-top:1px solid var(--border);display:grid;grid-template-columns:1fr repeat(3,1.3fr)}
+#raceTotals>div:last-child{border-bottom:1px solid var(--border)}
+#raceTotals span{color:var(--muted);font-size:13px}
+#raceTotals b{color:var(--ink);margin-left:8px;font-weight:600}
+.race-summary details{margin-top:16px}
+.race-summary summary{color:var(--primary);font-weight:550;cursor:pointer}
+.race-summary details p{margin:10px 0}
+.race-summary label{margin-top:10px}
+.race-summary input{padding:6px;flex:1;min-width:0;border:1px solid var(--border);font:12px monospace;border-radius:6px}
+@media(max-width:940px){
+  .race-head{padding:15px 18px}#maps{padding:0 18px;gap:20px}
+  .mode-values{font-size:12px}.mode-values strong{font-size:18px}
+  #raceTotals b{display:block;margin:4px 0 0}
+}
+@media(max-width:730px){
+  .race-tabs button{padding:0 10px;font-size:12px}
+  .race-head{padding:13px}.race-tabs{padding:2px}
+  .race-head,#verified{font-size:11px}
+  #maps{grid-template-columns:1fr;padding:0 14px;gap:12px}
+  .mode-title{margin-bottom:8px}.mode-title h3{font-size:16px}
+  .mode-values{padding:9px 0}
+  .race-key{font-size:11px;gap:12px;flex-wrap:wrap;padding:8px 7px 16px}
+  .replay-controls{padding:11px 12px;flex-wrap:wrap}
+  #rPlay{min-width:67px;min-height:35px}
+  #rRound{order:5;flex-basis:100%;margin:5px 0}
+  #rPosition{min-width:73px;font-size:11px}
+  #rSpeed{font-size:11px;padding:0}
+  .race-summary{padding:17px 15px}
+  #raceTotals>div{grid-template-columns:repeat(3,1fr);gap:8px}
+  #raceTotals strong{grid-column:1/-1}
+  #raceTotals span{font-size:12px}
+  #routeDemo{padding:0;font-size:12px}
+}
+@media(max-width:400px){
+  #routeDemo i{display:none}
+  .race-tabs button{padding:0 6px}.race-head{padding:10px 9px}
+  .replay-controls{gap:2px;padding:10px 6px}
+  .replay-controls button:not(.primary){width:25px}
+  #rPlay{min-width:55px;padding:0 7px}
+  .mode-values strong{margin-left:2px}
+}

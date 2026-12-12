@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Interview Replay · 确认丢失</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="ack.css">
+  <script defer src="ack-trace.js"></script>
+  <script defer src="ack.js"></script>
+  <script defer src="ack-page.js"></script>
+</head>
+<body>
+<header><div class="wrap line">
+  <a class="brand" href="index.html"><span aria-hidden="true">←</span> Interview Replay</a>
+  <button class="quiet" id="lang">English</button>
+</div></header>
+<main class="wrap">
+  <div class="heading">
+    <div><p class="kicker">QUEUE CLINIC　/　M1　·　2 × 60 s</p><h1 id="title"></h1></div>
+    <button id="demo"></button>
+  </div>
+  <p id="scenario"></p>
+  <div class="policies"><p id="policy0"></p><p id="policy1"></p></div>
+  <div id="phasebar">
+    <div><h2 id="phase" role="status"></h2><p id="prompt"></p></div>
+    <strong id="seconds" role="timer"></strong>
+    <button class="primary" id="advance"></button>
+  </div>
+  <div id="panels">
+    <section id="decision">
+      <h3 id="question"></h3>
+      <div id="matrix"></div>
+      <p class="tip" id="tip"></p>
+    </section>
+    <section id="outcome" hidden>
+      <h3 id="resultTitle"></h3>
+      <p id="deadlines"></p>
+      <div id="comparison"></div>
+      <p id="why"></p>
+    </section>
+    <section id="evidence" hidden>
+      <h3 id="logtitle"></h3>
+      <p class="tip" id="logtip"></p>
+      <div id="lanes"></div>
+      <p class="tip" id="keys"></p>
+    </section>
+  </div>
+  <footer id="privacy"></footer>
+</main>
+</body>
+</html>

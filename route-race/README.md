@@ -1,6 +1,6 @@
 # Route Race
 
-Route Race is an offline, side-by-side visualizer for BFS, Dijkstra and A*. Open `index.html` in a modern browser, edit one shared grid, switch terrain costs and replay each search. A short experiment code restores the exact grid and rules. No build or server is required.
+Route Race is an offline, side-by-side visualizer for BFS, Dijkstra and A*. Open `index.html` in a modern browser, edit one shared grid, switch terrain costs and replay each search. A short experiment code restores the exact grid and rules. Export both cost modes in one replay JSON and verify all six searches in Trace Studio. No build or server is required.
 
 在一张可编辑的 23 × 15 地图上，对照三种算法的路径代价、访问节点与步数。默认展示终局，点击「重新播放」即可观察搜索过程。
 
@@ -20,6 +20,26 @@ Route Race is an offline, side-by-side visualizer for BFS, Dijkstra and A*. Open
 | 加权 | A* | 26 | 57 | 26 |
 
 BFS 在直线上走过 15 个普通格和 5 个沙地格，加权总代价为 15 + 5 × 5 = 40。Dijkstra 和 A* 选择绕开沙地，多走 6 步，代价少 14。访问节点的差异取决于地图、启发函数和并列处理规则。表中数字均可由随附测试复算。
+
+## 导出逐轮记录并在 Trace Studio 复验
+
+在选定或手绘的地图点击「导出回放」。下载的 `route-replay.json` 保存同一张图的等权与加权完整搜索，包含六条轨迹。导出不改变当前播放位置。即使暂停在第一轮，也会导出完整记录。切换权重后再次导出相同地图，结果逐字节相同。
+
+- 在 Trace Studio 点击「导入数据」，选择文件并点击「生成回放」。选择同一算法左右对照。默认地图切至 A*，加权第 56 轮仍在搜索，第 57 轮到达，等权第 21 轮已经结束。
+- 只使用 Route Race 时，复制文件中 `codes.uniform` 或 `codes.weighted` 的字符串值，在「实验码」中粘贴并载入。实验码只设置地图和规则，回放 JSON 则额外保留访问顺序与结果。
+- 可直接复用 [默认回放](examples/replay.json) 和 [不可达回放](examples/unreachable.json)。第二份文件将默认图起点的四个相邻格改成障碍，六条轨迹各访问一次起点，均无有效路径。
+
+### replay-v1 数据约定
+
+| 字段 | 意义 |
+| --- | --- |
+| `schema` | 固定为 `route-race/replay-v1` |
+| `units` | `cost=points`、`visited=nodes`、`steps=steps`、`round=rounds` |
+| `codes` | `uniform` 和 `weighted` 两个 RR1 码，均保留原始沙地 |
+| `runs` | 两个模式各包含 `bfs`、`dijkstra`、`astar` 三种搜索结果 |
+| 每条轨迹 | `visited` 按访问顺序列出格号，`path` 从起点排到终点，`cost` 为进入代价合计。无解时路径为空数组，代价为 `null` |
+
+格号从左上角 0 起，按行排列，最后为 344。第 n 轮取访问序列的前 n 项，搜索结束后保持终局。有解时步数等于路径格数减一，无解时不提供步数。单份数据仅代表一张合成网格，每种算法、每种计费规则各一次确定性搜索。重复导出不构成新的样本。
 
 ## 编辑和重放
 
@@ -45,7 +65,7 @@ BFS 在直线上走过 15 个普通格和 5 个沙地格，加权总代价为 15
 node --test tests/*.test.cjs
 ```
 
-如本机已有可被 Node.js 加载的 Playwright 和 Chrome，可选运行离线浏览器测试。测试用临时浏览器配置检查加权切换、播放、单步、鼠标和键盘编辑、触屏点按、不可达地图与实验码恢复。可将环境变量 `EVIDENCE` 设为已有的输出目录以保留截图。
+如本机已有可被 Node.js 加载的 Playwright 和 Chrome，可选运行离线浏览器测试。测试用临时浏览器配置检查加权切换、播放、单步、鼠标和键盘编辑、触屏点按、不可达地图、实验码恢复及两种模式的真实下载。可将环境变量 `EVIDENCE` 设为已有的输出目录以保留截图。
 
 ```sh
 node tests/offline.cjs

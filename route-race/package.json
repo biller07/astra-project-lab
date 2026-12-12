@@ -1,7 +1,7 @@
 {
   "name": "route-race",
-  "version": "1.0.0",
-  "description": "Replay BFS, Dijkstra and A* on the same editable weighted grid.",
+  "version": "1.1.0",
+  "description": "Compare BFS, Dijkstra and A* on one grid and export reproducible paired replays.",
   "private": true,
   "license": "MIT",
   "scripts": {

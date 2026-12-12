@@ -1,6 +1,6 @@
 # Astra Project Lab · 十个可复现实验
 
-[28 秒短片](showcase/build-notes.mp4) · [演示入口](index.html) · [English](#english)
+[在线体验](https://biller07.github.io/astra-project-lab/) · [首版短片](showcase/build-notes.mp4) · [本地入口](index.html) · [English](#english)
 
 一次重试会不会重复写入？两份大小一样的文件，如何找出改动？最短的路线一定代价最低吗？这里把五组问题做成十个可以自己验证的项目。
 
@@ -21,9 +21,19 @@
 | 09 [Trace Studio](trace-studio/) | 导入两版样本，导出 SVG 回放 | 排除失败项，检查同名用例是否配对 |
 | 10 [Route Race](route-race/) | 在加权网格下比较三种路径搜索 | 同时观察步数、总代价与访问节点 |
 
+## 1.1.0 动手试
+
+- [回执对比](receipt-lens/index.html#compare)中将「含摘要」换成「旧版无摘要」。两份合成文件大小与修改时间完全相同，只有提供内容摘要时才能确认这次改动。
+- 打开[截止日期更正组](deadline-lab/index.html)，点下一次误报。原版在 6 个证据不足的情形中有两次给出具体时刻，修复后复测为零。样本在修复前封存，修复时已查看结果，不能据此推断新日程的准确率。
+- 在[确认丢失专题](interview-replay/ack.html)点「看合成示范」。观察第 5 秒的重投与第 6 秒的去重，然后对照[队列模拟器](queue-clinic/index.html)的原始事件。
+- 在 [Route Race](route-race/index.html) 导出回放 JSON，在 [Trace Studio](trace-studio/index.html) 导入并生成回放。选择 A*，比较第 56 和第 57 轮。也可直接使用内置路线示例。
+- 在 [Arch Studio](arch-studio/index.html) 选择「45% 示例」，下载 OBJ 后按[精度检查步骤](arch-studio/README.md)核对模型与当前姿态。
+
 ## 验证及演示数据
 
-用支持 IANA 时区的 Python 3.10+ 及 Node.js 22+，运行 `python3 -B check.py` 检查八个目录的离线测试与网页引用。另装 Playwright 和桌面 Chrome 后可运行 `node gallery-smoke.cjs`，测试两种视口、筛选和短片播放。各项目的使用说明列出具体测试边界。
+用支持 IANA 时区的 Python 3.10+ 及 Node.js 22+，运行 `python3 -B check.py` 检查八个目录的离线测试、网页引用和跨项目数据。另装 Playwright 和桌面 Chrome 后可运行 `node gallery-smoke.cjs`，测试三种视口、筛选、短片播放、OBJ 下载及跨页面回放。各项目的使用说明列出具体测试边界。
+
+要单独复核两组工具的衔接，运行 `node --test integration.test.cjs`。测试会重新生成队列模拟日志并逐字节对照面试题，还会从 Route Race 生成 4 种地图预设与 4 个种子组合的回放，交给 Trace Studio 独立复算。另测不可达和手工编辑的地图。预设可能忽略种子，16 组输入不代表 16 张不同地图。测试只使用本地合成数据。
 
 - [短片](showcase/build-notes.mp4)四段分别是程序化花瓣拆层、合成归档的新增请求、早期日期实验、模拟消息确认丢失。图表是结果回放。重绘需要 Node、@napi-rs/canvas、可用中文字体与支持 H.264 的 FFmpeg。在根目录运行 `node showcase/reel.cjs /path/to/ffmpeg`。渲染器来自上述 Pocket Peony，保留 MIT 许可。
 - [片中日期实验](showcase/README.md)的 16 条固定输入是早期开发集，包含四条公开日程改写和十二条构造样例。片中 6/16 与 16/16 只反映该次回归。可发布版 Deadline Lab 使用独立的合成数据与更严格的标签。两个分数不能相互替代。
