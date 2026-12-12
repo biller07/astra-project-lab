@@ -23,6 +23,21 @@ test('Queue Clinic regenerates the exact log used for both interview rounds', ()
   for (const item of results) assert.equal(item.second, item.repeat)
 })
 
+test('The poison drill distinguishes the final failure from the same-second dead letter', () => {
+  const generate = require('./queue-clinic/poison-log.cjs')
+  const poison = require('./interview-replay/poison.js')
+  assert.equal(read('interview-replay/poison-trace.js'), generate())
+  const trace = require('./interview-replay/poison-trace.js')
+  const after = poison.frames(trace.after)
+  const before = poison.frames(trace.before)
+  const key = e => [e.time, e.kind, e.attempts, e.retries, e.dead]
+  assert.deepEqual(after.slice(-2).map(key), [
+    [9, 'fail', 3, 2, false], [9, 'dead', 3, 2, true]
+  ])
+  assert.deepEqual(key(before.at(-1)), [10, 'fail', 10, 9, false])
+  assert.deepEqual(poison.diagnose(trace).map(f => f.answer), ['2', '9', 'no', 'pending'])
+})
+
 function roundTrip(preset, seed, edit = () => {}) {
   const grid = engine.generate(preset, seed)
   edit(grid)

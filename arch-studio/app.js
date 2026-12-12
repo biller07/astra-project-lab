@@ -181,12 +181,65 @@
   document.addEventListener('click',e => {
     if (menu.open && !menu.contains(e.target)) menu.open = false
   })
+  function freezeDisplay() {
+    if (phase==='playing') setPhase('paused')
+    // A keyboard input can still be waiting for its first paint.
+    if (scheduled) { cancelAnimationFrame(scheduled); draw() }
+    return displayed
+  }
+
+  const cases = ['clean','axis','units','winding','degenerate']
+  let auditSource, auditInput
+  function showCase(mode) {
+    const source = ArchMesh.inject(auditSource,mode)
+    const result = ArchMesh.inspect(source,auditInput)
+    const {ok,checks,counts,defects,depth,expectedDepth,key,axes} = result
+    for (const id of cases) pressed(id,id===mode)
+    const metric = (id,text,pass) => {
+      put(id,text)
+      $(id).dataset.state = pass ? 'pass' : 'fail'
+    }
+    const axis = v => {
+      const i=v.findIndex(n=>Math.abs(n)>.999999)
+      return i<0 ? '倾斜' : (v[i]<0?'−':'+')+'XYZ'[i]
+    }
+    const fixed = n=>Number(n.toFixed(4))
+    const errors = Object.entries(checks).filter(([,valid])=>!valid)
+    const names = {axis:'轴向',units:'尺度',winding:'绕序',degenerate:'面形',closed:'边配对'}
+    metric('auditStatus',ok?'通过全部五项检查':'发现异常 · '+errors.map(([id])=>names[id]).join('、'),ok)
+    put('auditCount',counts.parts+' 件 · '+counts.vertices+' 个顶点 · '+counts.faces+' 个面 · 分解 '+value('explode')+'%')
+    metric('auditAxis','向上 '+axis(axes.z)+' · 纵深 '+axis(axes.y),checks.axis)
+    metric('auditUnits',fixed(depth)+' m · 预期 '+fixed(expectedDepth)+' m',checks.units)
+    metric('auditWinding',defects.inward.length+' 面内向 · '+defects.coDirected+' 条同向边',checks.winding)
+    metric('auditDegenerate',defects.degenerate.length+' 面 · 零面积 '+defects.zeroArea.length+' 面'+(defects.warped.length?' · 非平面 '+defects.warped.length:''),checks.degenerate)
+    metric('auditClosed',counts.edges+' 条边 · '+defects.openEdges+' 条配对异常',checks.closed)
+    $('auditPlot').innerHTML = ArchMesh.plot(result)
+    const detail = {
+      clean:'箭头表示拱顶石正面的法线。正常时它从构件内部指向外侧。选择上方任一错误，观察哪项读数变化。',
+      axis:'绕 X 轴旋转 −90°，原本朝上的 Z 轴转到 +Y，文件头仍声明 Z 向上。旋转保持长度和面的绕序。',
+      units:'每个坐标都乘以 1000，米制声明不变。图形自动缩放后外观相同，拱石纵深却不再等于跨径的 26%。',
+      winding:'只倒置拱顶石第 1 个面的索引。法线转向内部，它与四个相邻面沿共边的行走方向相同。',
+      degenerate:'把拱顶石前后两条底边分别压成一点。红线是失去面积的底面，前、后两面也各有一条零长度边。'
+    }
+    put('auditDetail',detail[mode])
+    $('auditPlot').setAttribute('aria-label','按导出坐标绘制的拱顶石。'+detail[mode])
+    const keyLine = text => text.split('\no keystone\n')[1].split('\n')[mode==='winding'||mode==='clean'?key.vertices.length:0]
+    put('lineFrom',keyLine(auditSource))
+    put('lineTo',keyLine(source))
+  }
+  $('diagnose').addEventListener('click',()=>{
+    const {mesh} = freezeDisplay()
+    auditSource = ArchGeometry.toOBJ(mesh)
+    auditInput = {span:value('span'),count:value('count')}
+    showCase('clean')
+    $('audit').showModal()
+  })
+  for (const id of cases) $(id).addEventListener('click',()=>showCase(id))
+  $('audit').addEventListener('close',()=>{auditSource = auditInput = null})
+
   for (const ext of ['svg','obj']) {
     $(ext).addEventListener('click',() => {
-      if (phase==='playing') setPhase('paused')
-      // A keyboard input can still be waiting for its first paint.
-      if (scheduled) { cancelAnimationFrame(scheduled); draw() }
-      const {mesh:m,camera} = displayed
+      const {mesh:m,camera} = freezeDisplay()
       const svg = ext==='svg'
       const data = svg ? ArchView.render(m,{...camera,file:true}) : ArchGeometry.toOBJ(m)
       const type = svg ? 'image/svg+xml' : 'text/plain'

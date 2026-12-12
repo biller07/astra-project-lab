@@ -1,6 +1,6 @@
 # Astra Project Lab · 十个可复现实验
 
-[在线体验](https://biller07.github.io/astra-project-lab/) · [首版短片](showcase/build-notes.mp4) · [本地入口](index.html) · [English](#english)
+[在线体验](https://biller07.github.io/astra-project-lab/) · [30 秒短片](showcase/v3/v3-replay.mp4) · [逐帧对比](showcase/v3/v3-replay.html) · [首版短片](showcase/build-notes.mp4) · [本地入口](index.html) · [English](#english)
 
 一次重试会不会重复写入？两份大小一样的文件，如何找出改动？最短的路线一定代价最低吗？这里把五组问题做成十个可以自己验证的项目。
 
@@ -21,6 +21,14 @@
 | 09 [Trace Studio](trace-studio/) | 导入两版样本，导出 SVG 回放 | 排除失败项，检查同名用例是否配对 |
 | 10 [Route Race](route-race/) | 在加权网格下比较三种路径搜索 | 同时观察步数、总代价与访问节点 |
 
+## 1.2.0 看三个变化
+
+[逐帧对比](showcase/v3/v3-replay.html)可跳转文件比对、日期更正和消息重试三章。点击「切换前后」核对相同输入的两次结果。[30 秒 MP4](showcase/v3/v3-replay.mp4)已内置简体中文字幕，另有[字幕文件](showcase/v3/v3.zh-Hans.vtt)和[重建说明](showcase/v3/README.md)。片中数据来自合集 1.1.0 的固定合成样例。
+
+- [OBJ 网格检查](arch-studio/index.html)中选择「45% 示例」再点「OBJ 检查」，分别改变轴向、尺度、绕序和底边。诊断针对本工具的几何约定，只改变副本，不影响当前导出。
+- [坏消息诊断](interview-replay/poison.html)让你先给出四项预测，再看逐事件记录。到第 9 秒的失败事件时先停下，向右再走一步，检查同一秒内死信状态如何变化。
+- [ClipLoom 0.3.0](https://github.com/biller07/cliploom/releases/tag/v0.3.0)产生的本地 SHA-256 回执可交给 [Receipt Lens](receipt-lens/index.html#compare)。避免分享真实回执，演示时直接使用内置样例。
+
 ## 1.1.0 动手试
 
 - [回执对比](receipt-lens/index.html#compare)中将「含摘要」换成「旧版无摘要」。两份合成文件大小与修改时间完全相同，只有提供内容摘要时才能确认这次改动。
@@ -31,7 +39,7 @@
 
 ## 验证及演示数据
 
-用支持 IANA 时区的 Python 3.10+ 及 Node.js 22+，运行 `python3 -B check.py` 检查八个目录的离线测试、网页引用和跨项目数据。另装 Playwright 和桌面 Chrome 后可运行 `node gallery-smoke.cjs`，测试三种视口、筛选、短片播放、OBJ 下载及跨页面回放。各项目的使用说明列出具体测试边界。
+用支持 IANA 时区的 Python 3.10+ 及 Node.js 22+，运行 `python3 -B check.py` 检查八个目录的离线测试、网页引用和跨项目数据。运行 `node --test showcase/v3/*.test.cjs` 检查视频和交互版。另装 Playwright 和桌面 Chrome 后可运行 `node gallery-smoke.cjs`，测试三种视口、筛选、短片播放、OBJ 下载及跨页面回放。各项目的使用说明列出具体测试边界。
 
 要单独复核两组工具的衔接，运行 `node --test integration.test.cjs`。测试会重新生成队列模拟日志并逐字节对照面试题，还会从 Route Race 生成 4 种地图预设与 4 个种子组合的回放，交给 Trace Studio 独立复算。另测不可达和手工编辑的地图。预设可能忽略种子，16 组输入不代表 16 张不同地图。测试只使用本地合成数据。
 

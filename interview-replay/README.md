@@ -4,7 +4,27 @@
 
 **English.** Interview Replay is an offline bilingual practice room for automation, QA and front-end interviews. Open [index.html](index.html) locally and choose **English**. Pick a track, start the timer, answer aloud, open the follow-up and compare the scripted answers. Confirm your own checklist and export a Markdown review. No sign-in, recording or grading.
 
-## 新专题 · 确认丢失
+## 坏消息诊断 · 先预测再看事件
+
+**[开始故障诊断](poison.html)**。可直接打开本目录的 `poison.html`。这是不限时的独立练习，保留原有确认丢失题和三条面试路线。
+
+**English.** Predict the retry number, stop time and dead-letter state of a malformed message. Lock all four answers to inspect ordered events, then select a prediction to jump to its evidence. The trace is bundled locally. Only the active page holds your choices.
+
+1. M1 缺字段，每次校验耗时 1 秒。对比立即重试和总计最多尝试 3 次的策略。填完四项，点“锁定预测，查看日志”。日志和结论只在锁定后显示。
+2. 选择一条复盘结果，滑杆会定位到原始事件。逐步检查重试编号和死信状态。可以切换修正前后，每次切换从该策略第 1 条开始。
+3. **键盘**　用 Tab 或 Shift+Tab 移动，方向键选择下拉选项，Enter 或空格启动按钮。锁定后焦点移到复盘标题。选中证据按钮后，滑杆可用左右键逐条前进或后退，Home 和 End 跳到首尾。重练后焦点回到第一题。
+4. **隐私**　选项只存当前页面内存，不录音、不填写身份或自由文本，也不加入其他练习的导出。重练或刷新即可清空。
+
+<details>
+<summary>作答后展开 · 复现同秒内的两种状态</summary>
+
+[合成事件](poison-trace.js)由 Queue Clinic 原始引擎运行坏消息场景生成，两侧共 40 条。选择第 3 项复盘结果。修正后第 9 条是第 9 秒的 `fail`，这时尚未进入死信队列。按右键，下一条同为第 9 秒，却是停止自动重试的 `dead`。这次失败属于第 3 次尝试、第 2 次重试。选择第 4 项，第 10 秒观察窗结束时，修正前只有 9 次重试，仍待重试。每侧分别从 1 编号，和双轨按秒合并的界面步数不同。
+
+[诊断程序](poison.js)按事件顺序累计 `start` 和 `retry`，只在出现 `dead` 后标明已进入死信。固定的单消息串行模型不能说明真实系统的时间、并发和投递保障。
+
+</details>
+
+## 确认丢失
 
 **[开始两轮限时题](ack.html)** · [查看合成回放](ack-demo.md)
 
@@ -53,12 +73,13 @@
 在本目录运行。核心测试使用 Node.js 内置模块，开发验证使用 Node.js 24。最后一条只在已有 Playwright 和本机 Chrome 时使用。
 
 ```sh
-node --test test.cjs ack.test.cjs ack-page.test.cjs
+node --test test.cjs ack.test.cjs ack-page.test.cjs poison.test.cjs poison-page.test.cjs
 node ack-demo.cjs
 node sample.cjs
 node smoke.cjs
 ```
 
+- [坏消息逻辑测试](poison.test.cjs)和[页面测试](poison-page.test.cjs)检查事件顺序、缺项、同秒状态、证据定位和清空。实际浏览器键盘检查在可选的 `smoke.cjs` 中。
 - [限时题测试](ack.test.cjs)覆盖计时边界、空项锁定、重练和变更事件后的判断。[页面测试](ack-page.test.cjs)在内存模拟控件上按 HTML 顺序加载脚本，完整走两轮。运行 `node ack-demo.cjs > ack-demo.md` 可重建合成对照表。
 - [测试](test.cjs)覆盖双语题库、计时、切换、复盘状态和导出。可用 `node sample.cjs > sample.md` 重新生成未评分样本。
 - [浏览器检查](smoke.cjs)用隔离的离线环境验证四档视口、回放与实际下载内容。加 `--preview` 会更新本目录预览图。

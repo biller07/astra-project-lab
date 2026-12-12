@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Interview Replay · 坏消息诊断</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="poison.css">
+  <script defer src="poison-trace.js"></script>
+  <script defer src="poison.js"></script>
+  <script defer src="poison-page.js"></script>
+</head>
+<body>
+<header><div class="wrap line">
+  <a class="brand" href="index.html">← Interview Replay</a>
+  <button id="lang" class="quiet">English</button>
+</div></header>
+<main class="wrap">
+  <div class="heading">
+    <div><p class="kicker">QUEUE CLINIC　/　02　·　M1</p><h1 id="title"></h1></div>
+    <a id="ack" href="ack.html"></a>
+  </div>
+  <p id="case"></p>
+  <div class="policy"><p id="beforeRule"></p><p id="afterRule"></p></div>
+  <section id="predict">
+    <h2 id="predictTitle"></h2>
+    <div id="prompts"></div>
+    <div class="line"><span id="progress" role="status"></span><button class="primary" id="lock" disabled></button></div>
+  </section>
+  <div id="inspect" hidden>
+    <section id="review">
+      <h2 id="reviewTitle" tabindex="-1"></h2>
+      <p class="help" id="reviewHint"></p>
+      <div id="answers"></div>
+      <button id="reset"></button>
+    </section>
+    <section id="log">
+      <div class="line"><h2 id="logTitle"></h2><span id="step"></span></div>
+      <div id="sides"><button id="before"></button><button id="after"></button></div>
+      <div id="snapshot" role="status" aria-atomic="true">
+        <strong id="event"></strong><p id="metrics"></p><p id="state"></p>
+      </div>
+      <div class="transport">
+        <button id="prev"></button>
+        <input type="range" id="cursor" min="0" step="1" autocomplete="off" aria-describedby="keys">
+        <button id="next"></button>
+      </div>
+      <p class="help" id="keys"></p>
+      <ol id="events" tabindex="0"></ol>
+      <p id="explain"></p>
+    </section>
+  </div>
+  <footer id="privacy"></footer>
+</main>
+</body>
+</html>

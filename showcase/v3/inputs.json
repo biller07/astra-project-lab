@@ -1,0 +1,254 @@
+{
+  "commit": "e875bebac1a5166962a4abd99a437550978b85ba",
+  "synthetic": true,
+  "receipt": {
+    "total": 6,
+    "before": {
+      "uncertain": 4,
+      "states": [
+        "uncertain",
+        "missing",
+        "uncertain",
+        "uncertain",
+        "uncertain",
+        "added"
+      ]
+    },
+    "after": {
+      "uncertain": 2,
+      "states": [
+        "uncertain",
+        "missing",
+        "changed",
+        "uncertain",
+        "same",
+        "added"
+      ]
+    },
+    "sameSize": {
+      "name": "潮位.csv",
+      "bytes": 956,
+      "changedBytes": 1,
+      "values": [
+        159,
+        155
+      ],
+      "before": "uncertain",
+      "after": "changed",
+      "sha256": [
+        "c71010c97698f155c9637f7a6304e77f518a044be60f1a8ccd26ce92dba04006",
+        "0c76852f264fe8c976e5dc51f6f847b24494f58740be2ffee33f63a936d7fc44"
+      ]
+    }
+  },
+  "deadline": {
+    "retest": true,
+    "total": 16,
+    "unknown": 6,
+    "before": {
+      "correct": 9,
+      "unsupported": 2,
+      "matches": [
+        false,
+        false,
+        false,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        false,
+        true,
+        true,
+        false,
+        true
+      ]
+    },
+    "after": {
+      "correct": 16,
+      "unsupported": 0,
+      "matches": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "sample": {
+      "timeline": "投稿截止=2027-01-10T22:00+08:00; 更正后的投稿截止=2027-01-12T20:00; 结果公布=2027-01-20T14:00+08:00",
+      "original": "2027-01-10T22:00+08:00",
+      "correction": "2027-01-12T20:00",
+      "before": "2027-01-10T14:00:00+00:00",
+      "after": null,
+      "gold": null
+    }
+  },
+  "queue": {
+    "scenario": "timeout",
+    "before": {
+      "attempts": 2,
+      "writes": 2,
+      "events": [
+        {
+          "time": 0,
+          "id": "M1",
+          "kind": "enqueue",
+          "title": "消息入队"
+        },
+        {
+          "time": 0,
+          "id": "M1",
+          "kind": "start",
+          "title": "开始处理"
+        },
+        {
+          "time": 1,
+          "id": "M1",
+          "kind": "apply",
+          "title": "写入成功"
+        },
+        {
+          "time": 3,
+          "id": "M1",
+          "kind": "timeout",
+          "title": "等待确认超时"
+        },
+        {
+          "time": 3,
+          "id": "M1",
+          "kind": "retry",
+          "title": "重新投递"
+        },
+        {
+          "time": 3,
+          "id": "M1",
+          "kind": "start",
+          "title": "开始处理"
+        },
+        {
+          "time": 4,
+          "id": "M1",
+          "kind": "apply",
+          "title": "重复写入"
+        },
+        {
+          "time": 5,
+          "id": "M1",
+          "kind": "ack",
+          "title": "收到确认"
+        }
+      ]
+    },
+    "after": {
+      "attempts": 2,
+      "writes": 1,
+      "events": [
+        {
+          "time": 0,
+          "id": "M1",
+          "kind": "enqueue",
+          "title": "消息入队"
+        },
+        {
+          "time": 0,
+          "id": "M1",
+          "kind": "start",
+          "title": "开始处理"
+        },
+        {
+          "time": 1,
+          "id": "M1",
+          "kind": "apply",
+          "title": "写入成功"
+        },
+        {
+          "time": 3,
+          "id": "M1",
+          "kind": "timeout",
+          "title": "等待确认超时"
+        },
+        {
+          "time": 5,
+          "id": "M1",
+          "kind": "retry",
+          "title": "重新投递"
+        },
+        {
+          "time": 5,
+          "id": "M1",
+          "kind": "start",
+          "title": "开始处理"
+        },
+        {
+          "time": 6,
+          "id": "M1",
+          "kind": "dedup",
+          "title": "跳过重复写入"
+        },
+        {
+          "time": 7,
+          "id": "M1",
+          "kind": "ack",
+          "title": "收到确认"
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "path": "receipt-lens/core.js",
+      "sha256": "087478831f36d12b5f26c8f6f1ac5a9f84cfaf8fa0684a85320a614a049855ba"
+    },
+    {
+      "path": "receipt-lens/pair-sample.js",
+      "sha256": "ded8cddf6a24cf7fff047c3e2bea5c2a24705f5888ef41c8a54cb26e970bca67"
+    },
+    {
+      "path": "receipt-lens/sample.js",
+      "sha256": "2a62a9df1217307d6a9d957f74b98bb398c99d047e5e600159cb9fda884f49d0"
+    },
+    {
+      "path": "deadline-lab/deadline_lab.py",
+      "sha256": "f32f6e74ffe3e6ad18ae28c7f35fab0f44a765cfa1158b723a8bbe5aac484746"
+    },
+    {
+      "path": "deadline-lab/revisions/schedules.json",
+      "sha256": "928f8c4e8e94e2f6e382bc029c61788f1a4d2f65b492b8013f8de91cd4500e52"
+    },
+    {
+      "path": "deadline-lab/revisions/labels.json",
+      "sha256": "d00a31a0cdecccec925b69c1dff5bd166c6b357ccba8388d4b3ed3965df4f0c9"
+    },
+    {
+      "path": "queue-clinic/engine.js",
+      "sha256": "bc8e9215bd73ecce9d99d7ba115f9fd35f7d8d109f5258e443caca95ea6b1780"
+    },
+    {
+      "path": "queue-clinic/ack-log.cjs",
+      "sha256": "33cde450382ed50d6907c465b9f0b276c994b55507fc9c60ca28c64f65f47417"
+    },
+    {
+      "path": "interview-replay/ack-trace.js",
+      "sha256": "54df72aa74e82a30597b43a552c9ce50bf91468465c5d04904cd473e68edaa69"
+    },
+    {
+      "path": "interview-replay/ack.js",
+      "sha256": "4d0ff268414269b48294debef343188c797fa01bc25fb7c000963f8969ac6614"
+    }
+  ]
+}

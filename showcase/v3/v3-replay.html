@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src blob:">
+<title>三次复验 · Astra Project Lab V3</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#09171c;color:#e9f4ef;font:15px system-ui,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1152px,96vw,calc((100svh - 166px) * 16 / 9));min-width:min(96vw,660px);margin:clamp(10px,3vh,32px) auto}
+section{border:1px solid #2b4449;overflow:hidden;border-radius:18px;background:#142b33}
+canvas{width:100%;height:auto;aspect-ratio:16/9;display:block;cursor:pointer}
+.controls,nav{display:flex;align-items:center;gap:14px;padding:14px 20px}
+button{white-space:nowrap;padding:10px 15px;border-radius:9px;border:0;font:inherit;font-weight:600;color:#c1d5d4;background:transparent;cursor:pointer}
+button:hover{background:#24424b}
+button[aria-pressed=true]{color:#9af6ce;background:#133631}
+button:disabled{opacity:.38;cursor:default}
+#play{color:#0a2824;background:#89f2c4;min-width:76px}
+input{accent-color:#89f2c4;min-width:60px;flex:1;cursor:pointer}
+output{color:#c0d5d2;font-size:14px}
+nav{gap:6px;padding:13px 0;flex-wrap:wrap}
+#flip{margin-left:auto;color:#a2ebe0;border:1px solid #344d4b}
+:focus-visible{outline:3px solid #ffc58b;outline-offset:2px}
+details{border-top:1px solid #253d42;padding:15px 5px;color:#aac2be;font-size:14px;line-height:1.8}
+summary{cursor:pointer}
+li{margin:.7em 0}
+#caption{position:absolute;height:1px;width:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:760px){
+  main{width:96vw}
+  nav,.controls{gap:5px}
+  .controls{padding:9px}
+  button{font-size:13px;padding:9px}
+  #play{min-width:54px}
+  #flip{margin-left:0}
+  output{font-size:12px}
+  #caption{position:static;clip-path:none;height:auto;width:auto;display:block;font-size:15px;padding:12px 16px;line-height:1.55;min-height:69px}
+  details{padding:10px 4px}
+}
+</style>
+</head>
+<body>
+<main>
+<section aria-label="三次复验，30 秒无声短片">
+  <canvas id="film" width="1280" height="720" aria-label="文件比对、日期更正和消息重试的复验动画，文字版见下方">此浏览器不支持画布。请使用文字版。</canvas>
+  <span id="caption" aria-live="polite"></span>
+  <div class="controls">
+    <button type="button" id="play">播放</button>
+    <input id="scrub" type="range" min="0" max="719" value="0" step="1" aria-label="按帧定位">
+    <output id="clock" for="scrub">00:00 / 00:30</output>
+  </div>
+</section>
+<nav aria-label="跳转到章节"><button id="flip" disabled>切换前后</button></nav>
+<details>
+  <summary>文字版与复验方法</summary>
+  <ol id="notes"></ol>
+  <p>输入来自 Astra Project Lab 1.1.0 的合成样例，提交 <code>e875beb</code>。截止日规则参考了首轮结果，复测仅用于固定样例回归。消息时间为模拟秒，画面只列关键事件。片中无真实个人成绩。</p>
+  <p>按空格播放或暂停。左右键逐帧查看。进入任意实验后可切换前后结果，直接核对差异。</p>
+</details>
+</main>
+<script>// All scene state is a pure function of a frame number and the pinned inputs.
+(function (root, factory) {
+  const api = factory()
+  if (typeof module === 'object' && module.exports) module.exports = api
+  else root.V3Film = api
+})(globalThis, function () {
+  'use strict'
+  const fps = 24, frames = 720, width = 1280, height = 720
+  const chapters = [
+    [0, '开场'], [60, '文件比对'], [252, '日期更正'], [444, '消息重试'], [636, '复验结果']
+  ]
+  const cues = [
+    [0, '用三组合成样例，复验 V3 的变化。'],
+    [60, '两份潮位表同名、同样大，单看这些无法判断内容。'],
+    [156, '比对完整摘要后，找到了只差一个字节的改动。'],
+    [252, '截止日已经更正，旧规则却仍报出原来的 10 日。'],
+    [348, '新日期缺少时区。新版保留未知，不再沿用旧日期。'],
+    [444, '第一笔写入已成功，确认丢失后，重试又写了一次。'],
+    [540, '加上去重，同一条消息处理两次，只写入一次。'],
+    [636, '这些结果仅对应本次合成样例和固定回归集。']
+  ]
+  const scenes = ['开场','Receipt Lens','Deadline Lab','Queue Clinic × Interview Replay','复验结果']
+  const clamp = n => Math.max(0, Math.min(1,n))
+  const ease = n => 1-Math.pow(1-clamp(n),3)
+  const pick = (array,f) => array.reduce((i,c,j)=>f>=c[0]?j:i,0)
+  function state(input, frame) {
+    const f = Math.max(0, Math.min(frames-1, Math.floor(frame)))
+    const scene=pick(chapters,f), local=f-chapters[scene][0]
+    const phase=local<96?'before':'after'
+    const item=[null,input.receipt,input.deadline,input.queue,null][scene]
+    return {f,scene,local,phase,since:local%96,caption:cues[pick(cues,f)][1],
+      metric:item?item[phase]:null}
+  }
+  const ink='#0d2025', white='#f5f6ec', quiet='#a2bcb9', grid='#2a444a'
+  const mint='#89f2c4', amber='#ffc58b', sky='#94ccff', panel='#142d34', grey='#375458'
+  const sans='"Avenir Next","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif'
+  const mono='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace'
+  function draw(ctx,input,frame) {
+    const s=state(input,frame), {f,scene,local,since,metric}=s
+    const after=s.phase==='after', accent=after?mint:amber
+    const c=ctx
+    c.save()
+    c.lineJoin='round'
+    c.lineCap='round'
+    function box(x,y,w,h,r,fill,stroke) {
+      c.beginPath()
+      c.roundRect(x,y,w,h,r)
+      if (fill) {c.fillStyle=fill;c.fill()}
+      if (stroke) {c.lineWidth=1.5;c.strokeStyle=stroke;c.stroke()}
+    }
+    function line(points,color,weight=2) {
+      c.beginPath()
+      points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y))
+      c.strokeStyle=color;c.lineWidth=weight;c.stroke()
+    }
+    function dot(x,y,r,color) {
+      c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=color;c.fill()
+    }
+    function text(str,x,y,size,color=white,weight=550,align='left',font=sans) {
+      c.font=weight+' '+size+'px '+font
+      c.textAlign=align;c.textBaseline='middle';c.fillStyle=color
+      c.fillText(String(str),x,y)
+    }
+    function layer(opacity,x,y,fn) {
+      c.save();c.globalAlpha*=clamp(opacity);c.translate(x,y);fn();c.restore()
+    }
+    function check(x,y,r,color) {
+      line([[x-r,y],[x-r*.25,y+r*.7],[x+r,y-r*.75]],color,r*.31)
+    }
+    function arrow(x,y,length,color,w=3) {
+      line([[x,y],[x+length,y]],color,w)
+      line([[x+length-10,y-10],[x+length,y],[x+length-10,y+10]],color,w)
+    }
+    function symbol(id,x,y,scale,color) {
+      c.save();c.translate(x,y);c.scale(scale,scale)
+      if(id===0) {
+        line([[-26,-33],[8,-33],[26,-15],[26,33],[-26,33],[-26,-33]],color,4)
+        line([[8,-32],[8,-15],[25,-15]],color,4)
+        for(let j=0;j<2;j++) {
+          line([[-12+j*15,-3],[-16+j*15,21]],color,3)
+          line([[-20,4+j*10],[11,4+j*10]],color,3)
+        }
+      } else if(id===1) {
+        c.lineWidth=4;c.strokeStyle=color;c.beginPath();c.roundRect(-33,-25,66,55,8);c.stroke()
+        line([[-32,-8],[32,-8]],color,4)
+        for (const px of [-17,17]) line([[px,-33],[px,-18]],color,5)
+        check(1,10,10,color)
+      } else {
+        for (const [px,py] of [[-25,-20],[25,-20],[25,20],[-25,20]]) dot(px,py,6,color)
+        line([[-25,-20],[25,-20],[25,20],[-25,20]],color,4)
+        line([[-15,10],[-25,20],[-15,30]],color,4)
+      }
+      c.restore()
+    }
+    function background() {
+      c.fillStyle=ink;c.fillRect(0,0,width,height)
+      const glow=c.createRadialGradient(1060,0,12,1060,0,840)
+      glow.addColorStop(0,'#193b3d');glow.addColorStop(1,ink)
+      c.fillStyle=glow;c.fillRect(0,0,width,height)
+      for (let i=0;i<3;i++) {
+        const h=[13,24,35][i]
+        box(62+10*i,62-h,6,h,3,mint)
+      }
+      text('ASTRA  PROJECT  LAB',106,47,20,white,700)
+      text('/',354,47,20,quiet)
+      text('V3 复验',379,47,20,mint,650)
+      text('合成样例',1045,47,19,quiet,500,'right')
+      dot(1070,47,3,quiet)
+      text(input.commit.slice(0,7),1218,47,20,quiet,500,'right',mono)
+      line([[64,87],[1216,87]],grid,1.5)
+    }
+    function caption() {
+      text(s.caption,640,632,30,white,550,'center')
+      for (let j=0;j<chapters.length;j++) {
+        const start=chapters[j][0],end=chapters[j+1]?.[0]??frames
+        const x=64+start/frames*1152,w=(end-start)/frames*1152-6
+        box(x,685,w,5,2.5,grey)
+        const p=clamp((f+1-start)/(end-start))
+        if (p) box(x,685,Math.max(w*p,1),5,2.5,mint)
+      }
+    }
+    function opener() {
+      const enter=ease(local/13)
+      layer(1,0,18*(1-enter),()=>{
+        text('同一组样例，再测一次',640,216,68,white,750,'center')
+        text('文件比对    /    日期更正    /    消息重试',640,302,29,quiet,500,'center')
+      })
+      for(let i=0;i<2;i++) {
+        const x=414+300*i
+        line([[x,452],[x+152,452]],grey,2)
+        dot(x+152*clamp((local-6-i*10)/23),452,5,mint)
+      }
+      for(let i=0;i<3;i++){
+        const progress=ease((local-4*i)/15)
+        const x=340+i*300
+        const tone=[mint,sky,amber][i]
+        layer(.72+.28*progress,x,452+(1-progress)*16,()=>{
+          dot(0,0,73,panel)
+          c.beginPath();c.arc(0,0,73,-Math.PI/2,-Math.PI/2+Math.PI*2*progress)
+          c.strokeStyle=tone;c.lineWidth=2;c.stroke()
+          symbol(i,0,0,1.02,tone)
+        })
+      }
+    }
+    function head(title,beforeName,afterName) {
+      text('0'+scene+'   /   '+scenes[scene],64,133,23,mint,600)
+      text(title,62,200,45,white,710)
+      const active=after?1:0
+      const slide=ease((local-91)/10)
+      box(863,157,353,57,28,'#10262c',grey)
+      box(868+171*slide,162,172,47,24,accent)
+      ;[beforeName,afterName].forEach((name,i)=>text(name,954+i*171,186,21,active===i?ink:quiet,650,'center'))
+      box(64,258,700,310,24,panel,grey)
+      box(784,258,432,310,24,after?'#b4f2d6':'#ffcf9f')
+    }
+    function score(label,count,denom,unit) {
+      text(label,824,310,26,ink,640)
+      const pop=ease(since/12)
+      layer(.6+.4*pop,0,9*(1-pop),()=>{
+        text(count,822,408,104,ink,750)
+        c.font='750 104px '+sans
+        const right=822+c.measureText(String(count)).width
+        text(denom?' / '+denom+' '+unit:' '+unit,right+4,433,31,'#395049',600)
+      })
+    }
+    function files() {
+      const {sameSize:sample,total}=input.receipt
+      head('同名、同样大，内容一样吗？','无摘要','有摘要')
+      for(let i=0;i<2;i++) {
+        const y=322+93*i
+        symbol(0,115,y,.59,i?mint:sky)
+        text(i?'后次':'前次',157,y-14,19,quiet)
+        text(sample.name,157,y+16,25,white,650)
+        text(sample.bytes+' B',326,y+3,23,white,600,'left',mono)
+        if(after) {
+          text('SHA-256 摘要前缀',495,y-16,17,quiet)
+          const count=Math.floor(12*ease((since-i*3)/16))
+          text(sample.sha256[i].slice(0,count)+'…',495,y+15,22,i?mint:sky,600,'left',mono)
+        } else {
+          text('未记录摘要',495,y+2,22,quiet,500)
+        }
+      }
+      line([[94,369],[732,369]],grey,1.5)
+      box(89,474,650,69,14,'#0c2328')
+      if(after) {
+        check(127,509,11,mint)
+        text('内容变化',153,509,23,mint,650)
+        text('首个观测值',365,509,19,quiet)
+        text(sample.values[0],488,509,24,white,630)
+        arrow(547,509,34,quiet)
+        text(sample.values[1]+' 厘米',601,509,24,mint,650)
+      } else {
+        text('?',128,510,29,amber,700,'center')
+        text('无法判断内容是否相同',154,509,24,amber,630)
+      }
+      score('无法确认的路径',metric.uncertain,total,'条')
+      metric.states.forEach((status,i)=>{
+        const x=824+60*i
+        const pending=status==='uncertain'
+        const lift=7*Math.sin(Math.PI*clamp((since-i*5-6)/12))
+        box(x,493-lift,49,44,9,pending?ink:'#ffffff77')
+        text(({uncertain:'?',same:'同',changed:'变',missing:'−',added:'+'})[status],x+24.5,516-lift,pending?24:19,pending?white:ink,650,'center')
+      })
+    }
+    function dates() {
+      const {sample,total,unknown}=input.deadline
+      head('截止日有更正，旧日期还算吗？','原规则','修订规则')
+      for(let i=0;i<2;i++) {
+        const x=100+i*350, d=i?sample.correction:sample.original
+        text(i?'更正通知':'原通知 · '+d.slice(0,4)+' 年',x,307,21,quiet)
+        text(Number(d.slice(5,7))+' 月 '+Number(d.slice(8,10))+' 日',x,365,40,i?white:quiet,680)
+        text(d.slice(11,16)+(i?'   时区缺失':'   UTC+08:00'),x,421,22,i?amber:quiet,600)
+      }
+      arrow(331,363,78,grey,4)
+      if (after) line([[96,366],[96+172*ease(since/12),366]],amber,4)
+      box(89,474,650,69,14,'#0c2328')
+      text('输出',116,510,21,quiet)
+      text(after?'未知，需补充时区':'仍采用 1 月 10 日',200,509,24,accent,650)
+      text('未知样例误报 '+metric.unsupported+' / '+unknown,704,510,21,accent,650,'right')
+      score('匹配数 · 固定更正组',metric.correct,total,'份')
+      metric.matches.forEach((match,i)=>{
+        const lift=6*Math.sin(Math.PI*clamp((since-i*2-6)/10))
+        const x=824+44*(i%8),y=475+35*Math.floor(i/8)-lift
+        box(x,y,37,29,7,match?ink:'#ffffff7a')
+        if (match) check(x+18.5,y+14,7.8,mint)
+        else {
+          line([[x+14,y+10],[x+23,y+19]],ink,2.6)
+          line([[x+23,y+10],[x+14,y+19]],ink,2.6)
+        }
+      })
+    }
+    function queue() {
+      head('消息重试，会再写一次吗？','未去重','退避并去重')
+      const events=metric.events
+      const key=events.filter(e=>['apply','timeout','retry','dedup'].includes(e.kind))
+      const labels=['首次写入','确认超时','再次投递',after?'跳过写入':'重复写入']
+      text('消息 '+events[0].id+'   /   模拟事件顺序',98,308,22,quiet)
+      const reveal=clamp(since/53)*3
+      const xs=[153,325,497,669]
+      line([[153,388],[669,388]],grey,4)
+      line([[153,388],[153+172*reveal,388]],accent,4)
+      key.forEach((event,i)=>{
+        const on=i<=reveal
+        const color=i===1?amber:i===3?accent:mint
+        const x=xs[i]
+        dot(x,388,22,on?color:grey)
+        if(on){
+          if (i===1) text('!',x,390,25,ink,750,'center')
+          else if(i===2) arrow(x-10,388,20,ink,2.8)
+          else if(i===3&&after) line([[x-9,388],[x+9,388]],ink,3)
+          else if(i===3) text('!',x,390,25,ink,750,'center')
+          else check(x,388,10,ink)
+        }
+        text(labels[i],x,449,22,on?white:quiet,610,'center')
+        text('第 '+event.time+' 秒',x,489,21,on?color:quiet,500,'center')
+      })
+      text('横轴按事件排列，间距不代表时长',98,536,18,quiet,500)
+      score('实际写入',metric.writes,null,'次')
+      line([[824,474],[1175,474]],'#172e3140',1.5)
+      text('处理 '+metric.attempts+' 次',824,517,23,ink,610)
+      text(after?'拦下重复写入':'发生重复写入',1175,517,21,ink,600,'right')
+    }
+    function ending() {
+      text('复验结果',64,161,46,white,720)
+      text('Astra Project Lab  1.1.0',1216,165,23,quiet,550,'right')
+      const r=input.receipt,d=input.deadline,q=input.queue
+      const rows=[
+        ['无法确认的路径',r.before.uncertain,r.after.uncertain,'条','共 6 条路径'],
+        ['更正组匹配',d.before.correct,d.after.correct,'份','固定复测 16 份'],
+        ['实际写入',q.before.writes,q.after.writes,'次','同一消息处理 2 次']
+      ]
+      rows.forEach(([label,a,b,unit,note],i)=>{
+        const y=274+i*112
+        const p=ease((local-i*3)/12)
+        layer(.45+.55*p,22*(1-p),0,()=>{
+          box(64,y-47,1152,94,17,panel,grid)
+          symbol(i,121,y,.6,[mint,sky,amber][i])
+          text(label,182,y,28,white,640)
+          text(a,581,y,39,amber,700,'right')
+          arrow(621,y,89,quiet,3)
+          text(b+' '+unit,752,y,34,mint,700)
+          text(note,1170,y,23,quiet,500,'right')
+        })
+      })
+    }
+    background()
+    if(scene===0) opener()
+    else if(scene===4) ending()
+    else {
+      const entrance=ease(local/10)
+      layer(.52+.48*entrance,0,(1-entrance)*18,()=>[null,files,dates,queue][scene]())
+    }
+    caption()
+    c.restore()
+    return s
+  }
+  return {fps,frames,width,height,chapters,cues,state,draw}
+})
+</script>
+<script>
+'use strict'
+const input={"commit":"e875bebac1a5166962a4abd99a437550978b85ba","synthetic":true,"receipt":{"total":6,"before":{"uncertain":4,"states":["uncertain","missing","uncertain","uncertain","uncertain","added"]},"after":{"uncertain":2,"states":["uncertain","missing","changed","uncertain","same","added"]},"sameSize":{"name":"潮位.csv","bytes":956,"changedBytes":1,"values":[159,155],"before":"uncertain","after":"changed","sha256":["c71010c97698f155c9637f7a6304e77f518a044be60f1a8ccd26ce92dba04006","0c76852f264fe8c976e5dc51f6f847b24494f58740be2ffee33f63a936d7fc44"]}},"deadline":{"retest":true,"total":16,"unknown":6,"before":{"correct":9,"unsupported":2,"matches":[false,false,false,false,true,true,true,true,true,true,false,false,true,true,false,true]},"after":{"correct":16,"unsupported":0,"matches":[true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true]},"sample":{"timeline":"投稿截止=2027-01-10T22:00+08:00; 更正后的投稿截止=2027-01-12T20:00; 结果公布=2027-01-20T14:00+08:00","original":"2027-01-10T22:00+08:00","correction":"2027-01-12T20:00","before":"2027-01-10T14:00:00+00:00","after":null,"gold":null}},"queue":{"scenario":"timeout","before":{"attempts":2,"writes":2,"events":[{"time":0,"id":"M1","kind":"enqueue","title":"消息入队"},{"time":0,"id":"M1","kind":"start","title":"开始处理"},{"time":1,"id":"M1","kind":"apply","title":"写入成功"},{"time":3,"id":"M1","kind":"timeout","title":"等待确认超时"},{"time":3,"id":"M1","kind":"retry","title":"重新投递"},{"time":3,"id":"M1","kind":"start","title":"开始处理"},{"time":4,"id":"M1","kind":"apply","title":"重复写入"},{"time":5,"id":"M1","kind":"ack","title":"收到确认"}]},"after":{"attempts":2,"writes":1,"events":[{"time":0,"id":"M1","kind":"enqueue","title":"消息入队"},{"time":0,"id":"M1","kind":"start","title":"开始处理"},{"time":1,"id":"M1","kind":"apply","title":"写入成功"},{"time":3,"id":"M1","kind":"timeout","title":"等待确认超时"},{"time":5,"id":"M1","kind":"retry","title":"重新投递"},{"time":5,"id":"M1","kind":"start","title":"开始处理"},{"time":6,"id":"M1","kind":"dedup","title":"跳过重复写入"},{"time":7,"id":"M1","kind":"ack","title":"收到确认"}]}},"sources":[{"path":"receipt-lens/core.js","sha256":"087478831f36d12b5f26c8f6f1ac5a9f84cfaf8fa0684a85320a614a049855ba"},{"path":"receipt-lens/pair-sample.js","sha256":"ded8cddf6a24cf7fff047c3e2bea5c2a24705f5888ef41c8a54cb26e970bca67"},{"path":"receipt-lens/sample.js","sha256":"2a62a9df1217307d6a9d957f74b98bb398c99d047e5e600159cb9fda884f49d0"},{"path":"deadline-lab/deadline_lab.py","sha256":"f32f6e74ffe3e6ad18ae28c7f35fab0f44a765cfa1158b723a8bbe5aac484746"},{"path":"deadline-lab/revisions/schedules.json","sha256":"928f8c4e8e94e2f6e382bc029c61788f1a4d2f65b492b8013f8de91cd4500e52"},{"path":"deadline-lab/revisions/labels.json","sha256":"d00a31a0cdecccec925b69c1dff5bd166c6b357ccba8388d4b3ed3965df4f0c9"},{"path":"queue-clinic/engine.js","sha256":"bc8e9215bd73ecce9d99d7ba115f9fd35f7d8d109f5258e443caca95ea6b1780"},{"path":"queue-clinic/ack-log.cjs","sha256":"33cde450382ed50d6907c465b9f0b276c994b55507fc9c60ca28c64f65f47417"},{"path":"interview-replay/ack-trace.js","sha256":"54df72aa74e82a30597b43a552c9ce50bf91468465c5d04904cd473e68edaa69"},{"path":"interview-replay/ack.js","sha256":"4d0ff268414269b48294debef343188c797fa01bc25fb7c000963f8969ac6614"}]}
+const $=id=>document.getElementById(id)
+const canvas=$('film'),ctx=canvas.getContext('2d',{alpha:false})
+const {frames,fps,chapters,state,draw}=V3Film
+let frame=0,playing=false,handle=0,base=0
+const nav=document.querySelector('nav')
+const buttons=chapters.map(([start,label])=>{
+  const b=document.createElement('button')
+  b.textContent=label
+  b.onclick=()=>{const resume=playing;seek(start);if(resume)play()}
+  nav.insertBefore(b,$('flip'))
+  return b
+})
+function show(n) {
+  frame=Math.min(frames-1,Math.max(0,n))
+  const s=draw(ctx,input,frame)
+  $('scrub').value=frame
+  const seconds=frame===frames-1?30:Math.floor(frame/fps)
+  $('clock').textContent='00:'+String(seconds).padStart(2,'0')+' / 00:30'
+  $('scrub').setAttribute('aria-valuetext','第 '+(frame+1)+' 帧，共 720 帧')
+  if ($('caption').textContent!==s.caption) $('caption').textContent=s.caption
+  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(s.scene===i)))
+  $('flip').disabled=!s.metric
+  $('flip').textContent=s.metric?(s.phase==='before'?'查看变化后':'查看变化前'):'切换前后'
+  $('play').textContent=playing?'暂停':frame===frames-1?'重播':'播放'
+}
+function tick(now) {
+  const next=Math.max(0,Math.floor((now-base)*fps/1000))
+  if(next>=frames){seek(frames-1);return}
+  if(next!==frame)show(next)
+  handle=requestAnimationFrame(tick)
+}
+function seek(n) {
+  playing=false
+  cancelAnimationFrame(handle)
+  show(n)
+}
+function play(){
+  if(playing){seek(frame);return}
+  if(frame===frames-1)show(0)
+  playing=true
+  base=performance.now()-frame*1000/fps
+  show(frame)
+  handle=requestAnimationFrame(tick)
+}
+$('play').onclick=canvas.onclick=play
+$('scrub').oninput=e=>seek(Number(e.target.value))
+$('flip').onclick=()=>{
+  const s=state(input,frame)
+  if(s.metric)seek(chapters[s.scene][0]+(s.phase==='before'?168:72))
+}
+document.addEventListener('keydown',e=>{
+  if(e.altKey||e.metaKey||e.ctrlKey||e.target.matches('input,summary'))return
+  if(e.key===' '&&!e.target.matches('button')){e.preventDefault();play()}
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();seek(frame+(e.key==='ArrowLeft'?-1:1))}
+})
+const {receipt:r,deadline:d,queue:q}=input
+for(const note of [
+ 'Receipt Lens 的回执对比中，两份潮位表同为 '+r.sameSize.bytes+' 字节，首个观测值由 '+r.sameSize.values.join(' 变为 ')+' 厘米。切换无摘要与含摘要，六条路径中无法确认的从 '+r.before.uncertain+' 条减少到 '+r.after.uncertain+' 条。比对使用完整 SHA-256，画面仅展示前缀。',
+ 'Deadline Lab 更正组第 01 例将 1 月 10 日的截止改到 12 日，未提供新时区。原规则沿用 10 日，修订后保留未知。16 份日程的匹配数从 '+d.before.correct+' 变为 '+d.after.correct+'，六个未知样例中的误报从 '+d.before.unsupported+' 次变为 '+d.after.unsupported+' 次。',
+ 'Queue Clinic 的确认丢失日志与 Interview Replay 的题目输入逐字节一致。两轮各处理两次，写入从 '+q.before.writes+' 次变为 '+q.after.writes+' 次。启用退避和去重后，第 3 秒超时、第 5 秒重投、第 6 秒跳过写入。'
+]){
+  const li=document.createElement('li');li.textContent=note;$('notes').append(li)
+}
+seek(0)
+</script>
+</body>
+</html>

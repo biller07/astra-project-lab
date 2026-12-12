@@ -5,8 +5,9 @@ const fs = require('node:fs')
 const vm = require('node:vm')
 const read = file => fs.readFileSync(require('node:path').join(__dirname, file), 'utf8')
 const html = read('index.html')
-const scripts = ['geometry.js', 'view.js', 'app.js']
+const scripts = ['geometry.js', 'view.js', 'mesh-check.js', 'app.js']
 assert.deepEqual([...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/gi)].map(m => m[1]), scripts)
+assert.match(html, /<dialog\b[^>]*\bid="audit"/)
 assert.doesNotMatch(html, /\b(?:src|href)=["'](?:https?:|\/\/)/i)
 assert.doesNotMatch(read('studio.css'), /@import|url\(\s*['"]?(?:https?:|\/\/)/i)
 
@@ -61,6 +62,14 @@ env.window = env
 const load = file => vm.runInContext(read(file), env, { filename: file })
 load('geometry.js')
 load('view.js')
+load('mesh-check.js')
+const inspections = [], mesh = env.ArchMesh
+env.ArchMesh = { ...mesh, inspect(source, input) {
+  const record = { source, input:{...input} }
+  const result = mesh.inspect(source, input)
+  inspections.push({ ...record, ok:result.ok })
+  return result
+} }
 let lastFrame
 const render = env.ArchView.render
 env.ArchView.render = (model, options = {}) => render(model, options.file ? options : {
@@ -104,6 +113,80 @@ async function verifyExport(percent) {
     obj: await objBlob.text(), svg: scene(), frame:lastFrame,
     span:12, rise:4, count:13, explode:percent/100, yaw:30, pitch:20
   })
+}
+
+// Compare the dialog's real inspector inputs, including damaged copies, to
+// the download after the dialog closes. Never replace the inspector's verdict.
+async function auditPose(percent) {
+  const span = value('span'), count = value('count'), rise = value('rise')
+  const [yaw,pitch] = pose()
+  const input = {span,count}
+  const modes = ['clean','axis','units','winding','degenerate']
+  function select(mode, button = mode) {
+    const first = inspections.length
+    ui[button].emit('click') // No animation frame allowed to hide a stale read.
+    assert(ui.audit.open)
+    assert.equal(frames.size, 0)
+    assert(inspections.length > first, mode+' must inspect OBJ data')
+    const record = inspections.at(-1)
+    assert.equal(typeof record.source, 'string')
+    assert.deepEqual(record.input, input)
+    assert.equal(record.ok, mode==='clean')
+    for (const name of modes) assert.equal(ui[name]['aria-pressed'], String(name===mode))
+    assert.equal(ui.auditStatus.dataset.state, record.ok ? 'pass' : 'fail')
+    assert.match(ui.auditStatus.textContent, /\p{Script=Han}/u)
+    assert.match(ui.auditDetail.textContent, /\p{Script=Han}/u)
+    const row = {axis:'auditAxis',units:'auditUnits',winding:'auditWinding',degenerate:'auditDegenerate'}
+    for (const [name,field] of Object.entries(row)) {
+      assert.equal(ui[field].dataset.state,mode===name?'fail':'pass')
+    }
+    assert.equal(ui.auditClosed.dataset.state,'pass')
+    assert.equal(ui.lineFrom.textContent===ui.lineTo.textContent,mode==='clean')
+    assert(record.source.split('\n').includes(ui.lineTo.textContent))
+    if (mode==='winding') assert.match(ui.auditWinding.textContent,/1 面内向.*4 条同向边/)
+    if (mode==='degenerate') assert.match(ui.auditDegenerate.textContent,/3 面.*零面积 1 面/)
+    if (mode==='axis') assert.match(ui.auditAxis.textContent,/向上 \+Y/)
+    assert.match(ui.auditPlot.innerHTML, /<svg\b[\s\S]*<\/svg>/)
+    assert.doesNotMatch(ui.auditPlot.innerHTML, /NaN|Infinity/)
+    return record.source
+  }
+  const clean = select('clean', 'diagnose')
+  assert.equal(ui.play.dataset.playing, 'false')
+  assert.equal(ui.explodeValue.textContent, percent + '%')
+  assert.equal(lastFrame.model.explode, percent/100)
+  const counts = (ui.auditCount.textContent.match(/\d+/g) || []).map(Number)
+  for (const prefix of ['o ', 'v ', 'f ']) {
+    const n = clean.split('\n').filter(line => line.startsWith(prefix)).length
+    assert(n > 0 && counts.includes(n), 'dialog count for '+prefix)
+  }
+  const screen = scene()
+  const geometry = source => (source.match(/^[vf] .+$/gm) || []).join('\n')
+  const variants = new Set([geometry(clean)])
+  for (const mode of modes.slice(1)) {
+    const changed = geometry(select(mode))
+    assert(changed && !variants.has(changed), mode+' must alter real OBJ vertices or faces')
+    variants.add(changed)
+    assert.equal(scene(), screen)
+    assert.equal(env.ArchGeometry.toOBJ(lastFrame.model), clean)
+    assert.deepEqual([value('span'),value('rise'),value('count'),value('explode'),...pose()],
+      [span,rise,count,percent,yaw,pitch])
+  }
+  assert.equal(select('clean'), clean)
+  select('axis') // Even leaving a faulty copy selected must not affect export.
+  ui.audit.open = false
+  ui.audit.emit('close')
+  tick(5000)
+  assert.equal(scene(), screen)
+  const index = downloads.length
+  click('obj')
+  assert.equal(downloads.length, index+1)
+  const [name,blob] = downloads[index]
+  assert.match(name, /\.obj$/)
+  assert(blob instanceof Blob)
+  assert(Buffer.from(await blob.arrayBuffer()).equals(Buffer.from(clean)), 'audited bytes differ from download')
+  const obj = await blob.text()
+  assert.equal(require('./mesh-check.js').inspect(obj, input).ok, true)
+  require('./precision.cjs').verify({obj,svg:scene(),frame:lastFrame,span,rise,count,explode:percent/100,yaw,pitch})
 }
 
 async function run() {
@@ -272,8 +355,22 @@ async function run() {
     span:12,rise:4,count:13,explode:.37,yaw:30,pitch:20
   })
   console.log('Controls OK — keyboard, pointer, motion settings, assembly, reset, SVG export, screen vs OBJ at 45%, '+animated+'% and pending 37%')
+  click('sample')
+  await auditPose(45)
+  click('play'); tick(720)
+  assert.equal(ui.play.dataset.playing, 'true')
+  assert.equal(value('explode'), 30)
+  await auditPose(30)
+  for (const [id,n] of [['span',14],['count',17],['explode',37]]) {
+    ui[id].value = String(n)
+    ui[id].emit('input')
+  }
+  assert.equal(frames.size, 1)
+  assert.equal(lastFrame.model.explode, .30)
+  await auditPose(37)
+  console.log('Audit OK — four distinct mesh faults isolated, clean OBJ bytes verified at 45%, playing 30% and pending 37%')
 }
 run().catch(error => {
-  console.error(error.stack.match(/(?:app.js|controls.test.cjs|precision.cjs):\d+/)?.[0], error.message.split('\n')[0].slice(0, 200))
+  console.error(error.stack.match(/(?:app.js|controls.test.cjs|precision.cjs|mesh-check.js):\d+/)?.[0], error.message.split('\n')[0].slice(0, 200))
   process.exitCode = 1
 })

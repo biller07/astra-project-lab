@@ -15,3 +15,4 @@ showcase/still-*.png
 **/playwright_chromiumdev_profile-*/
 test-results/
 *.tmp
+showcase/v3/.build/

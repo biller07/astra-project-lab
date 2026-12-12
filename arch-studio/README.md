@@ -1,10 +1,40 @@
 # 斗拱之外 · Arch Studio
 
-把一座单孔石拱桥拆开，再看看正中的橙色拱顶石如何合拢。打开 [index.html](index.html) 即可离线操作。保留同目录的 CSS 和三个 JS 文件，无需安装、构建、账号或服务器。
+把一座单孔石拱桥拆开，再看看正中的橙色拱顶石如何合拢。打开 [index.html](index.html) 即可离线操作。保留同目录的 CSS 和四个 JS 文件，无需安装、构建、账号或服务器。
 
-**Arch Studio** is a small offline 3D classroom tool for exploring a circular masonry arch. Open `index.html`, change the span, rise and number of blocks, then rotate the model. Select 分解 (Explode) and 播放装配 (Play assembly) to see how the keystone fits. 导出 (Export) saves the current SVG view or 3D OBJ parts. Use 45% 示例 for a repeatable checkpoint. Reduced motion switches playback to manual steps. The geometry is illustrative and has no engineering validation.
+**Arch Studio** is a small offline 3D classroom tool for exploring a circular masonry arch. Open `index.html`, change the span, rise and number of blocks, then rotate the model. Select 分解 (Explode) and 播放装配 (Play assembly) to see how the keystone fits. 导出 (Export) saves the current SVG view or 3D OBJ parts. Use 45% 示例 for a repeatable checkpoint. Reduced motion switches playback to manual steps. Choose OBJ 检查 (Inspect OBJ) to compare the exported mesh with four deliberately damaged copies. The geometry is illustrative and has no engineering validation.
 
 ![相同参数和视角下的分解、45% 示例和合拢，橙色为拱顶石](assembly.svg)
+
+## 用一块拱顶石看懂 OBJ
+
+点 **45% 示例 → OBJ 检查**。面板会暂停装配，读取当前姿态实际生成的 OBJ 文本，并按坐标重新绘制拱顶石。选择下方任意一项，比较面板里的原始行和当前行。每次都从同一原件生成副本。点击 **原始导出** 恢复对照，直接关闭也不会改变下一次导出的文件。
+
+![同一件拱顶石的原始导出、转轴、千倍缩放、翻面和底边压合](mesh-cases.svg)
+
+| 示例 | 真正改动的 OBJ 记录 | 默认 12 m 跨径的观察结果 |
+| --- | --- | --- |
+| 原始导出 | 无 | 向上 +Z，纵深 +Y，拱石深度 3.12 m。19 件、156 个顶点、116 个面、234 条边 |
+| 转成 Y 向上 | 所有顶点从 (x, y, z) 变为 (x, z, −y) | 上方变为 +Y，文件头仍声明 Z 向上。正旋转保留长度和面绕序 |
+| 放大千倍 | 所有顶点坐标乘以 1000 | 局部图自动缩放，形状看似相同。深度读成 3120 m，预期仍为 3.12 m |
+| 翻转一面 | 倒置拱顶石第一个面的顶点次序 | 箭头指向内部。1 个反面，4 条共边被相邻面同向使用 |
+| 压合底边 | 将拱顶石前、后底边各自的两个顶点移到边中点 | 底面压成红线，面积为零。前、后面仍有面积，却各有一条零长边，合计 3 个退化面 |
+
+### 在命令行独立检查
+
+[网格检查器](mesh-check.js)只读取文本及已知跨径和分段数，不加载模型生成器、视图或原精度脚本。可用 Node 24 在本目录通过管道重放。若已把页面导出的默认示例放到本目录，也可直接运行第二行。
+
+```sh
+node precision.cjs --sample-obj | node mesh-check.js 12 13
+node mesh-check.js 12 13 < arch-12m-13pcs-45pct.obj
+```
+
+两个参数依次为跨径（米）和拱圈分段数，换一座桥时要同步修改。退出码 0 表示各项通过，1 表示读出了几何异常，2 表示参数或格式无法解析。无需提供拱高、相机角度或分解度。可用 **OBJ 检查** 看网格本身，再用下文的精度核对验证它与指定画面一致。
+
+- **轴向与单位**。本项目在文件头约定米和 Z 向上。检查器用左右桥台底座中心、拱顶石中心和前后对应顶点推导 X、Z、Y 方向。再比较每个构件的挤出长度和底座宽高，拱石深度应为 0.26 L。图形坐标单独无法证明真实物理单位。
+- **绕序与封闭**。按面顶点次序求面积向量，与从构件内部到面心的向量作点积。每条无向边应被两个面各使用一次且方向相反。整体翻转时边仍成对，但所有面都朝内。
+- **退化与平面性**。检查重复索引、零长边、共线拐角、近零面积和非平面。方向误差限为 10⁻⁹，长度核验限为跨径的 10⁻⁹。局部长度容差为构件顶点到顶点均值最大距离的 10⁻⁹，面积阈值为该距离平方的 10⁻¹²。
+- **适用范围**。只支持本项目的命名、前后分层顶点顺序、正整数全局面索引和凸棱柱构件。顶点循环移位不改变面绕序。此检查不涵盖任意 OBJ、所有自交情况或第三方软件的导入设置。这里只讨论几何。
 
 ## 做一次对照实验
 
@@ -60,17 +90,19 @@ node precision.cjs --stdin < arch-12m-13pcs-45pct.obj
 ```sh
 node test.cjs
 node comparison.cjs
+node mesh-demo.cjs
 node test.cjs
 ```
 
+- [mesh.test.cjs](mesh.test.cjs) 检查 540 份真实导出文本及其 2160 份故障副本，另测整件内外翻转、循环移位、缺面、跨对象索引与无效数值。[mesh-demo.cjs](mesh-demo.cjs) 从同一份导出生成并覆盖 `mesh-cases.svg`。
 - [geometry.test.cjs](geometry.test.cjs) 验证圆弧、共享接缝、封闭性、面朝向、刚体位移、采样姿态下的分离关系及 OBJ 回读。
 - [view.test.cjs](view.test.cjs) 检查投影边界、侧视时前后底座遮挡、标签和对比图一致性。[comparison.cjs](comparison.cjs) 按默认参数重建本目录的 `assembly.svg`，会覆盖同名生成文件。
 - [precision.test.cjs](precision.test.cjs) 走完默认模型的 101 个百分比位置，再检查 3 组几何、5 个视角和 8 个中间进度的组合。另改错 12 个样例，验证检查能拒绝过期姿态、错误顶点、缺面、错误相机或投影等。
 - [layout.test.cjs](layout.test.cjs) 用 CSS 规则和 SVG 坐标系估算 13 个视口宽度的标注与控件空间，不启动浏览器。单独运行 `node layout.test.cjs` 可查看数表。
-- [controls.test.cjs](controls.test.cjs) 以模拟 DOM 和时钟运行真实脚本，检查限高、键盘、指针、动画、复位、减少动态效果和两种导出内容。45%、播放中 30%、等待绘制的 37% 三种情况均截取实际生成的 Blob，核对当帧投影和 SVG。
+- [controls.test.cjs](controls.test.cjs) 以模拟 DOM 和时钟运行真实脚本，检查限高、键盘、指针、动画、复位、减少动态效果和两种导出内容。45%、播放中 30%、等待绘制的 37% 三种情况均截取实际生成的 Blob，核对当帧投影和 SVG。另在三组姿态切换诊断，逐字节比对检查原件与关闭面板后下载的 Blob。
 
 ## 范围和许可
 
 这是原创的参数化几何示意。支撑尺寸、构件比例、颜色和装配轨迹为教学设定。未建模道路、临时支架、材料、受力或实际施工次序，不能用于工程设计、结构计算或施工。测试未覆盖真机触控、读屏器和浏览器实际下载。
 
-版本 0.2.0 · [变更记录](CHANGELOG.md) · [MIT](LICENSE)
+版本 0.3.0 · [变更记录](CHANGELOG.md) · [MIT](LICENSE)

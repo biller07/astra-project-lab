@@ -51,12 +51,46 @@
 
 这份快照只包含本次模拟的 `time`、`id`、`kind`。从中可以核对事件顺序和次数，不能推断真实故障概率或并发写入的安全性。修改引擎后可重新生成并复验。
 
+## 诊断坏消息为何停止重试
+
+选择 **坏消息**，展开“逐步记录”。定位到第 27 步，右侧显示格式校验失败。点一次“下一步”到第 28 步，时间仍是第 9 秒，右侧消息已转入死信队列。点“看结局”到第 30 步，对照左侧第 10 秒的最后一次失败。
+
+在本目录运行 `node poison-log.cjs` 可查看[生成器](poison-log.cjs)输出的独立脚本。它将两次模拟的全部事件保存在 `PoisonTrace.before`（30 条）和 `PoisonTrace.after`（10 条），观察窗口 `horizon` 为 10 秒。下列片段每行依次列出模拟秒数、消息标识、事件类型。
+
+**立即重试的末四条记录**
+
+```text
+9 M1 fail
+9 M1 retry
+9 M1 start
+10 M1 fail
+```
+
+左侧共有 10 次尝试（`start`），其中 9 次是重试（`retry`），首次处理也算一次尝试。第 10 秒只结算第 9 秒开始的尝试，窗口内没有下一次投递。记录到此结束，消息仍待重试。
+
+**有限重试的全部记录**
+
+```text
+0 M1 enqueue
+0 M1 start
+1 M1 fail
+3 M1 retry
+3 M1 start
+4 M1 fail
+8 M1 retry
+8 M1 start
+9 M1 fail
+9 M1 dead
+```
+
+右侧第 1、4 秒失败后分别等待 2、4 秒，共尝试 3 次、重试 2 次。第 9 秒先记录第 3 次失败，再记录隔离。保留两条同秒事件才能看清哪一步增加了死信计数。`dead` 表明该策略已停止自动重试，缺失的字段仍需排查。
+
 ## 离线复验
 
 从本目录运行，核心测试仅使用 Node.js 内置模块，开发验证使用 Node.js 24。最后一条只在已有 Playwright 与本机 Chrome 时运行。
 
 ```sh
-node --test test.cjs timeline.test.cjs ack-log.test.cjs
+node --test test.cjs timeline.test.cjs ack-log.test.cjs poison-log.test.cjs
 node -e "const q=require('./engine.js'); for(const s of ['timeout','poison','duplicate']) console.table([q.run(s,false).stats,q.run(s,true).stats])"
 node smoke.cjs
 ```

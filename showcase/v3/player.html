@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src blob:">
+<title>三次复验 · Astra Project Lab V3</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#09171c;color:#e9f4ef;font:15px system-ui,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1152px,96vw,calc((100svh - 166px) * 16 / 9));min-width:min(96vw,660px);margin:clamp(10px,3vh,32px) auto}
+section{border:1px solid #2b4449;overflow:hidden;border-radius:18px;background:#142b33}
+canvas{width:100%;height:auto;aspect-ratio:16/9;display:block;cursor:pointer}
+.controls,nav{display:flex;align-items:center;gap:14px;padding:14px 20px}
+button{white-space:nowrap;padding:10px 15px;border-radius:9px;border:0;font:inherit;font-weight:600;color:#c1d5d4;background:transparent;cursor:pointer}
+button:hover{background:#24424b}
+button[aria-pressed=true]{color:#9af6ce;background:#133631}
+button:disabled{opacity:.38;cursor:default}
+#play{color:#0a2824;background:#89f2c4;min-width:76px}
+input{accent-color:#89f2c4;min-width:60px;flex:1;cursor:pointer}
+output{color:#c0d5d2;font-size:14px}
+nav{gap:6px;padding:13px 0;flex-wrap:wrap}
+#flip{margin-left:auto;color:#a2ebe0;border:1px solid #344d4b}
+:focus-visible{outline:3px solid #ffc58b;outline-offset:2px}
+details{border-top:1px solid #253d42;padding:15px 5px;color:#aac2be;font-size:14px;line-height:1.8}
+summary{cursor:pointer}
+li{margin:.7em 0}
+#caption{position:absolute;height:1px;width:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:760px){
+  main{width:96vw}
+  nav,.controls{gap:5px}
+  .controls{padding:9px}
+  button{font-size:13px;padding:9px}
+  #play{min-width:54px}
+  #flip{margin-left:0}
+  output{font-size:12px}
+  #caption{position:static;clip-path:none;height:auto;width:auto;display:block;font-size:15px;padding:12px 16px;line-height:1.55;min-height:69px}
+  details{padding:10px 4px}
+}
+</style>
+</head>
+<body>
+<main>
+<section aria-label="三次复验，30 秒无声短片">
+  <canvas id="film" width="1280" height="720" aria-label="文件比对、日期更正和消息重试的复验动画，文字版见下方">此浏览器不支持画布。请使用文字版。</canvas>
+  <span id="caption" aria-live="polite"></span>
+  <div class="controls">
+    <button type="button" id="play">播放</button>
+    <input id="scrub" type="range" min="0" max="719" value="0" step="1" aria-label="按帧定位">
+    <output id="clock" for="scrub">00:00 / 00:30</output>
+  </div>
+</section>
+<nav aria-label="跳转到章节"><button id="flip" disabled>切换前后</button></nav>
+<details>
+  <summary>文字版与复验方法</summary>
+  <ol id="notes"></ol>
+  <p>输入来自 Astra Project Lab 1.1.0 的合成样例，提交 <code>e875beb</code>。截止日规则参考了首轮结果，复测仅用于固定样例回归。消息时间为模拟秒，画面只列关键事件。片中无真实个人成绩。</p>
+  <p>按空格播放或暂停。左右键逐帧查看。进入任意实验后可切换前后结果，直接核对差异。</p>
+</details>
+</main>
+<script>/*FILM*/</script>
+<script>
+'use strict'
+const input=/*INPUT*/
+const $=id=>document.getElementById(id)
+const canvas=$('film'),ctx=canvas.getContext('2d',{alpha:false})
+const {frames,fps,chapters,state,draw}=V3Film
+let frame=0,playing=false,handle=0,base=0
+const nav=document.querySelector('nav')
+const buttons=chapters.map(([start,label])=>{
+  const b=document.createElement('button')
+  b.textContent=label
+  b.onclick=()=>{const resume=playing;seek(start);if(resume)play()}
+  nav.insertBefore(b,$('flip'))
+  return b
+})
+function show(n) {
+  frame=Math.min(frames-1,Math.max(0,n))
+  const s=draw(ctx,input,frame)
+  $('scrub').value=frame
+  const seconds=frame===frames-1?30:Math.floor(frame/fps)
+  $('clock').textContent='00:'+String(seconds).padStart(2,'0')+' / 00:30'
+  $('scrub').setAttribute('aria-valuetext','第 '+(frame+1)+' 帧，共 720 帧')
+  if ($('caption').textContent!==s.caption) $('caption').textContent=s.caption
+  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(s.scene===i)))
+  $('flip').disabled=!s.metric
+  $('flip').textContent=s.metric?(s.phase==='before'?'查看变化后':'查看变化前'):'切换前后'
+  $('play').textContent=playing?'暂停':frame===frames-1?'重播':'播放'
+}
+function tick(now) {
+  const next=Math.max(0,Math.floor((now-base)*fps/1000))
+  if(next>=frames){seek(frames-1);return}
+  if(next!==frame)show(next)
+  handle=requestAnimationFrame(tick)
+}
+function seek(n) {
+  playing=false
+  cancelAnimationFrame(handle)
+  show(n)
+}
+function play(){
+  if(playing){seek(frame);return}
+  if(frame===frames-1)show(0)
+  playing=true
+  base=performance.now()-frame*1000/fps
+  show(frame)
+  handle=requestAnimationFrame(tick)
+}
+$('play').onclick=canvas.onclick=play
+$('scrub').oninput=e=>seek(Number(e.target.value))
+$('flip').onclick=()=>{
+  const s=state(input,frame)
+  if(s.metric)seek(chapters[s.scene][0]+(s.phase==='before'?168:72))
+}
+document.addEventListener('keydown',e=>{
+  if(e.altKey||e.metaKey||e.ctrlKey||e.target.matches('input,summary'))return
+  if(e.key===' '&&!e.target.matches('button')){e.preventDefault();play()}
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();seek(frame+(e.key==='ArrowLeft'?-1:1))}
+})
+const {receipt:r,deadline:d,queue:q}=input
+for(const note of [
+ 'Receipt Lens 的回执对比中，两份潮位表同为 '+r.sameSize.bytes+' 字节，首个观测值由 '+r.sameSize.values.join(' 变为 ')+' 厘米。切换无摘要与含摘要，六条路径中无法确认的从 '+r.before.uncertain+' 条减少到 '+r.after.uncertain+' 条。比对使用完整 SHA-256，画面仅展示前缀。',
+ 'Deadline Lab 更正组第 01 例将 1 月 10 日的截止改到 12 日，未提供新时区。原规则沿用 10 日，修订后保留未知。16 份日程的匹配数从 '+d.before.correct+' 变为 '+d.after.correct+'，六个未知样例中的误报从 '+d.before.unsupported+' 次变为 '+d.after.unsupported+' 次。',
+ 'Queue Clinic 的确认丢失日志与 Interview Replay 的题目输入逐字节一致。两轮各处理两次，写入从 '+q.before.writes+' 次变为 '+q.after.writes+' 次。启用退避和去重后，第 3 秒超时、第 5 秒重投、第 6 秒跳过写入。'
+]){
+  const li=document.createElement('li');li.textContent=note;$('notes').append(li)
+}
+seek(0)
+</script>
+</body>
+</html>

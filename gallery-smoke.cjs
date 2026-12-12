@@ -5,6 +5,7 @@ const {pathToFileURL}=require('node:url')
 const path=require('node:path')
 const {readFileSync}=require('node:fs')
 const {replay,sample}=require('./arch-studio/precision.cjs')
+const {inspect}=require('./arch-studio/mesh-check.js')
 async function capture(page,button){
  const [download]=await Promise.all([page.waitForEvent('download'),page.click(button)])
  return readFileSync(await download.path())
@@ -22,6 +23,22 @@ async function exercise(p,name){
    assert.equal(await p.inputValue('#explode'),'45')
    await p.click('#exports summary')
    const obj=await capture(p,'#obj')
+   const audit=inspect(obj.toString(),{span:12,count:13})
+   assert(audit.ok)
+   assert.deepEqual(audit.counts,{parts:19,vertices:156,faces:116,edges:234})
+   await p.locator('#diagnose').press('Enter')
+   assert.equal(await p.getAttribute('#auditStatus','data-state'),'pass')
+   for(const [id,metric] of [['axis','Axis'],['units','Units'],['winding','Winding'],['degenerate','Degenerate']]){
+    await p.click('#'+id)
+    assert.equal(await p.getAttribute('#audit'+metric,'data-state'),'fail')
+    assert.equal(await p.getAttribute('#auditStatus','data-state'),'fail')
+    assert(await p.locator('#audit').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'dialog horizontal overflow: '+id)
+   }
+   await p.keyboard.press('Escape')
+   await p.waitForSelector('#audit',{state:'hidden'})
+   assert.equal(await p.evaluate(()=>document.activeElement.id),'diagnose')
+   if(!await p.isVisible('#obj'))await p.click('#exports summary')
+   assert.deepEqual(await capture(p,'#obj'),obj,'The injected fault changed the download')
    const measured=replay(sample,obj.toString())
    assert.equal(measured.vertices,156)
    assert(measured.max.worldM<=measured.tolerance.worldM)
@@ -42,12 +59,23 @@ async function exercise(p,name){
    assert.deepEqual((await scores()).map(s=>s.replace(/\s/g,'')),['6/16','6/9','16/16','0/9'])
    break
   }
-  case 'interview-replay':
+  case 'interview-replay': {
+   const poison=new URL(await p.getAttribute('#poisonLink','href'),p.url()).href
    await p.goto(new URL(await p.getAttribute('#caseLink','href'),p.url()).href)
    await p.click('#demo')
    assert(await p.isVisible('#outcome'))
    assert(await p.isVisible('#evidence'))
+   await p.goto(poison)
+   assert(await p.isHidden('#inspect'))
+   for(const [i,v] of ['2','9','no','pending'].entries())await p.selectOption('#pick'+i,v)
+   await p.click('#lock')
+   assert.equal(await p.locator('#answers .ok').count(),4)
+   await p.locator('#answers button').nth(2).press('Enter')
+   assert.match(await p.innerText('#event'),/9s · fail/)
+   await p.keyboard.press('ArrowRight')
+   assert.match(await p.innerText('#event'),/9s · dead/)
    break
+  }
   case 'route-race': {
    const buffer=await capture(p,'#exportReplay')
    assert.deepEqual(buffer,readFileSync(path.join(__dirname,'route-race/examples/replay.json')))
@@ -78,13 +106,29 @@ async function exercise(p,name){
    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
    assert.equal(await p.locator('.row').count(),10)
    if (process.env.EVIDENCE)await p.screenshot({path:path.join(process.env.EVIDENCE,'home-'+width+'.png'),fullPage:true})
-   await p.locator('video').evaluate(async v=>{v.muted=true;await v.play();v.pause();if(Math.abs(v.duration-28)>.1)throw Error('Unexpected video duration')})
+   await p.locator('video').evaluate(async v=>{
+    v.muted=true
+    await v.play()
+    v.pause()
+    if(Math.abs(v.duration-30)>.1)throw Error('Unexpected video duration')
+    v.currentTime=17
+   })
+   await p.waitForFunction(()=>{const v=document.querySelector('video');return !v.seeking&&v.readyState>=2})
+   assert.equal(await p.locator('video').evaluate(v=>Math.round(v.currentTime)),17)
+   const old=await p.locator('#originalFilm').evaluate(el=>el.href)
+   const standalone=await p.locator('#replay').evaluate(el=>el.href)
    const links=await p.locator('.row').evaluateAll(a=>a.map(el=>el.href).filter(l=>l.startsWith('file:')))
    assert.equal(links.length,8)
    for(let i=1;i<=5;i++){
     await p.locator('nav button').nth(i).click()
     assert.equal(await p.locator('.row').count(),2)
    }
+   await p.goto(old)
+   await p.waitForFunction(()=>Math.abs(document.querySelector('video')?.duration-28)<.1)
+   await p.goto(standalone)
+   await p.locator('#scrub').press('End')
+   assert.equal(await p.inputValue('#scrub'),'719')
+   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
    for(const link of links){
     await p.goto(link)
     await p.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))})

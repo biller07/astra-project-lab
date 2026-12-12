@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="studio.css">
   <script src="geometry.js" defer></script>
   <script src="view.js" defer></script>
+  <script src="mesh-check.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -76,7 +77,13 @@
           </div>
           <output id="explodeValue" for="explode" aria-live="off" aria-label="分解程度">0%</output>
         </div>
-        <p id="caption">拱顶石位于跨中。点“分解”查看楔形拱石，再播放装配。</p>
+        <div class="lesson">
+          <p id="caption">拱顶石位于跨中。点“分解”查看楔形拱石，再播放装配。</p>
+          <button id="diagnose" aria-haspopup="dialog" aria-controls="audit">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/></svg>
+            OBJ 检查
+          </button>
+        </div>
       </div>
     </section>
     <aside aria-labelledby="parameters">
@@ -116,7 +123,7 @@
     </aside>
   </main>
 
-  <footer class="wrap"><span>教学示意 · 不用于结构计算或施工</span><span lang="en">ARCH STUDIO &nbsp; / &nbsp; 0.2.0</span></footer>
+  <footer class="wrap"><span>教学示意 · 不用于结构计算或施工</span><span lang="en">ARCH STUDIO &nbsp; / &nbsp; 0.3.0</span></footer>
   <p id="notice" role="status"></p>
   <dialog id="manual" aria-labelledby="manualTitle">
     <form method="dialog"><button class="text-btn" aria-label="关闭说明" autofocus>×</button></form>
@@ -129,7 +136,43 @@
     <h3>03 &nbsp; 分解、装配和导出</h3>
     <p>点“45% 示例”恢复默认几何与轴测视角，停在分解 45% 处。可拖动滑杆或用方向键每次调节 1%。开启系统的减少动态效果后，点“逐步装配”切换静止姿态。</p>
     <p>标注始终描述合拢时的理论内弧。SVG 保存当前投影，OBJ 保存当前分离程度的三维构件，以米为单位，Z 轴朝上。</p>
+    <h3>04 &nbsp; 核对 OBJ</h3>
+    <p>点“OBJ 检查”，先看拱顶石正面的箭头，再选“翻转一面”。箭头指向构件内部时，该面的顶点绕序反了。选“原始导出”可恢复对照。</p>
     <p class="caution">本工具只说明几何关系。动画为示意，未模拟支架、受力、材料或真实施工工序。请勿据此设计或施工。</p>
+  </dialog>
+  <dialog id="audit" aria-labelledby="auditTitle" aria-describedby="auditCount">
+    <form method="dialog"><button class="text-btn" aria-label="关闭网格检查">×</button></form>
+    <h2 id="auditTitle">OBJ 网格检查</h2>
+    <p id="auditCount"></p>
+    <div class="cases" role="group" aria-label="比较原件和注入错误的副本">
+      <button id="clean" autofocus>原始导出</button>
+      <button id="axis">转成 Y 向上</button>
+      <button id="units">放大千倍</button>
+      <button id="winding">翻转一面</button>
+      <button id="degenerate">压合底边</button>
+    </div>
+    <div class="audit-grid">
+      <figure>
+        <div role="img" aria-label="从 OBJ 回读的拱顶石" id="auditPlot"></div>
+        <figcaption>拱顶石局部图 · 自动缩放</figcaption>
+      </figure>
+      <section class="measure" aria-labelledby="auditStatus">
+        <h3 id="auditStatus" role="status" aria-live="polite"></h3>
+        <dl>
+          <div><dt>轴向</dt><dd id="auditAxis"></dd></div>
+          <div><dt>模型深度</dt><dd id="auditUnits"></dd></div>
+          <div><dt>面绕序</dt><dd id="auditWinding"></dd></div>
+          <div><dt>退化面</dt><dd id="auditDegenerate"></dd></div>
+          <div><dt>边配对</dt><dd id="auditClosed"></dd></div>
+        </dl>
+      </section>
+    </div>
+    <p id="auditDetail"></p>
+    <div class="records">
+      <span>原始</span><code id="lineFrom"></code>
+      <span>当前</span><code id="lineTo"></code>
+    </div>
+    <p class="audit-note">只检查当前姿态的 OBJ 文本。示例只改内存副本，关闭后导出仍为原件。数值按本项目约定以米解读。</p>
   </dialog>
   <noscript>此工具需启用 JavaScript。所有脚本均随项目提供，可离线运行。</noscript>
 </body>
