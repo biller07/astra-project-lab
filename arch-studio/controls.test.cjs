@@ -117,6 +117,21 @@ async function verifyExport(percent) {
     obj: await objBlob.text(), svg: scene(), frame:lastFrame,
     span:12, rise:4, count:13, explode:percent/100, yaw:30, pitch:20
   })
+  ui.exports.open=true
+  ui.exports.emit('toggle')
+  assert.equal(ui.notice.textContent,'')
+  click('objY')
+  const [yName,yBlob]=downloads.at(-1)
+  assert.equal(yName,'arch-12m-13pcs-'+percent+'pct-y-up-tri.obj')
+  assert.equal(await yBlob.text(),env.ArchGeometry.toOBJ(env.ArchGeometry.build({explode:percent/100}),{up:'Y',triangles:true}))
+  assert.equal(scene(),before)
+  assert.match(ui.exportCheck.textContent,/19 件.*3\.12 m/)
+  assert.match(ui.notice.textContent,/Y 向上/)
+  click('objZ')
+  assert.equal(downloads.at(-1)[0],'arch-12m-13pcs-'+percent+'pct-z-up-tri.obj')
+  assert.equal(await downloads.at(-1)[1].text(),env.ArchGeometry.toOBJ(env.ArchGeometry.build({explode:percent/100}),{triangles:true}))
+  assert.equal(ui.exports.open,false)
+  assert.equal(document.activeElement,summary)
 }
 
 // Compare the dialog's real inspector inputs, including damaged copies, to
@@ -500,6 +515,17 @@ async function run() {
     span:12,rise:4,count:13,explode:.37,yaw:30,pitch:20
   })
   console.log('Controls OK — keyboard, pointer, motion settings, assembly, reset, SVG export, screen vs OBJ at 45%, '+animated+'% and pending 37%')
+  ui.explode.value='42'
+  ui.explode.emit('input')
+  ui.objY.emit('click')
+  assert.equal(frames.size,0)
+  assert.equal(await downloads.at(-1)[1].text(),env.ArchGeometry.toOBJ(env.ArchGeometry.build({explode:.42}),{up:'Y',triangles:true}))
+  click('play'); tick(240)
+  assert.equal(ui.play.dataset.playing,'true')
+  click('objY')
+  assert.equal(ui.play.dataset.playing,'false')
+  assert.equal(await downloads.at(-1)[1].text(),env.ArchGeometry.toOBJ(env.ArchGeometry.build({explode:value('explode')/100}),{up:'Y',triangles:true}))
+  console.log('Y-up controls OK — notice, name, focus, pending input, playback pause and unchanged view')
   click('sample')
   await auditPose(45)
   click('play'); tick(720)

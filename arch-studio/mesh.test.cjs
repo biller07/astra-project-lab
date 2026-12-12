@@ -30,7 +30,27 @@ for(const span of [6,9.5,12,18]) {
     for(let count=7;count<=23;count+=2) {
       for(const explode of [0,.10,.20,.45,1]) {
         const p={span,rise,count,explode}
-        const original=toOBJ(build(p))
+        const mesh=build(p)
+        const original=toOBJ(mesh)
+        const yFile=toOBJ(mesh,{up:'Y',triangles:true})
+        const zFile=toOBJ(mesh,{triangles:true})
+        // Rotate back to the original basis. Names, face order and every
+        // coordinate must round trip exactly, including the assembly offsets.
+        const restored=yFile.replace('metres, Y up','metres, Z up')
+          .replace(/^v (.+)$/gm,(_,s)=>{
+            const [x,y,z]=s.split(' ').map(Number)
+            return 'v '+[x,-z,y].join(' ')
+          })
+        assert.equal(restored,zFile)
+        assert.equal(zFile.replace(/^f .+\n/gm,''),original.replace(/^f .+\n/gm,''))
+        assert(zFile.split('\n').filter(l=>l.startsWith('f ')).every(l=>l.split(' ').length===4))
+        const zReport=inspect(zFile,{span,count})
+        assert(zReport.ok)
+        assert.equal(zReport.counts.faces,2*zReport.counts.vertices-4*zReport.counts.parts)
+        const yReport=inspect(yFile,{span,count,up:'Y'})
+        assert(yReport.ok)
+        assert(yReport.axes.z[1]>.999999 && yReport.axes.y[2]<-.999999)
+        assert(yReport.frontNormal[2]>.999999)
         const report=verdict(original,p)
         checkBlind(report)
         assert.equal(report.counts.parts,count+6)
@@ -89,12 +109,21 @@ assert.throws(()=>inspect(obj.replace(/^f \d+/m,'f 0'),sample),/invalid face/)
 
 // Separate process with no geometry or renderer imports. Report status is
 // 0 for a pass, 1 for diagnosed faults, 2 for malformed or unsupported input.
-function cli(input,code) {
-  const result=spawnSync(process.execPath,[path.join(__dirname,'mesh-check.js'),'12','13'],{input,encoding:'utf8'})
+function cli(input,code,...extra) {
+  const result=spawnSync(process.execPath,[path.join(__dirname,'mesh-check.js'),'12','13',...extra],{input,encoding:'utf8'})
   assert.equal(result.status,code,result.stderr)
   if(code!==2) assert.equal(JSON.parse(result.stdout).ok,code===0)
 }
 cli(obj,0)
+const yFile=toOBJ(build(sample),{up:'Y',triangles:true})
+assert.throws(()=>toOBJ(build(sample),{up:'X'}),RangeError)
+cli(yFile,0,'Y')
+cli(yFile,1) // Default checker still expects Z.
+cli(obj,1,'Y')
+cli(obj.replace('Z up','Y up'),1,'Y') // Changing just the comment cannot rotate the mesh.
+cli(inject(obj,'axis'),1,'Y') // Correct geometry, stale declaration.
+cli(yFile,2,'X')
+console.log('Triangle OBJ OK — '+checked+' Y/Z pairs, closed faces, inverse rotations, names, normals, CLI target and header checks')
 cli(inject(obj,'winding'),1)
 cli('v invalid',2)
 assert(fs.readFileSync(path.join(__dirname,'mesh-cases.svg'),'utf8')===require('./mesh-demo.cjs')(),

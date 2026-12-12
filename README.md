@@ -21,6 +21,13 @@
 | 09 [Trace Studio](trace-studio/) | 导入两版样本，导出 SVG 回放 | 排除失败项，检查同名用例是否配对 |
 | 10 [Route Race](route-race/) | 在加权网格下比较三种路径搜索 | 同时观察步数、总代价与访问节点 |
 
+## 1.5.0 同一个例子，换一种检查方法
+
+- [在小屏幕上读图](showcase/v6/routes.html)。点「逐轮复验」，在 BFS 和 A* 之间切换。320 像素宽的模拟视口里，默认网格从每格约 3.8 像素放大到约 13 像素。用键盘选「起点」再按 →，可以前进一轮。「静读」把原片的 11 条字幕变成 11 个停靠点。原片和 108 张地图不变。
+- [在另一种坐标系里验桥](arch-studio/index.html)。选择「45% 示例」并导出 Y 向上三角面 OBJ。看[桥座端面对照图](arch-studio/import-check.svg)。本次 Model I/O 导入原版后出现 20 条开口边，仅改方向仍有 20 条，改用三角面后为 0。其他导入工具需单独核实。
+- [把公告时间往回拨](hack-window/index.html)。在同一天的 13:30 和 14:00 之间切换。一个交稿时间缺少时区，候选从 1 变为 0。更正补齐后恢复为 1。到 17:00，报名关闭，候选又回到 0。这是六份合成公告的九次回放，未连接真实赛事。
+- [ClipLoom 0.6.0](https://github.com/biller07/cliploom/releases/tag/v0.6.0) 的 Mac 示例用同一组文件切换回执范围，亲手对比「未检查」「缺失」与「不符」。
+
 ## 1.4.0 多走几步要多付多少？
 
 - [路线讲解与交互回放](showcase/v6/routes.html)从 R010 开始。BFS 走 26 步，花 54 点。A* 虽然多走 6 步，却避开了 6 格沙地，一共省了 18 点。Dijkstra 走 28 步，代价也是 36 点。点「逐轮复验」选 R023，看看同一条路径能否对应不同的扩展数。108 张合成地图来自 1.3.0 的固定研究，讲解按现象选例。[复验方法](showcase/v6/README.md) · [字幕](showcase/v6/routes.zh-Hans.vtt)
@@ -63,6 +70,6 @@
 
 ## English
 
-Ten small projects, five pairs of engineering questions. Download and extract this repository, then open `index.html`. Eight browser demos work locally. The two separately released projects are linked above. Try [three prediction questions](showcase/v3/v3-replay.html#predict) before watching the 30-second comparison. Explore [108 weighted maps](showcase/v6/routes.html) or [compare receipt coverage with two directories](receipt-lens/index.html#parts). All three silent films include Chinese captions. The code and fixtures are intended for reproducible practice. Results on the fixed examples are not predictions of real-world performance.
+Ten small projects, five pairs of engineering questions. Download and extract this repository, then open `index.html`. Eight browser demos work locally. The two separately released projects are linked above. Try [three prediction questions](showcase/v3/v3-replay.html#predict) before watching the 30-second comparison. Explore [108 weighted maps](showcase/v6/routes.html) or [compare receipt coverage with two directories](receipt-lens/index.html#parts). Switch to 静读 for 11 stills with captions. Try the Y-up triangle export in [Arch Studio](arch-studio/index.html) and step through six synthetic notices in [Hack Window](hack-window/index.html). All three silent films include Chinese captions. The code and fixtures are intended for reproducible practice. Results on the fixed examples are not predictions of real-world performance.
 
 MIT for original code. See individual license and source notes for details.

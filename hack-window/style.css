@@ -113,3 +113,60 @@ dialog .primary{margin-left:auto}
 }
 @media(max-width:375px){.sample{display:none}.bucket{flex-direction:column;justify-content:center;padding:0}.entry .code{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* The checkpoint buttons and evidence use the same clock as the flow. */
+.timeline{margin:0 0 20px;background:#fff;border:1px solid var(--rule);border-radius:20px;padding:18px 26px 14px;box-shadow:0 5px 20px #273f2910}
+.timeline-head,#decision{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.timeline-head{font-size:12px;color:var(--muted);margin-bottom:12px}
+.timeline-head h2{font-size:17px;color:var(--ink)}
+.instruction{margin-left:auto}
+#moments{display:grid;grid-template-columns:repeat(9,1fr);gap:5px}
+#moments button{border:1px solid #e1e9e2;border-radius:9px;background:#f5f8f5;color:#486457;min-width:0;padding:9px 1px 8px;font-size:12px}
+#moments button:hover{background:#edf8e1;border-color:#77a895}
+#moments time{display:block;font:650 16px/1.2 ui-monospace,monospace;letter-spacing:-.04em;margin-bottom:3px;color:var(--ink)}
+#moments button[aria-pressed=true]{background:#134f40;border-color:#134f40;color:white}
+#moments button[aria-pressed=true] time{color:var(--accent)}
+#inspection{margin-top:15px;font-size:14px;line-height:1.65;font-variant-numeric:tabular-nums}
+#decision{gap:6px 14px}
+#decision b{padding:1px 8px;border-radius:5px;color:var(--fg);background:var(--bg);font-size:12px}
+#decision span{border-left:1px solid #cbd8cf;padding-left:14px}
+#change{font-size:13px;color:#395b4d;margin-top:4px}
+.caution #change,#trail .problem{color:#874a00}
+#evidence{margin-top:7px}
+summary{font-weight:600;font-size:12px;cursor:pointer;color:var(--green);line-height:1.8;width:fit-content}
+summary:focus-visible{outline:3px solid #478972;outline-offset:3px}
+#trail{list-style:none;padding:0;margin:8px 0 0;line-height:1.7;font-size:13px}
+#trail li{padding:9px 0;border-top:1px solid var(--rule);display:grid;grid-template-columns:23% 1fr 26%;gap:8px;color:#30493b}
+#trail li>span{text-align:right;color:var(--green);font-weight:550}
+#trail li>span.obsolete{color:#97432d}
+#trail div{overflow-wrap:anywhere}
+#trail small{display:block;font-size:12px;color:var(--muted)}
+td:last-child{overflow-wrap:anywhere}
+@media(max-width:850px){
+  .timeline{padding:15px 17px 12px}
+  #moments button{font-size:11px}
+  #moments time{font-size:14px}
+  #trail li{font-size:12px;grid-template-columns:25% 1fr 22%}
+}
+@media(max-width:700px){
+  .timeline{padding:13px;margin-bottom:14px;border-radius:14px}
+  .timeline-head h2{font-size:16px}
+  .timeline-head{justify-content:space-between;margin-bottom:10px}
+  .instruction{display:none}
+  #moments{grid-template-columns:repeat(3,1fr);gap:4px}
+  #moments button{padding:5px 0;font-size:11px;min-height:44px;border-radius:7px}
+  #moments time{font-size:13px;margin-bottom:1px}
+  #decision{display:grid;grid-template-columns:1fr auto;font-size:12px;gap:5px 3px}
+  #decision strong{font-size:14px}
+  #decision b{justify-self:end}
+  #decision span{padding:0;border:0}
+  #decision span:last-child{text-align:right}
+  #inspection{margin-top:10px}
+  #change,summary{font-size:12px}
+  #trail li{grid-template-columns:1fr auto;gap:3px}
+  #trail li>div{grid-column:1/-1}
+  #trail li>span{grid-column:2;grid-row:1}
+  #trail li>strong,#trail li>span{font-size:11px}
+  #trail small{display:inline;margin-left:5px;font-size:11px}
+  td{overflow-wrap:anywhere;min-width:0}
+}

@@ -2,9 +2,35 @@
 
 把一座单孔石拱桥拆开，再看看正中的橙色拱顶石如何合拢。打开 [index.html](index.html) 即可离线操作。保留同目录的 CSS 和五个 JS 文件，无需安装、构建、账号或服务器。
 
-**Arch Studio** is a small offline 3D classroom tool for exploring a circular masonry arch. Open `index.html`, change the span, rise and number of blocks, then rotate the model. Select 分解 (Explode) and 播放装配 (Play assembly) to see how the keystone fits. 导出 (Export) saves the current SVG view or 3D OBJ parts. Use 45% 示例 for a repeatable checkpoint. Reduced motion switches playback to manual steps. Choose 判断练习 (Practice) for five shuffled samples. Compare measurements, make a choice and press 提交判断 (Submit) to reveal the explanation. Choose OBJ 检查 (Inspect OBJ) to compare the exported mesh with four deliberately damaged copies. The geometry is illustrative and has no engineering validation.
+**Arch Studio** is a small offline 3D classroom tool for exploring a circular masonry arch. Open `index.html`, change the span, rise and number of blocks, then rotate the model. Select 分解 (Explode) and 播放装配 (Play assembly) to see how the keystone fits. 导出 (Export) saves the current SVG view or 3D OBJ parts. For triangle imports choose Z 向上 or Y 向上 to match the destination. Set one unit to one metre and avoid a second axis conversion. Use 45% 示例 for a repeatable checkpoint. Reduced motion switches playback to manual steps. Choose 判断练习 (Practice) for five shuffled samples. Compare measurements, make a choice and press 提交判断 (Submit) to reveal the explanation. Choose OBJ 检查 (Inspect OBJ) to compare the exported mesh with four deliberately damaged copies. The geometry is illustrative and has no engineering validation.
 
 ![相同参数和视角下的分解、45% 示例和合拢，橙色为拱顶石](assembly.svg)
+
+## 导出后，桥座端面还在吗？
+
+点 **45% 示例 → 导出**。选择与目标软件向上轴一致的三角面版。若软件默认会转轴，请核对输入轴与目标轴，避免重复旋转。坐标以米为单位，导入时设为 1 单位 = 1 米。菜单会按当前跨径和分段显示预期件数和拱顶石厚度。
+
+| OBJ 选项 | 适用情况 | 默认 45% 样本在 Model I/O 的实测结果 |
+| --- | --- | --- |
+| Z 向上 · 原版 | 保留原文件名和多边形，供原精度脚本、练习及支持多边形的软件使用 | 224 个三角面，20 条开口边，桥身沿 +Z |
+| Z 向上 · 三角面 | 目标为 Z 向上，或导入器负责把 Z 转向目标轴 | 236 个三角面，0 条开口边，桥身沿 +Z |
+| Y 向上 · 三角面 | 目标为 Y 向上且读取时保留原坐标 | 236 个三角面，0 条开口边，桥身沿 +Y |
+
+![按相同相机重绘的系统导入结果和左桥座端面特写](import-check.svg)
+
+**自己验证一次**
+
+1. 原点和比例保持不变，打开导出的文件。展开构件列表，找 `keystone`、`left_seat` 和 `right_seat`。本次导入得到 1 个网格、19 个带名称的子网格。其他工具可能按对象分开。颜色为图中标识，文件不带材质。
+2. 拱顶石应在左右底座连线的上方。量其前后距离，应为 3.12 m。Z 向上版沿 Y 测量，Y 向上版沿 Z 测量。12 m 是合拢内拱脚间距，分解后不要量整桥外框代替跨径。
+3. 保持原点，读拱顶石上下界的中点高度。合拢约 4.5411 m，分解 45% 约 5.9468 m。单独查看左右桥座，三角面版每件 16 个面，前后五边形端面各分成 3 个三角形。
+4. 只有 Node 时可先检查文件。以下命令在本目录运行，输入为按上述默认示例导出的文件。查看 `ok`、`counts.parts`、`counts.faces`、`depth` 和 `defects.openEdges`。检查器按指定目标核对文件头和实测轴向，不读取外部查看器。
+
+```sh
+node mesh-check.js 12 13 Z < arch-12m-13pcs-45pct-z-up-tri.obj
+node mesh-check.js 12 13 Y < arch-12m-13pcs-45pct-y-up-tri.obj
+```
+
+**实测范围**　macOS 26.5 系统 Model I/O，`MDLAsset` 以 `preserveTopology:NO` 读取实际下载文件，场景报告 +Y 向上，顶点保留文件方向。原版源网格封闭，这条导入路径跳过了两侧桥座的四个五边形端面。仅转轴仍然缺面。三角面版先对本模型的凸面作扇形切分，Y 版再把 (x, y, z) 旋转为 (x, z, −y)。图像由导入后的三角面重绘。半圆拱桥座为四边形端面，该对照未遇到缺面。实际结果取决于导入器及设置。
 
 ## 先判断，再揭晓
 
@@ -47,7 +73,7 @@ node mesh-check.js 12 13 < arch-12m-13pcs-45pct.obj
 
 两个参数依次为跨径（米）和拱圈分段数，换一座桥时要同步修改。退出码 0 表示各项通过，1 表示读出了几何异常，2 表示参数或格式无法解析。无需提供拱高、相机角度或分解度。可用 **OBJ 检查** 看网格本身，再用下文的精度核对验证它与指定画面一致。
 
-- **轴向与单位**。本项目在文件头约定米和 Z 向上。检查器用左右桥台底座中心、拱顶石中心和前后对应顶点推导 X、Z、Y 方向。再比较每个构件的挤出长度和底座宽高，拱石深度应为 0.26 L。图形坐标单独无法证明真实物理单位。
+- **轴向与单位**。文件头声明米和向上轴。第三个参数可指定 Y 或 Z，省略时按 Z 检查。检查器用左右桥台底座中心、拱顶石中心和前后对应顶点推导跨径、高度、纵深方向，分别对应报告中的 axes.x、axes.z、axes.y。再比较每个构件的挤出长度和底座宽高，拱石深度应为 0.26 L。图形坐标单独无法证明真实物理单位。
 - **绕序与封闭**。按面顶点次序求面积向量，与从构件内部到面心的向量作点积。每条无向边应被两个面各使用一次且方向相反。整体翻转时边仍成对，但所有面都朝内。
 - **退化与平面性**。检查重复索引、零长边、共线拐角、近零面积和非平面。方向误差限为 10⁻⁹，长度核验限为跨径的 10⁻⁹。局部长度容差为构件顶点到顶点均值最大距离的 10⁻⁹，面积阈值为该距离平方的 10⁻¹²。
 - **适用范围**。只支持本项目的命名、前后分层顶点顺序、正整数全局面索引和凸棱柱构件。顶点循环移位不改变面绕序。此检查不涵盖任意 OBJ、所有自交情况或第三方软件的导入设置。这里只讨论几何。
@@ -58,7 +84,7 @@ node mesh-check.js 12 13 < arch-12m-13pcs-45pct.obj
 2. 点 **播放装配**。从完全分解到合拢约 4.8 秒，最后 20% 的行程只有橙色拱顶石在动。可暂停、续播或拖动滑杆逐段观察。点 **合拢** 或 **分解** 可随时跳到两个端点。
 3. 切到 **正视**，保持跨径和拱高不动，把分段从 7 调到 23。观察内缘直线如何逼近圆弧，以及半径和圆心角为什么保持不变。
 4. 拖动模型或用两个角度滑杆旋转。键盘聚焦画面后，方向键每次转 5°，Home 返回轴测。俯视不显示拱高，投影过短时自动省略相应标注。
-5. 点 **导出**。SVG 保存当前投影和标注开关状态。OBJ 以米为建模单位，Z 轴朝上，每块都有独立对象名。OBJ 保留分解位置，不含相机、颜色和尺寸线。播放中导出会暂停。
+5. 点 **导出**。SVG 保存当前投影和标注开关状态。OBJ 以米为建模单位，提供原版 Z 向上及两种朝向的三角面版，每块都有独立对象名。OBJ 保留分解位置，不含相机、颜色和尺寸线。播放中导出会暂停。
 
 ### 减少动态效果与键盘
 
@@ -67,7 +93,7 @@ node mesh-check.js 12 13 < arch-12m-13pcs-45pct.obj
 ### 复验 45% 中间姿态
 
 1. 点 **45% 示例**，恢复 12 m 跨径、4 m 拱高、13 块、水平 30° 和俯角 20°，停在分解 45%。该操作会重置当前参数。
-2. 导出 OBJ。程序先绘制尚在排队的输入，再导出显示中的网格。选择 **播放装配** 会从 45% 继续。
+2. 选择 **导出 → OBJ Z 向上 · 原版**。程序先绘制尚在排队的输入，再导出显示中的网格。选择 **播放装配** 会从 45% 继续。
 3. 在本目录运行以下命令。前两行分别直接验证和跨进程传递同一份合成样本。第三行可单独检验上一步导出并放在本目录的示例文件。
 
 ```sh
@@ -110,7 +136,7 @@ node mesh-demo.cjs
 node test.cjs
 ```
 
-- [mesh.test.cjs](mesh.test.cjs) 检查 540 份真实导出文本及其 2160 份故障副本，另测整件内外翻转、循环移位、缺面、跨对象索引与无效数值。[mesh-demo.cjs](mesh-demo.cjs) 从同一份导出生成并覆盖 `mesh-cases.svg`。
+- [mesh.test.cjs](mesh.test.cjs) 检查 540 对三角面导出的封闭性、绕序和旋转还原，以及 540 份原版导出文本及其 2160 份故障副本，另测整件内外翻转、循环移位、缺面、跨对象索引与无效数值。[mesh-demo.cjs](mesh-demo.cjs) 从同一份导出生成并覆盖 `mesh-cases.svg`。
 - [geometry.test.cjs](geometry.test.cjs) 验证圆弧、共享接缝、封闭性、面朝向、刚体位移、采样姿态下的分离关系及 OBJ 回读。
 - [view.test.cjs](view.test.cjs) 检查投影边界、侧视时前后底座遮挡、标签和对比图一致性。[comparison.cjs](comparison.cjs) 按默认参数重建本目录的 `assembly.svg`，会覆盖同名生成文件。
 - [precision.test.cjs](precision.test.cjs) 走完默认模型的 101 个百分比位置，再检查 3 组几何、5 个视角和 8 个中间进度的组合。另改错 12 个样例，验证检查能拒绝过期姿态、错误顶点、缺面、错误相机或投影等。
@@ -123,4 +149,4 @@ node test.cjs
 
 这是原创的参数化几何示意。支撑尺寸、构件比例、颜色和装配轨迹为教学设定。未建模道路、临时支架、材料、受力或实际施工次序，不能用于工程设计、结构计算或施工。未做手机真机触控或读屏器验证。
 
-版本 0.4.0 · [变更记录](CHANGELOG.md) · [MIT](LICENSE)
+版本 0.5.0 · [变更记录](CHANGELOG.md) · [MIT](LICENSE)

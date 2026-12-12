@@ -71,6 +71,15 @@ async function exercise(p,name){
    const audit=inspect(obj.toString(),{span:12,count:13})
    assert(audit.ok)
    assert.deepEqual(audit.counts,{parts:19,vertices:156,faces:116,edges:234})
+   for(const up of ['Z','Y']){
+    if(!await p.isVisible('#obj'+up))await p.click('#exports summary')
+    const triangles=(await capture(p,'#obj'+up)).toString()
+    const check=inspect(triangles,{span:12,count:13,up})
+    assert(check.ok)
+    assert.deepEqual(check.counts,{parts:19,vertices:156,faces:236,edges:354})
+    assert(!inspect(triangles,{span:12,count:13,up:up==='Y'?'Z':'Y'}).ok)
+    assert.equal(await p.inputValue('#explode'),'45')
+   }
    await p.locator('#diagnose').press('Enter')
    assert.equal(await p.getAttribute('#auditStatus','data-state'),'pass')
    for(const [id,metric] of [['axis','Axis'],['units','Units'],['winding','Winding'],['degenerate','Degenerate']]){
@@ -93,6 +102,18 @@ async function exercise(p,name){
    await p.click('#play')
    assert.equal(await p.inputValue('#explode'),'20')
    await p.emulateMedia({reducedMotion:'no-preference'})
+   break
+  }
+  case 'hack-window': {
+   const times=p.locator('#moments button')
+   assert.equal(await times.count(),9)
+   for(const [i,total] of [3,3,3,2,1,0,1,1,0].entries()){
+    await times.nth(i).press('Enter')
+    assert.equal(await times.nth(i).getAttribute('aria-pressed'),'true')
+    assert.equal(await p.innerText('#count'),String(total))
+   }
+   await times.first().press('Enter')
+   assert.equal(await p.innerText('#count'),'3')
    break
   }
   case 'deadline-lab': {
@@ -181,12 +202,19 @@ async function exercise(p,name){
    await p.waitForFunction(()=>Math.abs(document.querySelector('video')?.duration-28)<.1)
    await p.goto(comparison)
    await p.waitForFunction(()=>Math.abs(document.querySelector('video')?.duration-30)<.1)
+   await p.emulateMedia({reducedMotion:'no-preference'})
    await p.goto(routes)
    assert.equal(await p.getAttribute('#scrub','max'),'911')
    await p.locator('#explore').press('Enter')
    assert.equal(await p.locator('#map option').count(),108)
    assert.equal(await p.inputValue('#map'),'R010')
    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
+   await p.locator('#motion').press('Enter')
+   await p.locator('#first').press('Enter')
+   await p.keyboard.press('ArrowRight')
+   assert.equal(await p.inputValue('#scrub'),'1')
+   await p.locator('#lesson').press('Enter')
+   assert.equal(await p.getAttribute('#scrub','max'),'10')
    await p.goto(parts)
    await p.waitForSelector('tbody .beforeOnly')
    assert.equal(await p.locator('tbody .beforeOnly').count(),2)

@@ -13,15 +13,14 @@ h1,h2,p{margin:0}h1{font-size:20px;letter-spacing:.04em}h2{font-size:19px;margin
 header,.flex,nav,.tools,.switch{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 header{justify-content:space-between;margin:0 0 12px}.switch{gap:4px}
 button,select{font:inherit;font-size:15px;font-weight:550;cursor:pointer;border:1px solid #32485e;
-background:#142536;color:#e5f0f8;padding:7px 13px;border-radius:9px;min-height:40px}
+background:#142536;color:#e5f0f8;padding:7px 13px;border-radius:9px;min-height:44px}
 button:hover,select:hover{border-color:#64edc1}
 button[aria-pressed=true],button[aria-current=true]{border-color:#64edc1;color:#76f6cd;background:#143b38}
 button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #ffc569;outline-offset:2px}
 [hidden]{display:none!important}
 #window{position:relative;overflow:hidden;border-radius:12px;background:#091622;outline:1px solid #223648;aspect-ratio:16/9}
 canvas{display:block;width:100%;height:auto}
-#window.detail{aspect-ratio:410/460}
-.detail canvas{position:absolute;width:312.195122%;top:-29.347826%;left:var(--offset)}
+
 #play{background:#64edc1;color:#091622;border-color:transparent;font-weight:750;min-width:76px}
 #scrub{flex:1;min-width:60px;margin:0 6px;accent-color:#64edc1;cursor:pointer;height:34px}
 output{font:15px/1.4 Menlo,Consolas,monospace;white-space:nowrap}
@@ -29,7 +28,6 @@ output{font:15px/1.4 Menlo,Consolas,monospace;white-space:nowrap}
 nav button{flex:auto}
 #samples{margin:0 0 10px}
 #map{max-width:100%}
-#zoom{display:none}
 #caption{margin-top:12px;font-size:18px;line-height:1.5;color:#dfeef9}
 .panel{margin:18px 0;border-top:1px solid #32485e;padding:16px 0 4px;color:#b6cede}
 strong,summary{color:#f1f7fc}
@@ -42,22 +40,63 @@ th:first-child{text-align:left}thead{color:#a9c2d5}
 #inventory button{font:15px/1.2 Menlo,Consolas,monospace;padding:5px 10px;margin:6px 5px 2px 0}
 code{display:block;overflow-wrap:anywhere;background:#132638;padding:12px;border-radius:8px;margin:8px 0;user-select:all}
 pre{font:13px/1.6 Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
-@media(min-width:721px){#caption{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}}
+#inventory button{min-width:60px}
+#motion{margin-left:auto}
+#motion::before{content:"○";margin-right:6px}
+#motion[aria-pressed=true]::before{content:"✓"}
+#reading{font-size:15px;padding:8px 0 0;color:#82f1cf}
+#compact,#totals,#conclusion,#numbers{display:none}
+#clock{font-variant-numeric:tabular-nums}
+.sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
+@media(min-width:721px){
+  #caption{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .tools{display:grid;grid-template-columns:1fr auto auto auto auto}
+  .tools #clock{grid-column:5}
+}
 @media(max-width:720px){
-  main{width:calc(100% - 20px)}h1{font-size:17px}header{gap:10px}
-  button,select{font-size:14px;padding:7px 10px}
-  .tools{gap:6px}.tools button{padding:6px 10px}#play{min-width:58px}
-  #scrub{order:-1;flex-basis:100%;margin:0}
+  main{width:calc(100% - 20px);max-width:520px;padding-top:6px}
+  header{gap:6px;margin-bottom:8px}
+  h1{font-size:clamp(15px,4.9vw,19px);letter-spacing:0}
+  button,select{font-size:14px;padding:6px 9px}
+  #motion{padding-inline:9px}
+  .switch{width:100%;gap:6px}
+  .switch button{flex:1}
+  #samples{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+  select{min-width:0;width:100%}
+  #zoom{display:grid;grid-template-columns:1fr 1fr 1.35fr 1fr;gap:6px;margin-bottom:8px}
+  #zoom button{padding:5px 0}
+  #zoom [aria-pressed=true]{color:var(--accent);border-color:var(--accent);background:#112739}
+  #compact{display:flex;align-items:center;gap:8px;justify-content:space-between;margin:4px 0 8px;font-size:15px}
+  #compact b{font:700 15px Menlo,Consolas,monospace;color:#64edc1}
+  #compact span{text-align:right}
+  #window{aspect-ratio:23/15;border-radius:8px}
+  /* All the crops use the same 1280 by 720 canvas. Match the original 23 × 15 terrain. */
+  #window canvas{position:absolute;top:50%;transform:translateY(-50%)}
+  #window.detail canvas,#window.intro canvas{transform:none;width:var(--size);top:var(--y);left:var(--x)}
+  #totals{display:grid;grid-template-columns:repeat(4,1fr);padding:7px 0;background:#132638;border-radius:8px;margin-top:6px}
+  #totals span{display:grid;gap:1px;text-align:center;font-size:14px;color:#b5ccde;line-height:1.3}
+  #totals b{font:700 21px/1.2 Menlo,Consolas,monospace;color:var(--accent)}
+  #numbers{display:table;margin-top:6px;background:#132638;border-radius:8px;overflow:hidden}
+  #numbers tr>*{padding:2px 7px;line-height:1.36}
+  #numbers tbody tr:last-child>*{border-bottom:none}
+  #numbers tbody tr.selected{background:#203a50;color:var(--accent);font-weight:700}
+  #conclusion{display:grid;gap:6px}
+  #conclusion div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:5px;padding:12px;background:#132638;border-radius:8px}
+  #conclusion strong{color:#64edc1}
+  #caption{font-size:16px;line-height:1.45;margin-top:8px;min-height:2.9em}
+  .tools{gap:6px;margin-top:4px}
+  .tools button{padding:6px 9px}#play{min-width:56px}
+  #scrub{flex-basis:100%;margin:0;height:44px}
   output{margin-left:auto;font-size:14px}
-  #zoom{display:flex;margin:10px 0 0}
-  #zoom button{flex:1}
-  #caption{font-size:17px}
+  nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  nav button{padding:5px 0}
   table{font-size:14px}td,th{padding:8px 2px}
 }
 </style>
 <main>
   <header>
     <h1>步数最少，代价就最低吗？</h1>
+    <button id="motion" aria-pressed="false" aria-describedby="readingHelp">静读</button>
     <div class="switch" role="group" aria-label="回放方式">
       <button id="lesson" aria-pressed="true">38 秒讲解</button>
       <button id="explore" aria-pressed="false">逐轮复验 · 108 图</button>
@@ -68,22 +107,35 @@ pre{font:13px/1.6 Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:an
     <select id="map" aria-label="选择地图"></select>
     <button id="first">起点</button><button id="last">查看终局</button>
   </div>
-  <div id="window"><canvas id="film" width="1280" height="720" role="img" aria-describedby="caption"></canvas></div>
-  <p id="caption"></p>
-  <div class="tools">
-    <button id="play">播放</button>
-    <button id="back">−1 秒</button>
-    <button id="next">+1 秒</button>
-    <input type="range" id="scrub" min="0" step="1" value="0" aria-label="播放进度">
-    <output id="clock" aria-live="off"></output>
-  </div>
-  <nav id="chapters" aria-label="跳转到章节"></nav>
-  <div id="zoom" class="flex" aria-label="放大查看单个算法" hidden>
-    <button aria-pressed="true">全图</button>
-    <button aria-pressed="false">BFS</button>
+  <div id="compact" hidden><b></b><span></span></div>
+  <div id="zoom" role="group" aria-label="查看全部或单个算法" hidden>
+    <button aria-pressed="false">全图</button>
+    <button aria-pressed="true">BFS</button>
     <button aria-pressed="false">Dijkstra</button>
     <button aria-pressed="false">A*</button>
   </div>
+  <div id="window"><canvas id="film" width="1280" height="720" role="img" aria-describedby="caption"></canvas></div>
+  <div id="totals" hidden aria-hidden="true">
+    <span>步数<b></b></span><span>沙地<b></b></span><span>代价<b></b></span><span>扩展数<b></b></span>
+  </div>
+  <table id="numbers" hidden aria-hidden="true">
+    <thead><tr><th>算法</th><th>步数</th><th>沙地</th><th>代价</th><th>扩展数</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <div id="conclusion" hidden>
+    <div>步数最少<strong></strong></div><div>代价最低<strong></strong></div><div>扩展最少<strong></strong></div>
+  </div>
+  <p id="caption"></p>
+  <div class="tools">
+    <input type="range" id="scrub" min="0" step="1" value="0" aria-label="播放进度">
+    <button id="back">−1 秒</button>
+    <button id="play">播放</button>
+    <button id="next">+1 秒</button>
+    <output id="clock" aria-live="off"></output>
+  </div>
+  <nav id="chapters" aria-label="跳转到章节"></nav>
+  <p id="reading" hidden>静读已开启。按段或按轮前进，关闭静读后可连续播放。</p>
+  <div class="sr" role="status" id="notice" aria-atomic="true"></div>
   <section class="panel">
     <div class="flex"><strong id="rowLabel"></strong><small id="seed"></small></div>
     <table aria-label="当前画面的数值">
@@ -104,7 +156,9 @@ pre{font:13px/1.6 Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:an
     <p>这些条件刻意突出差异。它们无法估计真实地图上的出现频率，也无法给三种算法排出通用名次。</p>
   </details>
   <details class="panel"><summary>讲解文字与键盘操作</summary>
-    <p>空格播放或暂停。左右键逐秒或逐轮移动。聚焦进度条后可用左右键逐帧或逐轮移动。切换到逐轮复验后，默认显示当前地图的终局。</p>
+    <p id="readingHelp">静读按原片的 11 段字幕逐段查看，复验时按轮推进。系统偏好减少动态效果时默认开启，点击页面顶部的“静读”可切换。切换后保持暂停。</p>
+    <p>用 Tab 找到控件，回车或空格激活按钮。焦点在回放按钮上时，左右键按秒、按段或按轮移动。进度条保留原生方向键，连续模式下可逐帧查看。焦点在页面空白处时空格控制播放，静读时前进一步。</p>
+    <p>逐轮复验默认打开当前图的终局。窄屏默认单独显示 BFS，可切换到 Dijkstra、A* 或全图。下方表格始终并列三种算法。</p>
     <div id="transcript"></div>
   </details>
   <details class="panel"><summary>数据来源和许可</summary>
@@ -132,9 +186,18 @@ const rules=[
   '三者步数、代价分别相同，扩展数互不相同。',
   '从起点到不了终点。'
 ]
-let manual=false, current=data.split, index=0, saved=0, playing=false, request=0, zoom=0, lastMap
+let manual=false, current=data.split, index=0, saved=0, playing=false, request=0, zoom=1, lastMap
 const end=()=>manual?F.maxRound(current):F.frames-1
 const narrow=matchMedia('(max-width:720px)')
+const preference=matchMedia('(prefers-reduced-motion: reduce)')
+let quiet=preference.matches
+// One fully rendered still per subtitle, in original timeline order.
+const stills=[80,140,184,336,430,460,560,634,714,764,850]
+const cueAt=n=>data.cues.findLastIndex(([start])=>start<=n)
+const paged=()=>quiet&&!manual
+const position=()=>paged()?cueAt(index):index
+const limit=()=>paged()?stills.length-1:end()
+const asFrame=value=>paged()?stills[value]:value
 const two=n=>String(n).padStart(2,'0')
 const time=seconds=>'00:'+two(Math.floor(seconds))
 function addButton(parent,text,action){
@@ -144,27 +207,82 @@ function addButton(parent,text,action){
   $(parent).append(button)
   return button
 }
+function setText(el,text){
+  if(el.textContent!==String(text))el.textContent=text
+}
 function updateZoom(scene){
-  const available=narrow.matches && !['intro','summary'].includes(scene.emphasis)
+  const intro=scene.emphasis==='intro', summary=scene.emphasis==='summary'
+  const available=narrow.matches&&!intro&&!summary
+  const detail=available&&zoom>0
+  const restore=!available&&$('zoom').contains(document.activeElement)
+  const box=$('window')
+  if(restore)$('scrub').focus()
   $('zoom').hidden=!available
-  $('window').classList.toggle('detail',available&&zoom>0)
-  $('window').style.setProperty('--offset',-(25+(zoom-1)*410)/4.1+'%')
+  $('compact').hidden=!narrow.matches||manual
+  $('totals').hidden=!detail||!manual
+  $('numbers').hidden=!available||manual
+  $('conclusion').hidden=!(summary&&narrow.matches)
+  box.hidden=!$('conclusion').hidden
+  box.classList.toggle('detail',detail)
+  box.classList.toggle('intro',intro&&narrow.matches)
+  if(!narrow.matches)return
+  setText($('compact').firstElementChild,scene.map.id)
+  setText($('compact').lastElementChild,intro?'BFS 路线预览 · 沙地每格 5 点':summary?'三个问题的答案':scene.title)
+  if(summary){
+    const r=scene.map.runs
+    const result=['BFS · '+r.bfs.steps+' 步','Dijkstra 与 A* · '+r.dijkstra.cost+' 点','A* · '+r.astar.expanded+' 个']
+    $('conclusion').querySelectorAll('strong').forEach((el,i)=>setText(el,result[i]))
+  }
+  if(detail||intro){
+    // film.js draws 16 px cells in the three cards, 28 px in the preview.
+    const [x,y,cell]=intro?[582,110,28]:[46+(zoom-1)*410,204,16]
+    box.style.setProperty('--size',128000/(23*cell)+'%')
+    box.style.setProperty('--x',-100*x/(23*cell)+'%')
+    box.style.setProperty('--y',-100*y/(15*cell)+'%')
+  }
+  if(!available)return
+  document.documentElement.style.setProperty('--accent',['#64edc1','#74cbff','#64edc1','#d2a6ff'][zoom])
   ;[...$('zoom').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===zoom)))
+  if(detail){
+    const s=scene.tracks[zoom-1].stats
+    const values=[s.steps,s.sand,s.cost,s.expanded]
+    $('totals').querySelectorAll('b').forEach((b,i)=>setText(b,values[i]??'—'))
+  }
 }
 function label(){
-  $('play').textContent=playing?'暂停':index===end()?'重播':'播放'
+  const atEnd=position()===limit()
+  const text=quiet?(atEnd?(manual?'回到起点':'回到开头'):manual?'下一轮':'下一段'):
+    playing?'暂停':atEnd?'重播':'播放'
+  setText($('play'),text)
+}
+function controls(){
+  $('motion').setAttribute('aria-pressed',String(quiet))
+  $('reading').hidden=!quiet
+  $('lesson').textContent=quiet?'11 段讲解':'38 秒讲解'
+  $('scrub').setAttribute('aria-label',manual?'复验轮次':quiet?'静读段落':'播放进度')
+  $('back').textContent=quiet?(manual?'上一轮':'上一段'):manual?'−1 轮':'−1 秒'
+  $('next').textContent=manual?'+1 轮':'+1 秒'
+  if(quiet&&document.activeElement===$('next'))$('play').focus()
+  $('next').hidden=quiet
 }
 function show(n){
   index=Math.max(0,Math.min(n,end()))
   const scene=manual?F.explore(current,index):F.state(data,index)
   F.draw(ctx,scene)
   const m=scene.map
+  const pos=position()
+  $('scrub').max=limit()
+  $('scrub').value=pos
+  const clock=manual?index+' / '+end()+' 轮':quiet?(pos+1)+' / '+stills.length+' 段':
+    time(index===end()?38:index/F.fps)+' / 00:38'
+  setText($('clock'),clock)
+  const unit=manual?'第 '+index+' 轮，共 '+end()+' 轮':quiet?'第 '+(pos+1)+' 段，共 '+stills.length+' 段':
+    clock+'，第 '+(index+1)+' 帧，共 '+F.frames+' 帧'
+  $('scrub').setAttribute('aria-valuetext',m.id+'，'+unit)
+  setText($('caption'),scene.caption)
   updateZoom(scene)
-  $('scrub').max=end()
-  $('scrub').value=index
-  $('clock').textContent=manual?index+' / '+end()+' 轮':time(index===end()?38:index/F.fps)+' / 00:38'
-  $('caption').textContent=scene.caption
-  $('film').setAttribute('aria-label',m.id+' · '+scene.title)
+  const focus=$('window').classList.contains('detail')?' · '+F.names[zoom-1]:''
+  $('film').setAttribute('aria-label',m.id+focus+' · '+scene.title)
   if(m!==lastMap){
     $('rr').textContent=m.code
     $('seed').textContent=(m.group==='barrier'?'人工隔断':'主组')+' · 种子 '+m.seed
@@ -177,6 +295,14 @@ function show(n){
     return '<tr><th>'+values[0]+'</th>'+values.slice(1).map(x=>'<td>'+x+'</td>').join('')+'</tr>'
   }).join('')
   if($('metrics').innerHTML!==rows)$('metrics').innerHTML=rows
+  if(!$('numbers').hidden){
+    const body=$('numbers').tBodies[0]
+    if(body.dataset.values!==rows){
+      body.innerHTML=rows
+      body.dataset.values=rows
+    }
+    ;[...body.rows].forEach((tr,i)=>tr.classList.toggle('selected',i===zoom-1))
+  }
   $('context').textContent=intro?'开场沿 BFS 的最终路线预览，正式搜索从第 4 秒开始。':
     scene.round<F.maxRound(m)?'搜索中。找到终点后才显示该算法的路线指标。':
     m.runs.bfs.cost===null?'终点不可达。步数、沙地格数和代价均无数值。':'已到达终点。代价等于步数加上沙地格数的 4 倍。'
@@ -191,9 +317,32 @@ function pause(){
   cancelAnimationFrame(request)
   label()
 }
-function go(n){pause();show(n)}
+function announce(){
+  const text=manual?$('context').textContent:$('caption').textContent
+  setText($('notice'),$('scrub').getAttribute('aria-valuetext')+'。'+text)
+}
+function go(n){
+  pause()
+  show(n)
+  announce()
+  // Changing from a preview to a grid must not strand the activated control
+  // below the viewport, especially with a short screen and manual reading.
+  if(narrow.matches&&document.activeElement.closest('.tools,#chapters')){
+    const el=document.activeElement
+    const rect=el.getBoundingClientRect()
+    if(rect.bottom>innerHeight||rect.top<0)el.scrollIntoView({block:'nearest',behavior:'instant'})
+  }
+}
+function setMotion(value){
+  pause()
+  quiet=value
+  controls()
+  show(index)
+  setText($('notice'),(quiet?'静读已开启。':'静读已关闭。')+'已暂停。'+$('scrub').getAttribute('aria-valuetext'))
+}
 function toggle(){
-  if(playing){pause();return}
+  if(quiet){go(asFrame(position()===limit()?0:position()+1));return}
+  if(playing){pause();announce();return}
   if(index===end())show(0)
   playing=true;label()
   const start=performance.now(), base=index, rate=manual?20:F.fps
@@ -222,17 +371,22 @@ function switchMode(value,id=lastMap.id,group=0){
   $('chapters').hidden=manual
   $('lesson').setAttribute('aria-pressed',String(!manual))
   $('explore').setAttribute('aria-pressed',String(manual))
-  $('back').textContent=manual?'−1 轮':'−1 秒'
-  $('next').textContent=manual?'+1 轮':'+1 秒'
-  show(manual?end():saved)
+  controls()
+  go(manual?end():saved)
 }
-function step(dir){go(index+dir*(manual?1:F.fps))}
+function step(dir){
+  const stepSize=manual||quiet?1:F.fps
+  const to=Math.max(0,Math.min(limit(),position()+dir*stepSize))
+  go(asFrame(to))
+}
+$('motion').onclick=()=>setMotion(!quiet)
+preference.addEventListener('change',e=>setMotion(e.matches))
 $('play').onclick=toggle
 $('back').onclick=()=>step(-1)
 $('next').onclick=()=>step(1)
 $('first').onclick=()=>go(0)
 $('last').onclick=()=>go(end())
-$('scrub').oninput=e=>go(Number(e.target.value))
+$('scrub').oninput=e=>{pause();show(asFrame(Number(e.target.value)))}
 $('lesson').onclick=()=>{if(manual)switchMode(false)}
 $('explore').onclick=()=>{if(!manual)switchMode(true)}
 $('group').onchange=()=>{options(+$('group').value);go(end())}
@@ -240,13 +394,15 @@ $('map').onchange=()=>{current=input.maps.find(m=>m.id===$('map').value);go(end(
 narrow.addEventListener('change',()=>show(index))
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
 document.addEventListener('keydown',e=>{
-  if(e.altKey||e.metaKey||e.ctrlKey||e.target.matches('input,select,summary,button'))return
-  if(e.code==='Space'){e.preventDefault();toggle()}
+  if(e.defaultPrevented||e.altKey||e.metaKey||e.ctrlKey||e.shiftKey||e.isComposing)return
+  if(e.target.matches('input,select,textarea,summary')||e.target.isContentEditable)return
+  if(e.target.closest('button')&&!e.target.closest('header,#samples,#zoom,.tools,#chapters'))return
+  if(e.code==='Space'&&!e.target.closest('button')){e.preventDefault();toggle()}
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();step(e.key==='ArrowLeft'?-1:1)}
 })
 groups.forEach(([name],i)=>$('group').add(new Option(name,i)))
 ;[...$('zoom').children].forEach((b,i)=>b.onclick=()=>{zoom=i;show(index)})
-F.chapters.forEach(([s,title])=>addButton('chapters',title,()=>go(s*F.fps)))
+F.chapters.forEach(([s,title])=>addButton('chapters',title,()=>go(quiet?stills[cueAt(s*F.fps)]:s*F.fps)))
 rules.forEach((rule,i)=>{
   const p=document.createElement('p')
   p.textContent=(i+1)+' · '+rule
@@ -263,6 +419,9 @@ for(const [n,text] of data.cues){
   $('transcript').append(p)
 }
 $('source').textContent=input.commit+'\n\n'+input.sources.map(s=>s.path+'\n'+s.sha256).join('\n\n')
-show(0)
+controls()
+show(quiet?stills[0]:0)
+// Repaint the current frame after the browser has resolved system fonts.
+document.fonts.ready.then(()=>{if(!playing)show(index)})
 </script>
 </html>

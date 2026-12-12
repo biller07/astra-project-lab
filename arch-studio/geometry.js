@@ -93,13 +93,27 @@
   }
 
   // Keep vertex ranges separate so OBJ readers can select individual pieces.
-  function toOBJ(model) {
-    const lines = ['# Arch Studio | educational illustration only | metres, Z up']
+  function toOBJ(model, {up = 'Z', triangles = false} = {}) {
+    if (up !== 'Z' && up !== 'Y') throw new RangeError('expected Y or Z up')
+    const lines = ['# Arch Studio | educational illustration only | metres, ' + up + ' up']
     let first = 1
     for (const {id, vertices, faces} of model.parts) {
       lines.push('o ' + id)
-      for (const vertex of vertices) lines.push('v ' + vertex.join(' '))
-      for (const face of faces) lines.push('f ' + face.map(i => i + first).join(' '))
+      // A quarter turn around X, preserving handedness and every face index.
+      for (const [x,y,z] of vertices) {
+        lines.push('v ' + (up === 'Y' ? [x,z,-y] : [x,y,z]).join(' '))
+      }
+      for (const face of faces) {
+        const indices = face.map(i => i + first)
+        if (!triangles) lines.push('f ' + indices.join(' '))
+        else {
+          // Every profile and side here is convex. A fan keeps the original
+          // winding and avoids lost pentagonal seat caps on triangle import.
+          for (let j = 1; j < indices.length - 1; j++) {
+            lines.push('f ' + [indices[0],indices[j],indices[j+1]].join(' '))
+          }
+        }
+      }
       first += vertices.length
     }
     return lines.join('\n') + '\n'

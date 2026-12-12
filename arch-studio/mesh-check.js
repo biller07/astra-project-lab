@@ -42,7 +42,8 @@
   // The keystone and both end supports are identifiable even when exploded.
   // Derive axes from landmarks, not the header. Use norm-based dimensions so
   // rotating the entire model is distinguishable from rescaling its coordinates.
-  function inspect(source,{span,count}) {
+  function inspect(source,{span,count,up='Z'}) {
+    requireValid(up==='Y' || up==='Z','expected Y or Z up')
     requireValid(Number.isFinite(span) && span>0 && Number.isInteger(count) &&
       count>=7 && count<=23 && count%2===1,'expected span and odd block count')
     const parts = read(source)
@@ -68,8 +69,12 @@
     const depth = norm(sub(key.vertices[4],key.vertices[0]))
     const declaration = source.split(/\r?\n/,1)[0].trim()
     const unitsDeclared = /\|\s*metres\s*,/.test(declaration)
-    const upDeclared = /,\s*Z up$/.test(declaration)
-    let axisError = Math.max(norm(sub(x,[1,0,0])),norm(sub(z,[0,0,1])))
+    // Match both the label and the actual geometry to an explicit target.
+    // axes.x/y/z describe the original span, depth and height in file space.
+    const upDeclared = /,\s*([YZ]) up$/.exec(declaration)?.[1]===up
+    const expectedUp = up==='Y' ? [0,1,0] : [0,0,1]
+    const expectedDepth = up==='Y' ? [0,0,-1] : [0,1,0]
+    let axisError = Math.max(norm(sub(x,[1,0,0])),norm(sub(z,expectedUp)))
     let lengthError = 0
     const length = (delta,ratio) => {
       lengthError = Math.max(lengthError,Math.abs(norm(delta)-ratio*span))
@@ -88,7 +93,7 @@
       for (let i=0;i<n;i++) {
         const delta = sub(vertices[i+n],vertices[i])
         length(delta,widths.get(id))
-        axisError = Math.max(axisError,norm(sub(unit(delta),[0,1,0])))
+        axisError = Math.max(axisError,norm(sub(unit(delta),expectedDepth)))
       }
       const size = Math.max(...vertices.map(v=>norm(sub(v,center))))
       const eps = size*1e-9, areaEps = size*size*1e-12
@@ -231,13 +236,14 @@
 
 // Pipe an exported OBJ into the independent checker. Never echo input records.
 if (typeof module!=='undefined' && require.main===module) {
-  const [span,count] = process.argv.slice(2).map(Number)
-  if (!span || !count || require('node:tty').isatty(0)) {
-    console.error('Usage: node mesh-check.js SPAN_M BLOCK_COUNT < sample.obj')
+  const [span,count] = process.argv.slice(2,4).map(Number)
+  const up = process.argv[4] ?? 'Z'
+  if (!span || !count || process.argv.length>5 || require('node:tty').isatty(0)) {
+    console.error('Usage: node mesh-check.js SPAN_M BLOCK_COUNT [Z|Y] < sample.obj')
     process.exitCode=2
   } else {
     try {
-      const {key,frontNormal,...report} = module.exports.inspect(require('node:fs').readFileSync(0,'utf8'),{span,count})
+      const {key,frontNormal,...report} = module.exports.inspect(require('node:fs').readFileSync(0,'utf8'),{span,count,up})
       console.log(JSON.stringify(report,null,2))
       if (!report.ok) process.exitCode=1
     } catch (error) {

@@ -37,6 +37,7 @@
     }
     put('radius',m.radius.toFixed(2)+' m')
     put('angle',(m.halfAngle*360/Math.PI).toFixed(1)+'°')
+    put('exportCheck',`按米导入 · 共 ${m.parts.length} 件。拱顶石厚 ${Number(m.depth.toFixed(3))} m。向上轴与导出一致时，无需转轴。`)
     for (const [id,[x,y]] of Object.entries(presets)) pressed(id,yaw===x && pitch===y)
     pressed('before',explode===1)
     pressed('after',explode===0)
@@ -172,6 +173,10 @@
   $('sample').addEventListener('click',() => restore(45))
   $('help').addEventListener('click',() => $('manual').showModal())
   const menu = $('exports')
+  // Don't leave a previous axis confirmation on screen over a new choice.
+  menu.addEventListener('toggle',() => {
+    if (menu.open) { clearTimeout(noticeTimer); put('notice','') }
+  })
   function closeMenu() {
     if (!menu.open) return
     menu.open = false
@@ -237,12 +242,12 @@
   for (const id of cases) $(id).addEventListener('click',()=>showCase(id))
   $('audit').addEventListener('close',()=>{auditSource = auditInput = null})
 
-  function saveFile(mesh,ext,data) {
+  function saveFile(mesh,ext,data,suffix='') {
     const type = ext==='svg' ? 'image/svg+xml' : 'text/plain'
     const url = URL.createObjectURL(new Blob([data],{type}))
     const link = document.createElement('a')
     link.href = url
-    link.download = 'arch-'+mesh.span+'m-'+mesh.count+'pcs-'+Math.round(mesh.explode*100)+'pct.'+ext
+    link.download = 'arch-'+mesh.span+'m-'+mesh.count+'pcs-'+Math.round(mesh.explode*100)+'pct'+suffix+'.'+ext
     document.body.appendChild(link)
     closeMenu()
     link.click()
@@ -255,12 +260,16 @@
     return {original, span:mesh.span, count:mesh.count,
       save:()=>saveFile(mesh,'obj',original)}
   })
-  for (const ext of ['svg','obj']) {
-    $(ext).addEventListener('click',() => {
+  for (const id of ['svg','obj','objZ','objY']) {
+    $(id).addEventListener('click',() => {
       const {mesh,camera} = freezeDisplay()
-      const data = ext==='svg' ? ArchView.render(mesh,{...camera,file:true}) : ArchGeometry.toOBJ(mesh)
-      saveFile(mesh,ext,data)
-      notice('已生成 '+ext.toUpperCase()+'，分解程度 '+value('explode')+'%。')
+      const up = id==='objY' ? 'Y' : 'Z'
+      const triangles = id==='objY' || id==='objZ'
+      if (id==='svg') saveFile(mesh,'svg',ArchView.render(mesh,{...camera,file:true}))
+      else saveFile(mesh,'obj',ArchGeometry.toOBJ(mesh,{up,triangles}),
+        triangles ? '-'+up.toLowerCase()+'-up-tri' : '')
+      const format = id==='svg' ? 'SVG' : 'OBJ（'+up+' 向上，'+(triangles?'三角面，':'')+'米）'
+      notice('已生成 '+format+'，分解程度 '+value('explode')+'%。')
     })
   }
   setRiseLimit()

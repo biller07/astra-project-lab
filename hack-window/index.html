@@ -32,6 +32,22 @@
         重放筛选
       </button>
     </section>
+    <section class="timeline" aria-labelledby="timeline-title">
+      <div class="timeline-head">
+        <h2 id="timeline-title">公告时间线</h2>
+        <span>12 月 13 日 · 墨尔本</span>
+        <span class="instruction">选择时刻，对照报名与交稿</span>
+      </div>
+      <div id="moments" role="group" aria-label="筛选时刻"></div>
+      <div id="inspection" aria-live="polite">
+        <div id="decision"></div>
+        <p id="change"></p>
+      </div>
+      <details id="evidence">
+        <summary id="evidence-title"></summary>
+        <ol id="trail"></ol>
+      </details>
+    </section>
     <section class="board" aria-label="订阅去向">
       <div class="labels"><span>筛选前<span>  /  原始订阅</span></span><small id="progress" role="status">点选一条线索或一种结果</small><span>筛选后<span>  /  处理结果</span></span></div>
       <div id="flow">
@@ -48,17 +64,18 @@
         </label>
       </div>
       <table>
-        <thead><tr><th>赛事 / 来源</th><th>截止时间 · 墨尔本</th><th>处理结果</th><th>判断依据</th></tr></thead>
+        <thead><tr><th>赛事 / 来源</th><th>报名 / 交稿 · 墨尔本</th><th>处理结果</th><th>判断依据</th></tr></thead>
         <tbody id="ledger"></tbody>
       </table>
     </section>
   </main>
-  <footer>Hack Window　v0.1.0<span>仅演示筛选逻辑，所有赛事均为虚构。</span></footer>
+  <footer>Hack Window　v0.2.0<span>所有赛事均为虚构。候选只供核实，不代表可报名。</span></footer>
   <dialog aria-labelledby="help">
     <h2 id="help">如何读这张图</h2>
     <p>从左侧的 RSS 和日历条目出发，沿线查看每条记录的处理结果。点选右侧分类可以同时筛选下方明细。</p>
-    <p>「候选」只包含明确线上、时间有效的独立记录。日期缺少时区、时刻或互相矛盾时，先留在「待核实」。同一活动的多条来源可在明细中对照。</p>
-    <p>每次重放都使用同一份 Python 离线结果和固定参考时刻。演示不会获取新订阅，也不判断真实参赛资格。</p>
+    <p>选一个时刻，查看当时已经公布的更正、延期和撤回。点原始条目可换到另一场活动。展开「截止依据」可查每个旧值何时失效，原文保留各自时区。</p>
+    <p>报名和交稿分开更新。原订阅只提供报名信息。已公布的交稿更正缺时区时，即使报名时间明确，也移入待核实。候选只供继续核实，不能确认参赛资格。</p>
+    <p>「重放筛选」只重放所选时刻的分组。所有结果来自 Python 离线计算，演示不会获取新订阅或代为报名。</p>
     <form method="dialog"><button class="primary">知道了</button></form>
   </dialog>
 </body>

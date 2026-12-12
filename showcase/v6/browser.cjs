@@ -14,12 +14,62 @@ const asset='routes.mp4'
 const movie=process.argv.includes('--movie')
 const checkMovie=process.argv.includes('--check-movie')
 const cover=process.argv.includes('--cover')
+async function access(browser){
+  const problems=[]
+  async function load(width,height,motion='no-preference',touch=false){
+    const context=await browser.newContext({offline:true,viewport:{width,height},hasTouch:touch,reducedMotion:motion})
+    const page=await context.newPage()
+    page.setDefaultTimeout(4000)
+    page.on('pageerror',e=>problems.push(e.name))
+    page.on('request',r=>{if(/^https?:/.test(r.url()))problems.push('network')})
+    await page.clock.install({time:new Date('2026-01-01T00:00:00Z')})
+    await page.clock.pauseAt(new Date('2026-01-01T00:00:05Z'))
+    await page.goto(pathToFileURL(local('routes.html')).href)
+    await page.evaluate(()=>document.fonts.ready)
+    return page
+  }
+  async function tabTo(p,target){
+    for(let i=0;i<55;i++){
+      if(await p.evaluate(s=>document.activeElement===document.querySelector(s),target))return
+      await p.keyboard.press('Tab')
+    }
+    throw Error('Tab could not reach '+target)
+  }
+  const act=async(p,target)=>{await tabTo(p,target);await p.keyboard.press('Enter')}
+  const extra=await require('./usability.cjs')({load,tabTo,act})
+  const p=await load(390,720)
+  await act(p,'#explore')
+  await act(p,'#first')
+  await p.keyboard.press('ArrowRight')
+  assert.equal(await p.getAttribute('#scrub','aria-valuetext'),'R010，第 1 轮，共 238 轮')
+  await act(p,'#zoom button:last-child')
+  await p.setViewportSize({width:900,height:720})
+  await p.clock.runFor(100)
+  await p.waitForFunction(()=>document.activeElement.id==='scrub',null,{polling:50})
+  await act(p,'#lesson')
+  await act(p,'#chapters button:nth-child(6)')
+  await p.keyboard.press('ArrowRight')
+  assert.equal(await p.inputValue('#scrub'),'552')
+  await act(p,'#play')
+  await p.clock.runFor(1200)
+  await p.emulateMedia({reducedMotion:'reduce'})
+  await p.clock.runFor(100)
+  await p.waitForFunction(()=>document.querySelector('#motion').getAttribute('aria-pressed')==='true',null,{polling:50})
+  const frame=await p.evaluate(()=>index)
+  assert.ok(frame>552)
+  await p.clock.runFor(1100)
+  assert.equal(await p.evaluate(()=>index),frame)
+  await p.context().close()
+  assert.deepEqual(problems,[])
+  console.log('Keyboard, resize focus, static mode and preference change OK',extra)
+}
 async function run(){
   fs.mkdirSync(checkDir,{recursive:true})
   const browser=await chromium.launch({channel:process.env.CHROME_CHANNEL||'chrome',
     args:['--disable-background-networking','--disable-sync','--disable-component-update'],headless:true})
   try {
-    const context=await browser.newContext({offline:true,viewport:{width:1280,height:880}})
+    await access(browser)
+    const context=await browser.newContext({offline:true,reducedMotion:"no-preference",viewport:{width:1280,height:880}})
     const page=await context.newPage()
     page.setDefaultTimeout(5000)
     const faults=[]

@@ -38,7 +38,10 @@
           </summary>
           <div class="menu">
             <button id="svg"><b>SVG</b> 当前视图</button>
-            <button id="obj"><b>OBJ</b> 三维构件</button>
+            <button id="obj"><b>OBJ</b> Z 向上 · 原版</button>
+            <button id="objZ"><b>OBJ</b> Z 向上 · 三角面</button>
+            <button id="objY"><b>OBJ</b> Y 向上 · 三角面</button>
+            <p id="exportCheck"></p>
           </div>
         </details>
       </div>
@@ -130,7 +133,7 @@
     </aside>
   </main>
 
-  <footer class="wrap"><span>教学示意 · 不用于结构计算或施工</span><span lang="en">ARCH STUDIO &nbsp; / &nbsp; 0.4.0</span></footer>
+  <footer class="wrap"><span>教学示意 · 不用于结构计算或施工</span><span lang="en">ARCH STUDIO &nbsp; / &nbsp; 0.5.0</span></footer>
   <p id="notice" role="status"></p>
   <dialog id="manual" aria-labelledby="manualTitle">
     <form method="dialog"><button class="text-btn" aria-label="关闭说明" autofocus>×</button></form>
@@ -142,7 +145,9 @@
     <p>切到正视，从 7 块增加到 23 块。每块用直边近似圆弧，奇数分段让正中始终有一块橙色拱顶石。俯视可观察桥的宽度，俯视图省略拱高标注。</p>
     <h3>03 &nbsp; 分解、装配和导出</h3>
     <p>点“45% 示例”恢复默认几何与轴测视角，停在分解 45% 处。可拖动滑杆或用方向键每次调节 1%。开启系统的减少动态效果后，点“逐步装配”切换静止姿态。</p>
-    <p>标注始终描述合拢时的理论内弧。SVG 保存当前投影，OBJ 保存当前分离程度的三维构件，以米为单位，Z 轴朝上。</p>
+    <p>标注始终描述合拢时的理论内弧。SVG 保存当前投影，OBJ 保存当前分解位置。导入时按米读入，按目标软件选择向上轴。如果软件会自动转轴，请避免再转一次。</p>
+    <p>试试“45% 示例”。在 Y 向上的查看器里选“Y 向上 · 三角面”。找到 keystone，检查它位于两底座上方，沿 Z 的厚度为 3.12 m。Z 向上的文件沿 Y 测厚。检查两侧桥座的端面是否完整。部分软件会跳过原版的五边形端面，换三角面版再看。</p>
+    <p>默认示例有 19 个构件，三角面版共 236 个面。若只看到一个网格，可展开子网格列表，查找 left_seat 和 right_seat，各有 16 个三角面。</p>
     <h3>04 &nbsp; 核对 OBJ</h3>
     <p>点“OBJ 检查”，先看拱顶石正面的箭头，再选“翻转一面”。箭头指向构件内部时，该面的顶点绕序反了。选“原始导出”可恢复对照。</p>
     <h3>05 &nbsp; 先判断，再看解释</h3>

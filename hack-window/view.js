@@ -1,17 +1,18 @@
 "use strict";
 
 const $ = id => document.getElementById(id);
-const rows = DATA.rows;
+let rows = DATA.rows;
+let frame = REPLAY[0];
 const groups = {
-  keep: ["候选", "线上且仍可报名", "#12a277", "#e2f7ef", "#06634a"],
-  review: ["待核实", "缺少或冲突的时间", "#e7a12a", "#fff3d8", "#854f0e"],
+  keep: ["候选", "报名时限内，资格另核", "#12a277", "#e2f7ef", "#06634a"],
+  review: ["待核实", "时间缺失、冲突或撤回", "#e7a12a", "#fff3d8", "#854f0e"],
   merged: ["已合并", "重复的赛事链接", "#6d95da", "#ebf1fc", "#355691"],
   expired: ["已截止", "报名时间已过", "#e27d65", "#fceee9", "#a23e29"],
   excluded: ["不收录", "未明确线上举办", "#92a1ac", "#eff2f4", "#455e6e"],
 };
 const members = key => rows.filter(r => r.status === key);
 const timestamp = value => value ? value.replace("T", " ").slice(0, 16) : "时间未知";
-const byId = new Map(rows.map(r => [r.id, r]));
+let byId = new Map(rows.map(r => [r.id, r]));
 const entries = new Map();
 const buckets = new Map();
 const paths = new Map();
@@ -32,8 +33,6 @@ function paint(node, key) {
 }
 
 $("total").textContent = rows.length;
-$("count").textContent = members("keep").length;
-$("context").textContent = "墨尔本 " + timestamp(DATA.now) + "　·　另有 " + members("review").length + " 场待核实";
 for (const row of rows) {
   const entry = add($("inputs"), "button", "", "entry");
   entries.set(row.id, entry);
@@ -42,7 +41,7 @@ for (const row of rows) {
   add(entry, "strong", row.title);
   const source = add(entry, "span", row.source + " ", "source");
   add(source, "span", row.format, "tag");
-  entry.onclick = () => select(entry.getAttribute("aria-pressed") === "true" ? null : row);
+  entry.onclick = () => select(entry.getAttribute("aria-pressed") === "true" ? null : byId.get(row.id));
   const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
   path.setAttribute("stroke", groups[row.status][2]);
   path.setAttribute("pathLength", "1");
@@ -72,7 +71,8 @@ function layout() {
     const b = buckets.get(r.status).getBoundingClientRect();
     const siblings = members(r.status);
     const y = a.top - box.top + a.height / 2;
-    const z = b.top - box.top + b.height / 2 + (siblings.indexOf(r) - (siblings.length - 1) / 2) * 13;
+    const gap = Math.min(13, (b.height - 12) / Math.max(siblings.length - 1, 1));
+    const z = b.top - box.top + b.height / 2 + (siblings.indexOf(r) - (siblings.length - 1) / 2) * gap;
     paths.get(r.id).setAttribute("d", "M0 " + y + " C" + width * .47 + " " + y + " " + width * .53 + " " + z + " " + width + " " + z);
   }
 }
@@ -86,8 +86,63 @@ function family(r) {
 
 function explain(r) {
   const siblings = family(r).filter(s => s !== r);
-  const references = siblings.map(s => s.id + " " + timestamp(s.deadline));
+  const references = siblings.map(s => s.id + " " + (s.source_deadline && !s.deadline ? "旧值失效" : timestamp(s.deadline)));
   return r.reason + (references.length ? "　·　关联记录 " + references.join("、") : "");
+}
+
+const stageName = {registration: "报名", submission: "交稿"};
+const actionName = {source: "原值", announce: "公布", correct: "更正", extend: "延期", withdraw: "撤回"};
+const compact = value => timestamp(value).slice(5).replace("-", "/");
+const hasSubmission = row => row.history?.some(h => h.stage === "submission");
+
+function previousValue(entry) {
+  if (!entry.raw) return "未定";
+  if (entry.deadline) return compact(entry.deadline);
+  if (entry.action === "source") return compact(entry.raw);
+  return entry.raw + "（未换算）";
+}
+
+function inspect(item) {
+  const row = byId.get(item.merged_into || item.id);
+  const history = row.history || family(row).map(r => ({
+    id: r.id, action: "source", stage: "registration", raw: r.deadline
+  }));
+  const issues = history.filter(h => h.issued);
+  const current = issues.find(h => h.issued === frame.now) ||
+    (frame.focus === row.id && issues.filter(h => h.stage === "registration").at(-1)) || issues.at(-1);
+  const unknown = row.status === "review" && !row.history;
+  const decision = $("decision");
+  decision.replaceChildren();
+  add(decision, "strong", row.id + " · " + row.title);
+  paint(add(decision, "b", groups[row.status][0]), row.status);
+  add(decision, "span", "报名　" + (row.deadline && !unknown ? compact(row.deadline) : "待核"));
+  add(decision, "span", "交稿　" + (row.submission ? compact(row.submission) : hasSubmission(row) ? "待核" : "未提供"));
+  let summary = row.reason;
+  if (current) {
+    const previous = history.filter(h => h.replaced_by?.includes(current.id));
+    const old = previous.map(previousValue).join("、");
+    summary = current.issued.slice(11, 16) + " " + stageName[current.stage] + actionName[current.action] +
+      (previous.length ? "，旧值 " + old + " 失效" : "") + "。" + row.reason + "。";
+  } else if (row.status === "keep") {
+    summary = "当前仅有报名截止依据，交稿时间和参赛资格仍需核实。";
+  }
+  $("change").textContent = summary;
+  $("inspection").classList.toggle("caution", row.status === "review");
+  $("evidence-title").textContent = "截止依据 · " + history.length + " 条　查看原值与失效时间";
+  const trail = $("trail");
+  trail.replaceChildren();
+  for (const h of history) {
+    const li = add(trail, "li", "");
+    const origin = h.issued ? compact(h.issued) + " 公告" : byId.get(h.id).format + " 订阅";
+    add(li, "strong", h.id + " · " + origin);
+    const body = add(li, "div", stageName[h.stage] + actionName[h.action] + "　");
+    add(body, h.until ? "s" : "span", h.raw || "无日期");
+    if (h.deadline) add(body, "small", "墨尔本 " + compact(h.deadline));
+    if (h.problem) add(body, "small", h.problem, "problem");
+    const state = h.problem || unknown ? "人工复核" : "当前依据";
+    add(li, "span", h.until ? compact(h.until) + " 失效 · " + h.replaced_by.join("、")
+      : state, h.until ? "obsolete" : "");
+  }
 }
 
 function ledger(scope) {
@@ -97,8 +152,9 @@ function ledger(scope) {
     const name = add(tr, "td", r.title);
     add(name, "small", [r.id, r.source, r.format].join(" · "));
     const date = add(tr, "td", "");
-    add(date, "time", timestamp(r.deadline));
+    add(date, "time", "报名 " + (r.deadline ? timestamp(r.deadline) : r.merged_into ? "原值失效" : "待核"));
     if (r.deadline?.length === 10) add(date, "small", "来源日期 · 未换算");
+    if (hasSubmission(r)) add(date, "small", "交稿 " + (r.submission ? timestamp(r.submission) : "待核实"));
     const status = add(tr, "td", "");
     paint(add(status, "b", groups[r.status][0]), r.status);
     add(tr, "td", explain(r));
@@ -123,12 +179,13 @@ function select(row, scope = "all") {
     paths.get(r.id).classList.toggle("lit", related.includes(r));
   }
   for (const [key, bucket] of buckets) bucket.setAttribute("aria-pressed", String(key === scope));
+  inspect(row || byId.get(frame.focus));
   if (row) {
     $("focus").textContent = row.id + "　" + row.title + " → " + groups[row.status][0];
-    $("why").textContent = timestamp(row.deadline) + "　·　" + explain(row);
+    $("why").textContent = "报名 " + (row.deadline ? timestamp(row.deadline) : "无有效时刻") + "　·　" + explain(row);
   } else if (scope !== "all") {
     $("focus").textContent = groups[scope][0] + " · " + related.length + " 条";
-    $("why").textContent = related.map(r => r.title).join("、") + "。下方明细已同步筛选。";
+    $("why").textContent = related.length ? related.map(r => r.title).join("、") + "。下方明细已同步筛选。" : "此时没有符合该分组的记录。";
   } else {
     $("focus").textContent = "重复来源";
     const example = rows.find(r => r.merged_into && byId.get(r.merged_into).status === "review");
@@ -166,4 +223,31 @@ $("replay").onclick = () => {
     if (current === playing) $("progress").textContent = "筛选完成";
   });
 };
-select(null);
+function showFrame(index) {
+  frame = REPLAY[index];
+  const changed = new Map(frame.changes.map(r => [r.id, r]));
+  rows = DATA.rows.map(r => changed.get(r.id) || r);
+  byId = new Map(rows.map(r => [r.id, r]));
+  $("count").textContent = members("keep").length;
+  $("context").textContent = "墨尔本 " + timestamp(frame.now) + "　·　另有 " + members("review").length + " 场待核实";
+  [...$("moments").children].forEach((btn, i) => btn.setAttribute("aria-pressed", String(i === index)));
+  for (const r of rows) {
+    paint(entries.get(r.id), r.status);
+    paths.get(r.id).setAttribute("stroke", groups[r.status][2]);
+  }
+  for (const [key, btn] of buckets) {
+    const count = members(key).length;
+    btn.querySelector("b").textContent = count;
+    $("scope").querySelector('[value="' + key + '"]').textContent = groups[key][0] + " · " + count;
+  }
+  select(index ? byId.get(frame.focus) : null);
+  layout();
+}
+
+REPLAY.forEach((snapshot, i) => {
+  const btn = add($("moments"), "button", "");
+  add(btn, "time", snapshot.now.slice(11, 16));
+  add(btn, "span", snapshot.label);
+  btn.onclick = () => showFrame(i);
+});
+showFrame(0);
