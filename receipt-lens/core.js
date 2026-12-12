@@ -220,7 +220,7 @@
     for (const { name, bytes, pending } of expected) {
       if (seen.has(name)) continue;
       if (pending) result.unverified.push({ name, bytes: null, reason: "清单记录待完成" });
-      else result.missing.push({ name, bytes: null, expectedBytes: bytes, reason: "文件不存在" });
+      else result.missing.push({ name, bytes: null, expectedBytes: bytes, reason: "所选目录中未找到该路径" });
     }
     for (const group of groups.values()) {
       if (group.length < 2) continue;
@@ -267,8 +267,8 @@
       if (a?.pending && b?.pending) return ["uncertain", "两次写入均未完成"];
       return ["uncertain", a?.pending ? "前次写入未完成" : "后次写入未完成"];
     }
-    if (!a) return ["added", "仅后次回执有此记录"];
-    if (!b) return ["missing", "后次回执缺少此记录"];
+    if (!a) return ["afterOnly", "前次清单未列出，无法判断何时写入"];
+    if (!b) return ["beforeOnly", "后次清单未列出，回执无法确认去留"];
     if (a.bytes !== b.bytes) {
       return a.sha256 && a.sha256 === b.sha256
         ? ["uncertain", "大小不同但摘要相同，记录矛盾"]
@@ -284,7 +284,7 @@
   }
 
   function countChanges(rows) {
-    const counts = { added: 0, missing: 0, changed: 0, uncertain: 0, same: 0 };
+    const counts = { afterOnly: 0, beforeOnly: 0, changed: 0, uncertain: 0, same: 0 };
     for (const { status } of rows) {
       if (typeof status !== "string" || !Object.hasOwn(counts, status)) throw new Error("回执对比分类无效。");
       counts[status]++;
@@ -292,7 +292,7 @@
     return counts;
   }
 
-  function compareReceipts(before, after) {
+  function compareCoverage(before, after) {
     const index = list => new Map(uniqueRows(list, entry).map(row => [row.name, row]));
     const left = index(before), right = index(after);
     const names = new Set([...left.keys(), ...right.keys()]);
@@ -304,14 +304,30 @@
     return { before: left.size, after: right.size, counts: countChanges(rows), rows };
   }
 
-  function redactedComparison({ before, after, rows }) {
-    if (!isCount(before) || !isCount(after) || !Array.isArray(rows)) throw new Error("回执统计无效。");
-    const counts = countChanges(rows);
-    const items = rows.map(({ status }, i) => ({ id: "F" + String(i + 1).padStart(4, "0"), status }));
-    return { version: 1, kind: "receipt-comparison", before, after, counts, items };
+  // Compatibility for ClipLoom 0.4.0 callers. These aliases refer to receipt
+  // membership only. The UI and exported reports use the unambiguous keys.
+  function compareReceipts(before, after) {
+    const result = compareCoverage(before, after);
+    const { afterOnly: added, beforeOnly: missing, ...shared } = result.counts;
+    result.counts = { added, missing, ...shared };
+    for (const row of result.rows) {
+      if (row.status === "beforeOnly") row.status = "missing";
+      if (row.status === "afterOnly") row.status = "added";
+    }
+    return result;
   }
 
-  const api = Object.freeze({ parseManifest, audit, redacted, compareReceipts, redactedComparison });
+  function redactedComparison({ before, after, rows }) {
+    if (!isCount(before) || !isCount(after) || !Array.isArray(rows)) throw new Error("回执统计无效。");
+    const items = rows.map(({ status }, i) => ({
+      id: "F" + String(i + 1).padStart(4, "0"),
+      status: status === "missing" ? "beforeOnly" : status === "added" ? "afterOnly" : status
+    }));
+    const counts = countChanges(items);
+    return { version: 2, kind: "receipt-comparison", directoryChecked: false, before, after, counts, items };
+  }
+
+  const api = Object.freeze({ parseManifest, audit, redacted, compareCoverage, compareReceipts, redactedComparison });
   globalThis.ReceiptLens = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })();

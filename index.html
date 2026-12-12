@@ -19,8 +19,8 @@ p{margin:0;color:#476057}section p{max-width:26em;margin-right:12px}
 figure{margin:0;min-width:0}figcaption{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:10px;font-size:13px}video{width:100%;display:block;border-radius:9px;aspect-ratio:16/9;background:#102e2b}
 .tag{color:#a33e22;font-weight:700}
 .links{flex-wrap:wrap;margin-top:20px;font-size:14px;font-weight:600}
-#predict{padding:9px 16px;background:#173c35;color:white;border-radius:24px;text-decoration:none}
-#predict:hover{background:#a33e22}
+#routes{padding:9px 16px;background:#173c35;color:white;border-radius:24px;text-decoration:none}
+#routes:hover{background:#a33e22}
 nav{flex-wrap:wrap;gap:7px;border-top:1px solid #bdc8bd;padding:22px 0}
 button{font:inherit;font-size:14px;cursor:pointer;border-radius:99px;color:#294438;background:transparent;border:1px solid #abbdb3;padding:7px 17px}
 button[aria-pressed=true]{color:#fff;background:#173c35;border-color:#173c35}
@@ -35,17 +35,17 @@ footer{border-top:1px solid #bcc6b8;border-bottom:0;color:#536456;margin:18px 0 
 @media(max-width:420px){.row{grid-template-columns:26px 1fr auto;gap:6px;padding-inline:0}.row strong{font-size:16px}header a{font-size:13px}}
 </style>
 <main>
-<header><strong>Astra Project Lab</strong><small>FIELD NOTES &nbsp; / &nbsp; VOL. 04</small><a href="README.md">使用说明 ↗</a></header>
+<header><strong>Astra Project Lab</strong><small>FIELD NOTES &nbsp; / &nbsp; VOL. 05</small><a href="README.md">使用说明 ↗</a></header>
 <section>
 <div>
-<div class="tag">10 PROJECTS &nbsp; / &nbsp; v1.3.0</div>
-<h1>从一个问题，<br>到一次<em>实测。</em></h1>
-<p>两份文件同名同大小，内容也一样吗？消息处理了两次，写入也会重复吗？用合成数据亲手验证。</p>
-<div class="links"><a id="predict" href="showcase/v3/v3-replay.html#predict">先猜再验证 · 3 题</a><a href="#catalog">全部项目 ↓</a><a id="replay" href="showcase/v3/v3-replay.html">逐帧对比 →</a></div>
+<div class="tag">10 PROJECTS &nbsp; / &nbsp; v1.4.0</div>
+<h1>多走六步，<br>能省下<em>多少？</em></h1>
+<p>每走一格花 1 点，踩到沙地再付 4 点。在同一张地图上，试着比较三条路线的步数、代价和搜索范围。</p>
+<div class="links"><a id="routes" href="showcase/v6/routes.html">逐轮试跑 · 108 张图</a><a href="#catalog">全部项目 ↓</a><a id="parts" href="receipt-lens/index.html#parts">分 P 对照</a><a id="predict" href="showcase/v3/v3-replay.html#predict">先猜再验证 · 3 题</a><a id="replay" href="showcase/v3/v3-replay.html">逐帧对比 →</a></div>
 </div>
 <figure>
-<video aria-label="三组实测前后对照，30 秒，中文字幕，无声" controls playsinline preload="metadata" poster="showcase/v3/v3-cover.png" src="showcase/v3/v3-replay.mp4"></video>
-<figcaption><a href="showcase/v3/v3-replay.mp4" download>下载短片 · 30 秒</a><a href="showcase/v3/v3.zh-Hans.vtt" download>中文字幕</a><a id="originalFilm" href="showcase/build-notes.mp4">首版短片 · 28 秒</a></figcaption>
+<video aria-label="步数最少，代价就最低吗？38 秒，中文字幕，无声" controls playsinline preload="metadata" poster="showcase/v6/cover.png" src="showcase/v6/routes.mp4"></video>
+<figcaption><a href="showcase/v6/routes.mp4" download>下载短片 · 38 秒</a><a href="showcase/v6/routes.zh-Hans.vtt" download>中文字幕</a><a id="comparisonFilm" href="showcase/v3/v3-replay.mp4">前后对照 · 30 秒</a><a id="originalFilm" href="showcase/build-notes.mp4">首版短片 · 28 秒</a></figcaption>
 </figure>
 </section>
 <nav id="catalog" aria-label="筛选方向"></nav><div id="list"></div>
@@ -55,7 +55,7 @@ footer{border-top:1px solid #bcc6b8;border-bottom:0;color:#536456;margin:18px 0 
 const names=['全部','归档','3D 文旅','赛事数据','面试与系统','可视化']
 const records=[
 ['ClipLoom','抖音与 B 站本地归档','为新文件生成 SHA-256 回执，保留补缺前后的证据。','https://github.com/biller07/cliploom/releases/latest'],
-['Receipt Lens','只读归档体检','切换两份回执的摘要，观察哪些变化可以确认。','receipt-lens'],
+['Receipt Lens','只读归档体检','两次清单少了两个分 P，怎样核实文件还在不在？','receipt-lens'],
 ['Pocket Peony','双语牡丹瓷展台','转动一朵瓷花，拆开六层花瓣，辨别工艺资料和艺术设定。','https://github.com/biller07/pocket-peony/releases/latest'],
 ['Arch Studio','参数化拱桥','根据局部图和四项读数，判断五个 OBJ 样本是否有故障。','arch-studio'],
 ['Hack Window','线上赛事筛选','用模拟订阅重放去重、过期筛除和来源核对。','hack-window'],

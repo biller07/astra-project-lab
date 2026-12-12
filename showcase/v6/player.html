@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Route Race 1.3.0，逐轮比较 BFS、Dijkstra 与 A* 在 108 张合成地图上的步数、代价和扩展数。">
+<title>步数最少，代价就最低吗？ · Route Race</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#050e17;color:#f1f7fc;font:16px/1.6 "PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+main{width:min(100% - 32px,1120px);margin:auto;padding:14px 0 52px}
+h1,h2,p{margin:0}h1{font-size:20px;letter-spacing:.04em}h2{font-size:19px;margin:18px 0 8px}
+header,.flex,nav,.tools,.switch{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header{justify-content:space-between;margin:0 0 12px}.switch{gap:4px}
+button,select{font:inherit;font-size:15px;font-weight:550;cursor:pointer;border:1px solid #32485e;
+background:#142536;color:#e5f0f8;padding:7px 13px;border-radius:9px;min-height:40px}
+button:hover,select:hover{border-color:#64edc1}
+button[aria-pressed=true],button[aria-current=true]{border-color:#64edc1;color:#76f6cd;background:#143b38}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #ffc569;outline-offset:2px}
+[hidden]{display:none!important}
+#window{position:relative;overflow:hidden;border-radius:12px;background:#091622;outline:1px solid #223648;aspect-ratio:16/9}
+canvas{display:block;width:100%;height:auto}
+#window.detail{aspect-ratio:410/460}
+.detail canvas{position:absolute;width:312.195122%;top:-29.347826%;left:var(--offset)}
+#play{background:#64edc1;color:#091622;border-color:transparent;font-weight:750;min-width:76px}
+#scrub{flex:1;min-width:60px;margin:0 6px;accent-color:#64edc1;cursor:pointer;height:34px}
+output{font:15px/1.4 Menlo,Consolas,monospace;white-space:nowrap}
+.tools{margin:13px 0 10px}.tools button{padding-inline:11px}
+nav button{flex:auto}
+#samples{margin:0 0 10px}
+#map{max-width:100%}
+#zoom{display:none}
+#caption{margin-top:12px;font-size:18px;line-height:1.5;color:#dfeef9}
+.panel{margin:18px 0;border-top:1px solid #32485e;padding:16px 0 4px;color:#b6cede}
+strong,summary{color:#f1f7fc}
+summary{cursor:pointer;font-size:17px;font-weight:650;padding:4px 0}
+p{margin:8px 0 0}
+small{font-size:14px;color:#9fb8cc}
+table{width:100%;border-collapse:collapse;color:#e3f1ff;font-variant-numeric:tabular-nums}
+td,th{text-align:right;padding:9px 6px;border-bottom:1px solid #23394f}
+th:first-child{text-align:left}thead{color:#a9c2d5}
+#inventory button{font:15px/1.2 Menlo,Consolas,monospace;padding:5px 10px;margin:6px 5px 2px 0}
+code{display:block;overflow-wrap:anywhere;background:#132638;padding:12px;border-radius:8px;margin:8px 0;user-select:all}
+pre{font:13px/1.6 Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(min-width:721px){#caption{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}}
+@media(max-width:720px){
+  main{width:calc(100% - 20px)}h1{font-size:17px}header{gap:10px}
+  button,select{font-size:14px;padding:7px 10px}
+  .tools{gap:6px}.tools button{padding:6px 10px}#play{min-width:58px}
+  #scrub{order:-1;flex-basis:100%;margin:0}
+  output{margin-left:auto;font-size:14px}
+  #zoom{display:flex;margin:10px 0 0}
+  #zoom button{flex:1}
+  #caption{font-size:17px}
+  table{font-size:14px}td,th{padding:8px 2px}
+}
+</style>
+<main>
+  <header>
+    <h1>步数最少，代价就最低吗？</h1>
+    <div class="switch" role="group" aria-label="回放方式">
+      <button id="lesson" aria-pressed="true">38 秒讲解</button>
+      <button id="explore" aria-pressed="false">逐轮复验 · 108 图</button>
+    </div>
+  </header>
+  <div id="samples" class="flex" hidden>
+    <select id="group" aria-label="筛选地图"></select>
+    <select id="map" aria-label="选择地图"></select>
+    <button id="first">起点</button><button id="last">查看终局</button>
+  </div>
+  <div id="window"><canvas id="film" width="1280" height="720" role="img" aria-describedby="caption"></canvas></div>
+  <p id="caption"></p>
+  <div class="tools">
+    <button id="play">播放</button>
+    <button id="back">−1 秒</button>
+    <button id="next">+1 秒</button>
+    <input type="range" id="scrub" min="0" step="1" value="0" aria-label="播放进度">
+    <output id="clock" aria-live="off"></output>
+  </div>
+  <nav id="chapters" aria-label="跳转到章节"></nav>
+  <div id="zoom" class="flex" aria-label="放大查看单个算法" hidden>
+    <button aria-pressed="true">全图</button>
+    <button aria-pressed="false">BFS</button>
+    <button aria-pressed="false">Dijkstra</button>
+    <button aria-pressed="false">A*</button>
+  </div>
+  <section class="panel">
+    <div class="flex"><strong id="rowLabel"></strong><small id="seed"></small></div>
+    <table aria-label="当前画面的数值">
+      <thead><tr><th>算法</th><th>步数</th><th>沙地</th><th>代价</th><th>扩展数</th></tr></thead>
+      <tbody id="metrics"></tbody>
+    </table>
+    <p id="context"></p>
+    <p><small>上、下、左、右移动。S 为起点，G 为终点，斜线格为墙。每步花 1 点，每进入一格橙色沙地另加 4 点。实线为最终路径。</small></p>
+    <p><small>每轮从仍在搜索的算法中各取出一个确认节点。只有展开邻居才计一次扩展，取到终点只计访问。动画按轮对齐，每段的播放速度不代表算法耗时。</small></p>
+    <details><summary>在 Route Race 里复验当前地图</summary>
+      <p>复制以下加权 RR1 实验码，在 Route Race 1.3.0 导入后查看终局。</p><code id="rr"></code>
+    </details>
+  </section>
+  <details open class="panel" id="selection">
+    <summary>三张教学地图是怎么选的？</summary>
+    <p>这批合成图的结果在选例前已经公开。我们在主组 96 张图里按编号升序取第一个符合各条件的样本。点编号可以核对所有匹配项。另有 12 张人工隔断图，仅供单独检查。</p>
+    <div id="inventory"></div>
+    <p>这些条件刻意突出差异。它们无法估计真实地图上的出现频率，也无法给三种算法排出通用名次。</p>
+  </details>
+  <details class="panel"><summary>讲解文字与键盘操作</summary>
+    <p>空格播放或暂停。左右键逐秒或逐轮移动。聚焦进度条后可用左右键逐帧或逐轮移动。切换到逐轮复验后，默认显示当前地图的终局。</p>
+    <div id="transcript"></div>
+  </details>
+  <details class="panel"><summary>数据来源和许可</summary>
+    <p>本地合成数据来自 Astra Project Lab 1.3.0 的 Route Race，源文件为 route-race/study/results.json。讲解和逐轮复验使用加权轨迹，原版另含等权对照。</p>
+    <pre id="source"></pre><pre>/*LICENSE*/</pre>
+  </details>
+</main>
+<script>
+/*FILM*/
+</script>
+<script>
+'use strict'
+const input = /*INPUT*/
+const $ = id=>document.getElementById(id)
+const F=Routes, data=F.lesson(input)
+const ctx=$('film').getContext('2d',{alpha:false,willReadFrequently:true})
+const groups=[
+  ['全部 108 图',input.maps],['主组 96 图',input.maps.filter(m=>m.group==='raw')],
+  ['人工隔断 12 图',input.maps.filter(m=>m.group==='barrier')],
+  ...['split','tie','blocked'].map((key,i)=>[['步数不同','同路反例','主组不可达'][i],
+    input.maps.filter(m=>input.matches[key].includes(m.id))])
+]
+const rules=[
+  '步数依次增加。BFS 花费较高，Dijkstra 与 A* 同价，A* 的扩展数最少。',
+  '三者步数、代价分别相同，扩展数互不相同。',
+  '从起点到不了终点。'
+]
+let manual=false, current=data.split, index=0, saved=0, playing=false, request=0, zoom=0, lastMap
+const end=()=>manual?F.maxRound(current):F.frames-1
+const narrow=matchMedia('(max-width:720px)')
+const two=n=>String(n).padStart(2,'0')
+const time=seconds=>'00:'+two(Math.floor(seconds))
+function addButton(parent,text,action){
+  const button=document.createElement('button')
+  button.textContent=text
+  button.onclick=action
+  $(parent).append(button)
+  return button
+}
+function updateZoom(scene){
+  const available=narrow.matches && !['intro','summary'].includes(scene.emphasis)
+  $('zoom').hidden=!available
+  $('window').classList.toggle('detail',available&&zoom>0)
+  $('window').style.setProperty('--offset',-(25+(zoom-1)*410)/4.1+'%')
+  ;[...$('zoom').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===zoom)))
+}
+function label(){
+  $('play').textContent=playing?'暂停':index===end()?'重播':'播放'
+}
+function show(n){
+  index=Math.max(0,Math.min(n,end()))
+  const scene=manual?F.explore(current,index):F.state(data,index)
+  F.draw(ctx,scene)
+  const m=scene.map
+  updateZoom(scene)
+  $('scrub').max=end()
+  $('scrub').value=index
+  $('clock').textContent=manual?index+' / '+end()+' 轮':time(index===end()?38:index/F.fps)+' / 00:38'
+  $('caption').textContent=scene.caption
+  $('film').setAttribute('aria-label',m.id+' · '+scene.title)
+  if(m!==lastMap){
+    $('rr').textContent=m.code
+    $('seed').textContent=(m.group==='barrier'?'人工隔断':'主组')+' · 种子 '+m.seed
+    lastMap=m
+  }
+  const intro=scene.emphasis==='intro'
+  $('rowLabel').textContent=m.id+(intro?' · 开场预览':' · 第 '+scene.round+' / '+F.maxRound(m)+' 轮')
+  const rows=scene.tracks.map(({stats:s},i)=>{
+    const values=[F.names[i],intro?'—':s.steps??'—',intro?'—':s.sand??'—',intro?'—':s.cost??'—',intro?'—':s.expanded]
+    return '<tr><th>'+values[0]+'</th>'+values.slice(1).map(x=>'<td>'+x+'</td>').join('')+'</tr>'
+  }).join('')
+  if($('metrics').innerHTML!==rows)$('metrics').innerHTML=rows
+  $('context').textContent=intro?'开场沿 BFS 的最终路线预览，正式搜索从第 4 秒开始。':
+    scene.round<F.maxRound(m)?'搜索中。找到终点后才显示该算法的路线指标。':
+    m.runs.bfs.cost===null?'终点不可达。步数、沙地格数和代价均无数值。':'已到达终点。代价等于步数加上沙地格数的 4 倍。'
+  if(!manual)F.chapters.forEach(([s],i)=>{
+    const active=index>=s*F.fps && index<(F.chapters[i+1]?.[0]??38)*F.fps
+    $('chapters').children[i].setAttribute('aria-current',String(active))
+  })
+  label()
+}
+function pause(){
+  playing=false
+  cancelAnimationFrame(request)
+  label()
+}
+function go(n){pause();show(n)}
+function toggle(){
+  if(playing){pause();return}
+  if(index===end())show(0)
+  playing=true;label()
+  const start=performance.now(), base=index, rate=manual?20:F.fps
+  function tick(now){
+    const frame=base+Math.floor(Math.max(0,now-start)*rate/1000)
+    if(frame!==index)show(frame)
+    if(frame>end())pause()
+    else request=requestAnimationFrame(tick)
+  }
+  request=requestAnimationFrame(tick)
+}
+function options(group,id){
+  $('group').value=group
+  $('map').replaceChildren()
+  const list=groups[group][1]
+  for(const m of list)$('map').add(new Option(m.id+' · '+(m.runs.bfs.cost===null?'不可达':'可达'),m.id))
+  current=list.find(m=>m.id===id)??list[0]
+  $('map').value=current.id
+}
+function switchMode(value,id=lastMap.id,group=0){
+  pause()
+  if(!manual)saved=index
+  manual=value
+  if(value)options(group,id)
+  $('samples').hidden=!manual
+  $('chapters').hidden=manual
+  $('lesson').setAttribute('aria-pressed',String(!manual))
+  $('explore').setAttribute('aria-pressed',String(manual))
+  $('back').textContent=manual?'−1 轮':'−1 秒'
+  $('next').textContent=manual?'+1 轮':'+1 秒'
+  show(manual?end():saved)
+}
+function step(dir){go(index+dir*(manual?1:F.fps))}
+$('play').onclick=toggle
+$('back').onclick=()=>step(-1)
+$('next').onclick=()=>step(1)
+$('first').onclick=()=>go(0)
+$('last').onclick=()=>go(end())
+$('scrub').oninput=e=>go(Number(e.target.value))
+$('lesson').onclick=()=>{if(manual)switchMode(false)}
+$('explore').onclick=()=>{if(!manual)switchMode(true)}
+$('group').onchange=()=>{options(+$('group').value);go(end())}
+$('map').onchange=()=>{current=input.maps.find(m=>m.id===$('map').value);go(end())}
+narrow.addEventListener('change',()=>show(index))
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
+document.addEventListener('keydown',e=>{
+  if(e.altKey||e.metaKey||e.ctrlKey||e.target.matches('input,select,summary,button'))return
+  if(e.code==='Space'){e.preventDefault();toggle()}
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();step(e.key==='ArrowLeft'?-1:1)}
+})
+groups.forEach(([name],i)=>$('group').add(new Option(name,i)))
+;[...$('zoom').children].forEach((b,i)=>b.onclick=()=>{zoom=i;show(index)})
+F.chapters.forEach(([s,title])=>addButton('chapters',title,()=>go(s*F.fps)))
+rules.forEach((rule,i)=>{
+  const p=document.createElement('p')
+  p.textContent=(i+1)+' · '+rule
+  $('inventory').append(p)
+  for(const m of groups[i+3][1])addButton('inventory',m.id,()=>{
+    switchMode(true,m.id,i+3)
+    $('map').focus({preventScroll:true})
+    window.scrollTo(0,0)
+  })
+})
+for(const [n,text] of data.cues){
+  const p=document.createElement('p')
+  p.textContent=time(n/F.fps)+(n%F.fps?'.5':'')+'  '+text
+  $('transcript').append(p)
+}
+$('source').textContent=input.commit+'\n\n'+input.sources.map(s=>s.path+'\n'+s.sha256).join('\n\n')
+show(0)
+</script>
+</html>

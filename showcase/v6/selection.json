@@ -1,0 +1,16 @@
+{
+  "question": "走得最少、花费最低、扩展最少，会是同一种算法吗？",
+  "release": "Astra Project Lab 1.3.0",
+  "revision": "adbb3bb",
+  "source": "route-race/study/results.json",
+  "mode": "weighted",
+  "population": "raw",
+  "order": "id ascending",
+  "pick": "first qualifying map for each scene, no fallback",
+  "cases": [
+    {"key":"split","rule":"reachable AND BFS.steps < Dijkstra.steps < A*.steps AND BFS.cost > Dijkstra.cost = A*.cost AND A*.expanded < min(BFS.expanded, Dijkstra.expanded)"},
+    {"key":"tie","rule":"reachable AND all three costs equal AND all three step counts equal AND three distinct expansion counts"},
+    {"key":"blocked","rule":"unreachable"}
+  ],
+  "scope": "V5 的结果已知。这些条件只用于教学选例。按编号选首个满足条件的地图，报告所有匹配编号。人工隔断组只作复验，不混入主组。"
+}

@@ -1,0 +1,28 @@
+{
+  "version": 2,
+  "kind": "receipt-comparison",
+  "directoryChecked": false,
+  "before": 3,
+  "after": 1,
+  "counts": {
+    "afterOnly": 0,
+    "beforeOnly": 2,
+    "changed": 0,
+    "uncertain": 0,
+    "same": 1
+  },
+  "items": [
+    {
+      "id": "F0001",
+      "status": "beforeOnly"
+    },
+    {
+      "id": "F0002",
+      "status": "same"
+    },
+    {
+      "id": "F0003",
+      "status": "beforeOnly"
+    }
+  ]
+}

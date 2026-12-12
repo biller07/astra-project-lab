@@ -99,9 +99,12 @@ test("脱敏导出只保留版本、类型、计数和逐项匿名编号及状�
   const result = check(before, receipt([file("sample/name", "test"), file("extra", "x")]),
     { "sample/name": "same", retry: "uncertain", extra: "added" });
   const expected = {
-    version: 1, kind: "receipt-comparison", before: 2, after: 2,
-    counts: { added: 1, missing: 0, changed: 0, uncertain: 1, same: 1 },
-    items: result.rows.map(({ status }, i) => ({ id: ["F0001", "F0002", "F0003"][i], status }))
+    version: 2, kind: "receipt-comparison", directoryChecked: false, before: 2, after: 2,
+    counts: { afterOnly: 1, beforeOnly: 0, changed: 0, uncertain: 1, same: 1 },
+    items: [
+      { id: "F0001", status: "same" }, { id: "F0002", status: "uncertain" },
+      { id: "F0003", status: "afterOnly" }
+    ]
   };
   assert.deepEqual(redactedComparison(result), expected);
   const extraFields = { ...result, counts: { ...result.counts, error: "synthetic error" } };

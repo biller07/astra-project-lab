@@ -42,8 +42,14 @@
     </section>
     <section class="hero pair-hero" id="pair-hero" aria-labelledby="pair-title" hidden>
       <div class="intro">
-        <h1 id="pair-title">回执对比</h1>
-        <p>点下方卡片导入两份 JSON。缺失只表示后次回执中未列出，未检查磁盘。</p>
+        <div class="pair-heading">
+          <h1 id="pair-title">回执对比</h1>
+          <nav id="scenarios" aria-label="切换合成示例">
+            <a id="coast" href="#compare">海岸观察</a>
+            <a id="parts-link" href="#parts">B 站分 P</a>
+          </nav>
+        </div>
+        <p>点击下方卡片导入两份 JSON。这里只比较清单记录，未检查本机目录。</p>
         <div class="pair-files">
           <button id="pick-left" class="receipt" aria-label="选择前次 JSON 回执">
             <i data-icon="doc"></i><span>前次回执<strong id="source-left"></strong></span><i data-icon="import"></i>
@@ -55,6 +61,12 @@
           </button>
           <input id="file-right" type="file" accept=".json,application/json" hidden aria-label="导入后次回执">
         </div>
+        <div id="part-range" role="group" aria-label="模拟分 P 归档" hidden>
+          <span>模拟选择</span>
+          <button id="full" aria-pressed="false">全选 3 P</button>
+          <button id="single" aria-pressed="true">只选 P2</button>
+          <button id="cancelled" aria-pressed="false">中途取消</button>
+        </div>
       </div>
     </section>
     <div id="drop" hidden><span><i data-icon="import"></i>松开以导入 JSON 清单</span></div>
@@ -62,7 +74,7 @@
     <div id="message" role="alert" hidden></div>
     <div id="activity" class="panel" hidden>
       <div>
-        <h2 id="activity-title"></h2>
+        <h2 id="activity-title" role="status"></h2>
         <p id="activity-note"></p>
         <progress id="progress" max="1" value="0" aria-label="体检进度"></progress>
       </div>
@@ -90,9 +102,24 @@
       </div>
       <div id="metrics" class="metrics" role="group" aria-label="按结果筛选"></div>
       <div id="context" hidden></div>
+      <section id="proof" class="panel" aria-labelledby="proof-title" hidden>
+        <div class="proof-copy">
+          <h3 id="proof-title">文件还在目录中吗？</h3>
+          <p id="proof-note"></p>
+        </div>
+        <div id="proof-buttons" role="group" aria-label="选择合成目录供实际体检">
+          <button class="btn outline" id="complete-dir" aria-pressed="false">目录含 3 P</button>
+          <button class="btn outline" id="partial-dir" aria-pressed="false">目录仅含 P2</button>
+        </div>
+        <button id="audit-earlier" class="btn outline" hidden><i data-icon="folder"></i>用前次清单体检</button>
+        <div id="proof-line" hidden>
+          <p id="proof-result" role="status"></p>
+          <button class="plain" id="export-proof" hidden><i data-icon="download"></i>导出体检报告</button>
+        </div>
+      </section>
       <div class="panel list">
         <div class="list-bar">
-          <h3>文件明细</h3>
+          <h3 id="detail-title">文件明细</h3>
           <span id="totals"></span>
           <button id="filter" class="plain" hidden></button>
           <label class="search"><i data-icon="search"></i><input id="query" type="search" placeholder="搜索文件名" aria-label="搜索文件名" autocomplete="off"></label>
@@ -115,10 +142,13 @@
     </section>
     <p class="sr" id="live" role="status" aria-live="polite"></p>
   </main>
-  <footer class="wrap"><span>Receipt Lens <span class="version">v0.2.0</span></span><span>报告不含文件名、路径或摘要值</span></footer>
+  <footer class="wrap"><span>Receipt Lens <span class="version">v0.3.0</span></span><span>报告不含文件名、路径或摘要值</span></footer>
   <dialog id="guide" aria-labelledby="guide-title">
     <div class="dialog-heading"><h2 id="guide-title">使用说明</h2><button id="close" class="plain" aria-label="关闭说明" autofocus><i data-icon="x"></i></button></div>
     <div class="instructions">
+      <h3>分 P 少列了，文件还在吗？</h3>
+      <p>在「回执对比」选「B 站分 P」，试试从全选切到只选 P2。P1、P3 仅在前次清单中。用下方两个合成目录做体检，看看同样的回执为何能对应不同的目录结果。中途取消没有新回执，不能把它当成空清单。</p>
+      <p>导入自己的测试回执后，点「用前次清单体检」再选择对应目录。只有目录体检会报告所选范围内找不到的路径。浏览器可能跳过文件，也可能选错目录，无法据此判断谁删除了文件。</p>
       <h3>两份回执之间发生了什么？</h3>
       <p>切到「回执对比」，先看潮位表的等长改写，再选「旧版无摘要」。缺乏内容证据时会标为「无法确认」。点中间的箭头可以对调前后顺序。</p>
       <p>点击或拖放到前次、后次卡片，各选一份测试清单。只要一侧写入未完成，就无法确认内容是否变化。两侧都完成且大小和 SHA-256 均相同才标为「内容一致」。只比较记录，不检查目录。切换检查方式会清空输入。</p>
@@ -134,7 +164,7 @@
       <p>点击统计卡筛选，再点一次恢复全部。大小或 SHA-256 不符记为损坏，仅有大小相符无法证明内容完好。待核查包括尚未写完的记录和无法确认的文件。</p>
       <p>重复按内容分组，每组保留一份作比对，其余计为副本。副本也可能属于额外或通过，数字有重叠。</p>
       <h3>4　导出脱敏报告</h3>
-      <p>所有处理都在本页完成。手动导出只生成匿名统计和问题编号。切回示例或关闭页面即可清空已选数据。</p>
+      <p>对比报告只含记录范围和内容证据，体检报告单独列出目录问题。导出使用匿名编号，包含完整结果。切回示例或关闭页面即可清空已选数据。</p>
     </div>
   </dialog>
 </body>

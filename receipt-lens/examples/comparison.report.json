@@ -1,11 +1,12 @@
 {
-  "version": 1,
+  "version": 2,
   "kind": "receipt-comparison",
+  "directoryChecked": false,
   "before": 5,
   "after": 5,
   "counts": {
-    "added": 1,
-    "missing": 1,
+    "afterOnly": 1,
+    "beforeOnly": 1,
     "changed": 1,
     "uncertain": 2,
     "same": 1
@@ -17,7 +18,7 @@
     },
     {
       "id": "F0002",
-      "status": "missing"
+      "status": "beforeOnly"
     },
     {
       "id": "F0003",
@@ -33,7 +34,7 @@
     },
     {
       "id": "F0006",
-      "status": "added"
+      "status": "afterOnly"
     }
   ]
 }

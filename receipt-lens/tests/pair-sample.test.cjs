@@ -93,3 +93,45 @@ test('switching to legacy evidence changes exactly two verdicts and preserves th
   assert.deepEqual(cases(legacy), {...cases(regular), '记录/潮位.csv':'uncertain', '记录/观测札记.md':'uncertain'})
   assert.deepEqual(redactedComparison(regular), require('../examples/comparison.report.json'))
 })
+
+test('分 P 样本按选择生成普通 v1 回执，取消时不会用空清单替代', async () => {
+  const { parseManifest, compareCoverage, redactedComparison, audit } = require('../core.js')
+  const full = ReceiptPartSample('full')
+  const single = ReceiptPartSample('single')
+  const cancelled = ReceiptPartSample('cancelled')
+  assert.equal(cancelled.before,full.before)
+  assert.equal(cancelled.after,null)
+  assert.throws(()=>parseManifest(cancelled.after))
+  assert.equal(full.before,full.after)
+  assert.equal(single.before,full.before)
+  const all = parseManifest(full.before)
+  assert.equal(all.length,3)
+  assert.deepEqual(parseManifest(single.after),[all[1]])
+  const complete = single.directory(true)
+  for (const [{name,file},record] of complete.map((row,i)=>[row,all[i]])) {
+    assert.equal(name,record.name)
+    assert.equal(file.size,record.bytes)
+    assert.equal(createHash('sha256').update(Buffer.from(await file.arrayBuffer())).digest('hex'),record.sha256)
+  }
+  const comparison = compareCoverage(all,parseManifest(single.after))
+  for (const [dir,missing] of [[complete,0],[single.directory(false),2]]) {
+    const scan = await audit(all,dir)
+    assert.equal(scan.missing.length,missing)
+    assert.equal(scan.ok.length,3-missing)
+    assert.deepEqual(redactedComparison(comparison),require('../examples/parts.report.json'))
+  }
+})
+
+test('旧版合成分 P 保持相同范围，去掉摘要只能说明清单是否列出', () => {
+  const { parseManifest, compareCoverage, redactedComparison } = require('../core.js')
+  const {before,after} = ReceiptPartSample('single',true)
+  const result = compareCoverage(parseManifest(before),parseManifest(after))
+  assert.deepEqual(result.counts,{afterOnly:0,beforeOnly:2,changed:0,uncertain:1,same:0})
+  const report = redactedComparison(result)
+  assert.equal(report.directoryChecked,false)
+  assert.deepEqual(report.items.map(item=>item.status),['beforeOnly','uncertain','beforeOnly'])
+  assert.doesNotMatch(JSON.stringify(report),/missing|deleted|added|海岸|\.mp4|[a-f0-9]{64}/)
+  const empty = compareCoverage(parseManifest(before),parseManifest('{"version":1,"files":[]}'))
+  assert.equal(empty.counts.beforeOnly,3)
+  assert.equal(redactedComparison(empty).directoryChecked,false)
+})

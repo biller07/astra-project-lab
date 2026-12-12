@@ -16,3 +16,4 @@ showcase/still-*.png
 test-results/
 *.tmp
 showcase/v3/.build/
+showcase/v6/.build/

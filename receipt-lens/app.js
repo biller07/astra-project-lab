@@ -47,13 +47,13 @@
   }
   document.querySelectorAll('[data-icon]').forEach(el => el.replaceWith(icon(el.dataset.icon)))
   const auditLabels = { ok:'通过', missing:'缺失', damaged:'损坏', extra:'额外', duplicate:'重复', unverified:'待核查' }
-  const pairLabels = { added:'新增', missing:'缺失', changed:'内容变化', uncertain:'无法确认', same:'内容一致' }
-  const pairIcons = {added:'extra', missing:'missing', changed:'damaged', uncertain:'unverified', same:'ok'}
+  const pairLabels = { afterOnly:'仅在后次', beforeOnly:'仅在前次', changed:'内容变化', uncertain:'无法确认', same:'内容一致' }
+  const pairIcons = {afterOnly:'next', beforeOnly:'back', changed:'damaged', uncertain:'unverified', same:'ok'}
   let labels = auditLabels, comparing = false, pair
   const order = ['missing', 'damaged', 'unverified', 'extra', 'duplicate', 'ok']
   const pageSize = 40
   let rows = [], page = 0, filter = '', report
-  let task, waiting, playTimer, playing = false
+  let task, waiting, playTimer, playing = false, forwarded, proofRun, proofReport
   const showError = text => {
     $('message').hidden = !text
     $('message').textContent = text
@@ -255,8 +255,12 @@
       if (signal.aborted) return
       const matches = directory.filter(row => row.name === sheet.name)
       if (matches.length > 1) throw Error('目录中有多份同名清单，请检查后重试。')
-      if (matches.length && (await readManifest(matches[0].file)).text !== sheet.text)
-        throw Error('目录中的同名清单与导入内容不同，已暂停。请重新选择对应的目录和清单。')
+      if (matches.length) {
+        const found = await readManifest(matches[0].file)
+        // A transfer retains normalized fields only. Direct imports can compare the raw JSON.
+        if (sheet.transferred ? JSON.stringify(found.entries) !== JSON.stringify(sheet.entries) : found.text !== sheet.text)
+          throw Error('目录中的同名清单与导入内容不同，已暂停。请重新选择对应的目录和清单。')
+      }
       if (signal.aborted) return
       const files = directory.filter(row => row.name !== sheet.name)
       activity('正在核对文件', '', true)
@@ -302,17 +306,87 @@
 
   // Only normalized entries are retained. Replacing one demo side discards both samples.
   const sides = ['left', 'right']
+  const stages = ['full','single','cancelled']
+  function clearProof() {
+    proofRun?.abort()
+    proofRun = proofReport = null
+    $('proof').hidden = $('proof-line').hidden = $('export-proof').hidden = true
+    $('proof-result').textContent = ''
+    for (const id of ['complete-dir','partial-dir']) $(id).setAttribute('aria-pressed','false')
+  }
+  async function checkSampleDirectory(complete) {
+    if (!pair?.parts || !pair.right) return
+    proofRun?.abort()
+    proofRun = new AbortController()
+    const {signal} = proofRun
+    proofReport = null
+    $('proof-line').hidden = false
+    $('proof-line').removeAttribute('data-verdict')
+    $('export-proof').hidden = true
+    $('proof-result').textContent = '正在按全选清单核对示例目录…'
+    $('complete-dir').setAttribute('aria-pressed',String(complete))
+    $('partial-dir').setAttribute('aria-pressed',String(!complete))
+    try {
+      const full = ReceiptLens.parseManifest(pair.parts.before)
+      const checked = await ReceiptLens.audit(full, pair.parts.directory(complete), {signal})
+      if (signal.aborted) return
+      proofReport = ReceiptLens.redacted(checked)
+      const missing = checked.missing.length
+      const note = missing ? '未找到 ' + checked.missing.map(r => r.name).join('、') : '路径齐全'
+      const details = checked.unverified.length || checked.damaged.length ? '有项目待核查。'
+        : pair.legacy ? '旧版仅核对大小。' : '已找到的文件均通过摘要核对。'
+      $('proof-line').dataset.verdict = checked.ok.length === full.length ? 'complete' : 'review'
+      $('proof-result').replaceChildren(
+        node('strong','', '目录体检 · 实有 ' + checked.actual + ' 项，缺失 ' + missing + ' 项'),
+        node('span','',note + '。' + details)
+      )
+      $('export-proof').hidden = false
+    } catch {
+      if (!signal.aborted) $('proof-result').textContent = '示例目录未能核对，请重试。'
+    }
+  }
+  $('complete-dir').onclick = () => checkSampleDirectory(true)
+  $('partial-dir').onclick = () => checkSampleDirectory(false)
+  $('audit-earlier').onclick = () => {
+    if (!pair?.left?.entries || pair.demo || !pair.right?.entries) return
+    forwarded = {name:pair.left.title, entries:pair.left.entries, transferred:true}
+    location.hash = 'audit'
+  }
+  function comparisonHint(counts) {
+    const oneSided = counts.beforeOnly || counts.afterOnly
+    if (pair.parts) {
+      const scope = oneSided ? 'P1、P3 只在全选清单里。单选 P2 时，回执只列 P2，无法判断另外两项是否还在。'
+        : '两份清单都列出 3 个分 P。切到「只选 P2」观察记录范围的变化。'
+      return scope + (pair.legacy ? ' 旧版没有摘要，同名同大小仍无法确认内容。' : '')
+    }
+    if (!pair.demo) {
+      return oneSided ? '两份清单的记录范围不同。B 站分 P 选择或文件改名都可能造成差异，无法据此判断文件是否被删除。'
+        : '这里只比较记录。缺少任一侧摘要时，大小相同仍无法确认内容一致。'
+    }
+    return pair.legacy ? '移除摘要后，潮位表和观测札记都变为「无法确认」。文件大小和修改时间相同也不能证明内容一致。'
+      : '潮位表两次都是 956 B，只有 1 个字节不同。切到「旧版无摘要」看看还能确认什么。'
+  }
   function renderPair() {
+    clearProof()
     const ready = sides.every(k => pair[k]?.entries)
+    const cancelled = pair.selection === 'cancelled'
+    $('scenarios').hidden = !pair.demo
+    $('part-range').hidden = !pair.parts
+    for (const stage of stages) $(stage).setAttribute('aria-pressed',String(pair.selection === stage))
     $('swap').disabled = !ready
     for (const side of sides) {
       const source = pair[side]
       $('source-' + side).textContent = source?.entries
         ? source.title + ' · ' + source.entries.length + ' 项'
-        : source?.error ? '请重新选择' : source ? '读取中…' : '点击或拖入 JSON'
+        : cancelled ? '已取消 · 无新回执' : source?.error ? '请重新选择' : source ? '读取中…' : '点击或拖入 JSON'
     }
     if (!ready) {
       clearResults()
+      if (cancelled) {
+        activity('归档中途取消，未生成后次回执','只有前次清单，无法对比。重新选择分 P 后可模拟重试。')
+        $('cancel').textContent = '重试只选 P2'
+        return
+      }
       const invalid = sides.find(k => pair[k]?.error)
       const busy = sides.some(k => pair[k]?.loading)
       activity(invalid ? '回执未能读取' : busy ? '正在读取回执' : '还需一份回执',
@@ -320,7 +394,7 @@
           '请在上方选择' + (pair.left ? '后' : '前') + '次回执。两份都就绪后才开始对比。')
       return
     }
-    const data = ReceiptLens.compareReceipts(pair.left.entries, pair.right.entries)
+    const data = ReceiptLens.compareCoverage(pair.left.entries, pair.right.entries)
     report = ReceiptLens.redactedComparison(data)
     rows = data.rows.map(({name, before, after, status, reason}) => ({
       name, sides: [before, after], keys: [status], reasons: [reason]
@@ -328,21 +402,32 @@
     $('with-hashes').setAttribute('aria-pressed', String(!pair.legacy))
     $('legacy').setAttribute('aria-pressed', String(!!pair.legacy))
     $('context').classList.remove('good')
-    const message = !pair.demo ? '按两次回执中的记录判断。缺少任一侧摘要时，大小相同仍无法确认内容一致。'
-      : pair.legacy ? '移除摘要后，潮位表和观测札记都变为「无法确认」。文件大小和修改时间相同也不能证明内容一致。'
-      : '潮位表两次都是 956 B，只有 1 个字节不同。切到「旧版无摘要」看看还能确认什么。'
-    showTable(data.counts, '前次 ' + data.before + ' 项 · 后次 ' + data.after + ' 项', message, pair.demo)
+    showTable(data.counts, '前次 ' + data.before + ' 项 · 后次 ' + data.after + ' 项', comparisonHint(data.counts), pair.demo)
+    if (pair.parts || (!pair.demo && data.counts.beforeOnly)) {
+      $('proof').hidden = false
+      $('proof-buttons').hidden = !pair.parts
+      $('audit-earlier').hidden = !!pair.parts
+      $('proof-note').textContent = pair.parts ? '用同一份全选清单，分别核对两个合成目录。'
+        : '前次有 ' + data.counts.beforeOnly + ' 项未在后次列出。点击后请另选对应目录。'
+    }
   }
-  async function pairSample(legacy = false) {
-    const state = pair = {demo:true, legacy, reversed:pair?.demo && pair.reversed}
+  async function pairSample(legacy = false, selection = 'single') {
+    const parts = location.hash === '#parts'
+    const reversed = !!pair?.demo && !!pair.parts === parts && selection !== 'cancelled' && pair.reversed
+    const state = pair = {demo:true, legacy, reversed, selection:parts ? selection : null}
+    clearProof()
     showError('')
     clearResults()
     $('activity').hidden = true
     try {
-      const {before, after} = await ReceiptPairSample(legacy)
+      if (parts) state.parts = ReceiptPartSample(selection, legacy)
+      const {before, after} = state.parts || await ReceiptPairSample(legacy)
       if (pair !== state) return
-      state[state.reversed ? 'right' : 'left'] = {title:'写入中断', entries:ReceiptLens.parseManifest(before)}
-      state[state.reversed ? 'left' : 'right'] = {title:'重试结束', entries:ReceiptLens.parseManifest(after)}
+      state[state.reversed ? 'right' : 'left'] = {title:parts ? '全选 3 P' : '写入中断', entries:ReceiptLens.parseManifest(before)}
+      if (after !== null) state[state.reversed ? 'left' : 'right'] = {
+        title:parts ? selection === 'full' ? '全选 3 P' : '只选 P2' : '重试结束',
+        entries:ReceiptLens.parseManifest(after)
+      }
       renderPair()
     } catch {
       if (pair === state) showError('无法加载示例，请检查示例文件是否完整。')
@@ -392,14 +477,21 @@
     pair.reversed = !pair.reversed
     renderPair()
   }
-  $('legacy').onclick = () => pairSample(true)
-  $('with-hashes').onclick = () => pairSample()
+  $('legacy').onclick = () => pairSample(true,pair.selection)
+  $('with-hashes').onclick = () => pairSample(false,pair.selection)
+  for (const stage of stages) $(stage).onclick = () => pairSample(pair.legacy,stage)
 
   function mode() {
     task?.abort()
+    clearProof()
     stopPlay()
     waiting = pair = null
-    comparing = location.hash === '#compare'
+    comparing = ['#compare','#parts'].includes(location.hash)
+    const transfer = location.hash === '#audit' && forwarded
+    forwarded = null
+    const parts = location.hash === '#parts'
+    $(parts ? 'parts-link' : 'coast').setAttribute('aria-current','page')
+    $(parts ? 'coast' : 'parts-link').removeAttribute('aria-current')
     labels = comparing ? pairLabels : auditLabels
     $('drop').hidden = true
     $('source-left').textContent = $('source-right').textContent = ''
@@ -409,9 +501,18 @@
     $(comparing ? 'pair-mode' : 'audit-mode').setAttribute('aria-current','page')
     $(comparing ? 'audit-mode' : 'pair-mode').removeAttribute('aria-current')
     $('result-title').textContent = comparing ? '对比结果' : '体检结果'
+    $('detail-title').textContent = comparing ? '回执明细' : '文件明细'
+    $('export').replaceChildren(icon('download'), comparing ? '导出脱敏对比报告' : '导出脱敏报告')
     $('column-left').textContent = comparing ? '前次回执' : '清单大小'
     $('column-right').textContent = comparing ? '后次回执' : '实际大小'
     document.title = 'Receipt Lens · ' + (comparing ? '回执对比' : '归档体检')
+    if (transfer) {
+      clearResults()
+      showError('')
+      waiting = {sheet:transfer}
+      activity('前次清单已就绪 · 共 ' + transfer.entries.length + ' 项','请选择要核对的目录。将按前次完整清单检查目录中的文件。')
+      return
+    }
     return comparing ? pairSample() : reset()
   }
   $('play').onclick = async () => {
@@ -431,7 +532,7 @@
   }
   $('before').onclick = () => reset(false)
   $('after').onclick = () => reset(true)
-  $('reset').onclick = $('cancel').onclick = () => comparing ? pairSample() : reset()
+  $('reset').onclick = $('cancel').onclick = () => comparing ? pairSample(!!pair?.legacy) : reset()
   $('filter').onclick = () => select('')
   $('query').oninput = () => { page = 0; renderList() }
   $('prev').onclick = () => { page--; renderList() }
@@ -449,6 +550,10 @@
       return { name:relative.slice(relative.indexOf('/') + 1).normalize('NFC'), file }
     })
     event.target.value = ''
+    if (!directory.length) {
+      showError('没有收到目录中的文件，请重新选择。尚未核对新目录。')
+      return
+    }
     imported({directory})
   }
   function isFileDrag(e) { return e.dataTransfer.types.includes('Files') }
@@ -468,15 +573,17 @@
   })
   $('help').onclick = () => $('guide').showModal()
   $('close').onclick = () => $('guide').close()
-  $('export').onclick = () => {
-    if (!report) return
-    const url = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2)], {type:'application/json'}))
+  function download(data) {
+    if (!data) return
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type:'application/json'}))
     const a = node('a')
     a.href = url
-    a.download = comparing ? 'receipt-lens-report-comparison.json' : 'receipt-lens-report.json'
+    a.download = data.kind === 'receipt-comparison' ? 'receipt-lens-report-comparison.json' : 'receipt-lens-report.json'
     a.click()
     setTimeout(() => URL.revokeObjectURL(url), 30000)
   }
+  $('export').onclick = () => download(report)
+  $('export-proof').onclick = () => download(proofReport)
   window.addEventListener('hashchange', mode)
   mode()
 })()

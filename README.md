@@ -1,12 +1,12 @@
 # Astra Project Lab · 十个可复现实验
 
-[在线体验](https://biller07.github.io/astra-project-lab/) · [先猜再验证 · 3 题](showcase/v3/v3-replay.html#predict) · [30 秒短片](showcase/v3/v3-replay.mp4) · [逐帧对比](showcase/v3/v3-replay.html) · [首版短片](showcase/build-notes.mp4) · [本地入口](index.html) · [English](#english)
+[在线体验](https://biller07.github.io/astra-project-lab/) · [38 秒路线短片](showcase/v6/routes.mp4) · [逐轮试跑](showcase/v6/routes.html) · [先猜再验证 · 3 题](showcase/v3/v3-replay.html#predict) · [30 秒短片](showcase/v3/v3-replay.mp4) · [逐帧对比](showcase/v3/v3-replay.html) · [首版短片](showcase/build-notes.mp4) · [本地入口](index.html) · [English](#english)
 
 一次重试会不会重复写入？两份大小一样的文件，如何找出改动？最短的路线一定代价最低吗？这里把五组问题做成十个可以自己验证的项目。
 
-![程序生成的牡丹瓷与花瓣分层示意](showcase/cover.png)
+![加权网格中一条跨越七格沙地的路线](showcase/v6/cover.png)
 
-**快速开始**　下载解压本仓库，在桌面浏览器打开根目录的 `index.html`。八个独立工具可以离线打开。ClipLoom 和 Pocket Peony 各有自己的仓库和发布包，点对应链接前往 GitHub。两支短片分别为 30 秒和 28 秒，均为无声 MP4，自带中文解说文字。
+**快速开始**　下载解压本仓库，在桌面浏览器打开根目录的 `index.html`。八个独立工具可以离线打开。ClipLoom 和 Pocket Peony 各有自己的仓库和发布包，点对应链接前往 GitHub。三支短片分别为 38 秒、30 秒和 28 秒，均为无声 MP4，自带中文解说文字。
 
 | 项目 | 动手试一遍 | 可以检查的结果 |
 |---|---|---|
@@ -20,6 +20,12 @@
 | 08 [Queue Clinic](queue-clinic/) | 让第一个确认丢失，步进到重试 | 观察写入次数、重投和确认时间 |
 | 09 [Trace Studio](trace-studio/) | 导入两版样本，导出 SVG 回放 | 排除失败项，检查同名用例是否配对 |
 | 10 [Route Race](route-race/) | 在加权网格下比较三种路径搜索 | 同时观察步数、总代价与访问节点 |
+
+## 1.4.0 多走几步要多付多少？
+
+- [路线讲解与交互回放](showcase/v6/routes.html)从 R010 开始。BFS 走 26 步，花 54 点。A* 虽然多走 6 步，却避开了 6 格沙地，一共省了 18 点。Dijkstra 走 28 步，代价也是 36 点。点「逐轮复验」选 R023，看看同一条路径能否对应不同的扩展数。108 张合成地图来自 1.3.0 的固定研究，讲解按现象选例。[复验方法](showcase/v6/README.md) · [字幕](showcase/v6/routes.zh-Hans.vtt)
+- 在[分 P 对照](receipt-lens/index.html#parts)中保留同一对回执，切换「目录含 3 P」和「目录仅含 P2」。两项始终只在前次回执出现，实际目录体检却分别缺失 0 项和 2 项。脱敏对比报告改用 v2，目录报告继续用 v1。[迁移说明](receipt-lens/README.md#脱敏报告与接口兼容)
+- [ClipLoom 0.5.0](https://github.com/biller07/cliploom/releases/tag/v0.5.0)支持按原始 B 站回执在 Mac 上离线核对。[Pocket Peony 1.0.3](https://github.com/biller07/pocket-peony/releases/tag/v1.0.3)让窄屏访客边调花瓣间距边看模型。
 
 ## 1.3.0 先做判断，再看证据
 
@@ -47,7 +53,7 @@
 
 ## 验证及演示数据
 
-用支持 IANA 时区的 Python 3.10+ 及 Node.js 22+，运行 `python3 -B check.py` 检查八个目录的离线测试、网页引用和跨项目数据。运行 `node --test showcase/v3/*.test.cjs` 检查视频和交互版。另装 Playwright 和桌面 Chrome 后可运行 `node gallery-smoke.cjs`，测试三种视口、筛选、短片播放、OBJ 下载及跨页面回放。各项目的使用说明列出具体测试边界。
+用支持 IANA 时区的 Python 3.10+ 及 Node.js 22+，运行 `python3 -B check.py` 检查八个目录的离线测试、网页引用和跨项目数据。运行 `node --test showcase/v3/*.test.cjs showcase/v6/*.test.cjs` 检查视频和交互版。另装 Playwright 和桌面 Chrome 后可运行 `node gallery-smoke.cjs`，测试三种视口、筛选、短片播放、OBJ 下载及跨页面回放。各项目的使用说明列出具体测试边界。
 
 要单独复核两组工具的衔接，运行 `node --test integration.test.cjs`。测试会重新生成队列模拟日志并逐字节对照面试题，还会从 Route Race 生成 4 种地图预设与 4 个种子组合的回放，交给 Trace Studio 独立复算。另测不可达和手工编辑的地图。预设可能忽略种子，16 组输入不代表 16 张不同地图。另有 108 份预先固定的地图，逐一在两端核对六次搜索的路径代价、步数、访问和扩展节点数。队列排错题还会将三组模拟提交与当前内容交给 Receipt Lens 核对。测试只使用本地合成数据。
 
@@ -57,6 +63,6 @@
 
 ## English
 
-Ten small projects, five pairs of engineering questions. Download and extract this repository, then open `index.html`. Eight browser demos work locally. The two separately released projects are linked above. Try [three prediction questions](showcase/v3/v3-replay.html#predict) before watching the 30-second comparison. Both silent films include Chinese captions. The code and fixtures are intended for reproducible practice. Results on the fixed examples are not predictions of real-world performance.
+Ten small projects, five pairs of engineering questions. Download and extract this repository, then open `index.html`. Eight browser demos work locally. The two separately released projects are linked above. Try [three prediction questions](showcase/v3/v3-replay.html#predict) before watching the 30-second comparison. Explore [108 weighted maps](showcase/v6/routes.html) or [compare receipt coverage with two directories](receipt-lens/index.html#parts). All three silent films include Chinese captions. The code and fixtures are intended for reproducible practice. Results on the fixed examples are not predictions of real-world performance.
 
 MIT for original code. See individual license and source notes for details.

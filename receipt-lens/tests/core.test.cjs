@@ -72,7 +72,7 @@ test("before and after: missing, different length, equal-length mutation, extra,
     expected: 4, actual: 4, ok: 1, missing: 1, damaged: 2, extra: 1, duplicate: 1, unverified: 0
   });
   assert.deepEqual(names(before.ok), ["one"]);
-  assert.deepEqual(before.missing, [{ name: "three", bytes: null, expectedBytes: 2, reason: "文件不存在" }]);
+  assert.deepEqual(before.missing, [{ name: "three", bytes: null, expectedBytes: 2, reason: "所选目录中未找到该路径" }]);
   assert.deepEqual(before.damaged, [
     { name: "two", bytes: 1, expectedBytes: 2, reason: "大小不符" },
     { name: "four", bytes: 2, expectedBytes: 2, reason: "内容校验不符" }
