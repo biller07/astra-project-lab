@@ -1,6 +1,30 @@
 # Deadline Lab
 
-Explore skipped and repeated times in an offline daylight saving exercise. Inspect each UTC round trip, then try the separate deadline benchmark with two fixed sets of 16 synthetic timelines.
+Explore skipped and repeated times offline. Download a single synthetic deadline as an iCalendar file only when its UTC instant is unambiguous and its notice is still valid. The two fixed benchmarks each contain 16 separate synthetic timelines.
+
+## 两个 02:25，哪个能写进日历？
+
+保留整个目录，用现代浏览器直接打开[截止时点导出练习](calendar.html)。也可从[评测首页](index.html)点「导出练习」。页面只使用 10 条合成公告，离线运行，无需安装或启动服务。
+
+1. 保持第一个模拟核对时间。依次点前三条，比较 2027 年 4 月 4 日墨尔本的两个 02:25。只写地区名时有两个 UTC 候选，按钮停用。写明 `+11:00` 或 `+10:00` 后，分别对应 UTC 前一天的 15:25 或 16:25。
+2. 选「02:25 · +10:00」，预览应显示 `DTSTART:20270403T162500Z`。点「下载投稿截止 .ics」才会生成这一份文件。可用纯文本查看，不需要导入日历。
+3. 切到第二个核对时间。较早的 02:25 已到点，较晚的仍可导出。只有地区名的一条仍有歧义，无法凭剩余时间猜选。再试「跳过的钟面」和「未写时区」，对比零个候选和无法计算的区别。
+4. 切回第一个核对时间，点「原公告」再点「核对更正公告」。原日期已失效，更正后的投稿截止在 UTC 上跨回上一年，秒数仍为 09。撤回的公告也不能导出。
+
+每份文件只有一个投稿截止时点 `DTSTART`。时间戳 `DTSTAMP` 取自所选的模拟核对时间。文件没有结束时间、提醒、收件人或邀请。页面只请求浏览器保存文件，不会启动日历、查询系统日程或确认导入。两个核对时间都已固定，允许导出的样例分别有 4 条和 2 条。两组练习均不计入评测。
+
+### 离线核对导出条件
+
+在本目录运行。Python 3.9+ 使用本机 IANA 时区库。可选的 Node.js 18+ 检查只用内置模块，在内存里读取浏览器生成逻辑的结果。
+
+```sh
+python3 -B calendar_lab.py
+python3 -B -m unittest
+python3 -B build_demo.py --check
+node test_ics.cjs
+```
+
+查看[合成公告](calendar_inputs.json)、[候选与拦截原因](calendar-data.js)和[文件核算方法](SOURCES.md)。练习只支持明确标记的一对一更正，所有公告都假设已在第一个核对时间前发布。它不根据真实日期或后续消息更新。
 
 ## 先试一道夏令时题
 
@@ -67,7 +91,7 @@ python3 -B -m unittest -v
 python3 -B build_demo.py --check
 ```
 
-命令行不指定 `--set` 时沿用原始组。`--zone` 只改变展示时区，默认墨尔本。`--demo` 导出所选组的完整对照数据。`python3 -B build_demo.py` 分别生成两组评测的 [report.js](report.js) 和独立练习的 [clock-data.js](clock-data.js)，`--check` 只读核验两份输出。
+命令行不指定 `--set` 时沿用原始组。`--zone` 只改变展示时区，默认墨尔本。`--demo` 导出所选组的完整对照数据。`python3 -B build_demo.py` 生成评测的 [report.js](report.js)、夏令时练习的 [clock-data.js](clock-data.js) 和导出练习的 [calendar-data.js](calendar-data.js)。`--check` 只读核验三份输出。
 
 ### 输入约定
 

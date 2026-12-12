@@ -1,0 +1,54 @@
+[
+  {
+    "id": "early",
+    "title": "灯语装置 · 第一次读数",
+    "stamp": "2027-04-04T02:25+11:00"
+  },
+  {
+    "id": "repeat",
+    "title": "灯语装置 · 只给地区",
+    "stamp": "2027-04-04T02:25[Australia/Melbourne]"
+  },
+  {
+    "id": "late",
+    "title": "灯语装置 · 第二次读数",
+    "stamp": "2027-04-04T02:25+10:00"
+  },
+  {
+    "id": "gap",
+    "title": "海雾展 · 跳过的时间",
+    "stamp": "2027-10-03T02:25[Australia/Melbourne]"
+  },
+  {
+    "id": "normal",
+    "title": "海雾展 · 正常时间",
+    "stamp": "2027-10-03T03:25[Australia/Melbourne]"
+  },
+  {
+    "id": "floating",
+    "title": "拾光册 · 漏写时区",
+    "stamp": "2027-02-14T20:30"
+  },
+  {
+    "id": "old",
+    "title": "风铃展 · 原公告",
+    "stamp": "2027-01-03T08:05:09+09:00"
+  },
+  {
+    "id": "new",
+    "title": "风铃展 · 更正公告",
+    "stamp": "2027-01-01T08:05:09[Asia/Tokyo]",
+    "replaces": "old"
+  },
+  {
+    "id": "closed",
+    "title": "雪线画册 · 到点关闭",
+    "stamp": "2026-12-13T12:00+11:00"
+  },
+  {
+    "id": "withdrawn",
+    "title": "微光剧场 · 公告撤回",
+    "stamp": "2027-05-01T14:15Z",
+    "withdrawn": true
+  }
+]

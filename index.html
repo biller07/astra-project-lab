@@ -48,20 +48,20 @@ footer{border-top:1px solid #bcc6b8;border-bottom:0;color:#536456;margin:18px 0 
 #films .links{margin:0;padding:6px 0;gap:6px 20px;font-size:14px}
 #films small{min-width:5.3em;color:#a33e22;font-weight:650}
 #peony{display:inline-flex;align-items:center;min-height:44px}
-#pairLesson,#ruleLesson{background:#d8e8df}
-#pairLesson:is(:hover,:focus-visible),#ruleLesson:is(:hover,:focus-visible){background:#163f36}
+.choices a.new{background:#d8e8df}
+.choices a.new:is(:hover,:focus-visible){background:#163f36}
 @media(max-width:530px){footer span{display:block;margin-bottom:6px}section .links{font-size:13px;gap:12px}#peony{padding-inline:12px}#films small{width:100%}#films .links{gap:5px 13px;padding:8px 0}}
 @media(max-width:900px){.choices{grid-template-columns:repeat(2,minmax(0,1fr))}.choices a{min-height:92px}.choices a.narrow{display:flex}.choices a.wide{display:none}}
 @media(max-width:530px){.choices{grid-template-columns:1fr;gap:7px}.choices a{padding:12px 14px;gap:3px;min-height:0;font-size:15px}}
 </style>
 <main>
-<header><strong>Astra Project Lab</strong><small>FIELD NOTES &nbsp; / &nbsp; VOL. 10</small><a href="README.md">使用说明 ↗</a></header>
+<header><strong>Astra Project Lab</strong><small>FIELD NOTES &nbsp; / &nbsp; VOL. 11</small><a href="README.md">使用说明 ↗</a></header>
 <section>
 <div>
-<div class="tag">10 PROJECTS &nbsp; / &nbsp; v1.8.0</div>
+<div class="tag">10 PROJECTS &nbsp; / &nbsp; v1.9.0</div>
 <h1>从上次的角度，<br><em>继续赏花。</em></h1>
 <p>一张 PNG 里藏着花瓣层数、釉色和视角。点「亲手试一试」，选分层卡，预览后按 Esc。再预览并应用，按一下 ←，看看仰角有没有变。</p>
-<div class="links"><a id="peony" href="showcase/v10/peony.html">亲手转动瓷花 →</a><a href="#catalog">全部项目 ↓</a><a href="#films">往期短片</a></div>
+<div class="links"><a id="peony" href="showcase/v10/peony.html">亲手转动瓷花 →</a><a href="#practice-set">本期练习 ↓</a><a href="#catalog">全部项目 ↓</a><a href="#films">往期短片</a></div>
 </div>
 <figure>
 <video aria-label="一张花卡，还能转吗？42 秒，中文字幕，无声" controls playsinline preload="metadata" poster="showcase/v10/cover.png" src="showcase/v10/peony.mp4"></video>
@@ -69,15 +69,18 @@ footer{border-top:1px solid #bcc6b8;border-bottom:0;color:#536456;margin:18px 0 
 </figure>
 </section>
 <aside id="practice-set" aria-labelledby="practice-title">
-<h2 id="practice-title">先猜，再查证据 <small>六个练习 · 任选一题</small></h2>
+<h2 id="practice-title">先猜，再查证据 <small>九个练习 · 前三题为本期新增</small></h2>
 <div class="choices">
-<a id="pairLesson" href="arch-studio/pairs.html"><small>01　逐对装配</small>只差最后一块拱顶石，缺口有多宽？</a>
-<a id="ruleLesson" href="hack-window/eligibility.html"><small>02　参赛条件</small>可以委托报名，就能代签声明吗？</a>
-<a href="receipt-lens/recovery.html"><small>03　归档中断</small>重试成功，第二张色卡和原来一样吗？</a>
-<a href="deadline-lab/clock.html"><small>04　时区换算</small>同一天的 02:25，可能出现两次吗？</a>
-<a href="interview-replay/remote.html"><small>05　远端超时</small>没收到回复，能直接重发吗？</a>
-<a class="wide" href="trace-studio/examples/r010-weighted.svg"><small>06　静态寻路图</small>多走六步，为什么反而更省？</a>
-<a class="narrow" href="trace-studio/examples/r010-weighted-tall.svg"><small>06　静态寻路图</small>多走六步，为什么反而更省？</a>
+<a class="new" href="receipt-lens/index.html#locations"><small>01　文件去向</small>文件名变了，怎样核实内容还在？</a>
+<a class="new" href="deadline-lab/calendar.html"><small>02　日历导出</small>两次 02:25，日历该记哪一次？</a>
+<a class="new" href="queue-clinic/race.html"><small>03　并发写入</small>两份确认，究竟写入了几次？</a>
+<a id="pairLesson" href="arch-studio/pairs.html"><small>04　逐对装配</small>只差最后一块拱顶石，缺口有多宽？</a>
+<a id="ruleLesson" href="hack-window/eligibility.html"><small>05　参赛条件</small>可以委托报名，就能代签声明吗？</a>
+<a href="receipt-lens/recovery.html"><small>06　归档中断</small>重试成功，第二张色卡和原来一样吗？</a>
+<a href="deadline-lab/clock.html"><small>07　时区换算</small>同一天的 02:25，可能出现两次吗？</a>
+<a href="interview-replay/remote.html"><small>08　远端超时</small>没收到回复，能直接重发吗？</a>
+<a class="wide" href="trace-studio/examples/r010-weighted.svg"><small>09　静态寻路图</small>多走六步，为什么反而更省？</a>
+<a class="narrow" href="trace-studio/examples/r010-weighted-tall.svg"><small>09　静态寻路图</small>多走六步，为什么反而更省？</a>
 </div>
 </aside>
 <nav id="catalog" aria-label="筛选方向"></nav><div id="list"></div>
@@ -94,13 +97,13 @@ footer{border-top:1px solid #bcc6b8;border-bottom:0;color:#536456;margin:18px 0 
 const names=['全部','归档','3D 文旅','赛事数据','面试与系统','可视化']
 const records=[
 ['ClipLoom','抖音与 B 站本地归档','核对分 P 回执，把缺失项与需要复查的文件分开。','https://github.com/biller07/cliploom/releases/latest'],
-['Receipt Lens','只读归档体检','两次清单少了两个分 P，怎样核实文件还在不在？','receipt-lens'],
-['Pocket Peony','双语牡丹瓷展台','保存一张瓷花观赏卡，再用 PNG 把原视角带回展台。','https://github.com/biller07/pocket-peony/releases/latest'],
+['Receipt Lens','只读归档体检','核对同名反例，看看为什么一份文件会对应两个缺失路径。','receipt-lens'],
+['Pocket Peony','双语牡丹瓷展台','从原始观赏卡恢复视角，把分层的瓷花导出为 OBJ。','https://github.com/biller07/pocket-peony/releases/latest'],
 ['Arch Studio','参数化拱桥','从桥座逐对放入拱石，切换视角，量出拱顶缺口。','arch-studio'],
 ['Hack Window','线上赛事筛选','从六份合成公告中找出费用、到场和代理条款的冲突。','hack-window'],
-['Deadline Lab','截止时间评测','复盘两次误报，找出更正公告中失效的时间。','deadline-lab'],
+['Deadline Lab','截止时间评测','核查时区偏移和更正公告，导出单个有效的合成截止时点。','deadline-lab'],
 ['Interview Replay','技术面试复盘','查业务回执与文件摘要，分清重复提交和内容变化。','interview-replay'],
-['Queue Clinic','消息队列故障演练','写入中断后，三种策略都收到确认，业务各提交了几次？','queue-clinic'],
+['Queue Clinic','消息队列故障演练','改变两个消费者的先后顺序，比较重复、冲突和实际提交。','queue-clinic'],
 ['Trace Studio','基准测试回放','导入路线实验，逐步重放同一张地图的六次搜索。','trace-studio'],
 ['Route Race','加权网格寻路','进入种子对照，找出步数更少、代价却更高的路线。','route-race']
 ]

@@ -7,6 +7,7 @@ import subprocess
 import sys
 
 import clock_lab
+import calendar_lab
 
 ROOT = Path(__file__).resolve().parent
 
@@ -25,7 +26,9 @@ def main():
     payload = json.dumps(reports, ensure_ascii=False, indent=2)
     expected = "// Derived from synthetic fixtures by build_demo.py.\nconst DATA = " + payload + ";\n"
     clocks = json.dumps(clock_lab.exercise(), ensure_ascii=False, indent=2)
+    exports = json.dumps(calendar_lab.exercise(), ensure_ascii=False, indent=2)
     outputs = {"report.js": expected,
+               "calendar-data.js": "// Synthetic evidence only. No ICS files.\nconst CALENDAR = " + exports + ";\n",
                "clock-data.js": "// Separate practice, no benchmark scores.\nconst CLOCKS = " + clocks + ";\n"}
     for name, content in outputs.items():
         target = ROOT / name

@@ -143,6 +143,34 @@
     return Array.from(state, word => word.toString(16).padStart(8, "0")).join("");
   }
 
+  // Each byte-count/digest bucket is a set on each side, never a list of
+  // pairings. An unreadable extra may hide another candidate of the same size.
+  function locate(result, byName, actual, needed) {
+    const buckets = new Map(), unreadable = new Set();
+    const hints = { groups: [], unmatched: [], noDigest: [], incomplete: [] };
+    for (const category of ["missing", "damaged"]) {
+      for (const { name } of result[category]) {
+        const want = byName.get(name);
+        if (want.pending || !want.sha256) { hints.noDigest.push(name); continue; }
+        const key = want.bytes + ":" + want.sha256;
+        if (!buckets.has(key)) buckets.set(key, { bytes: want.bytes, sources: [], extras: [] });
+        buckets.get(key).sources.push(name);
+      }
+    }
+    if (!buckets.size) return hints;
+    for (const row of actual) {
+      if (byName.has(row.name) || (row.bytes !== null && !needed.has(row.bytes))) continue;
+      if (!row.readable || !row.hash) { unreadable.add(row.bytes); continue; }
+      buckets.get(row.bytes + ":" + row.hash)?.extras.push(row.name);
+    }
+    for (const { bytes, sources, extras } of buckets.values()) {
+      const incomplete = unreadable.has(null) || unreadable.has(bytes);
+      if (extras.length) hints.groups.push({ sources: sources.sort(), extras: extras.sort(), incomplete });
+      else for (const name of sources) (incomplete ? hints.incomplete : hints.unmatched).push(name);
+    }
+    return hints;
+  }
+
   async function audit(entries, files, { onProgress, signal } = {}) {
     checkAbort(signal);
     const expected = uniqueRows(entries, entry);
@@ -163,7 +191,8 @@
       expected: expected.length, actual: actual.length, ok: [], missing: [],
       damaged: [], extra: [], duplicate: [], unverified: []
     };
-    const seen = new Set();
+    const seen = new Set(actual.map(row => row.name));
+    const needed = new Set(expected.filter(e => !e.pending && e.sha256 && !seen.has(e.name)).map(e => e.bytes));
     const groups = new Map();
     let done = 0;
     function progress() {
@@ -171,28 +200,45 @@
       checkAbort(signal);
     }
     progress();
-    for (const { name, file, bytes } of actual) {
+    // Check listed paths first so only a verified anomaly can request more I/O.
+    // Keep the original directory order when emitting the v1 rows and anonymous IDs.
+    for (const listed of [true, false]) {
+      for (const row of actual) {
+        const { name, file, bytes } = row;
+        const want = byName.get(name);
+        if (!!want !== listed) continue;
+        const full = frequencies.get(bytes) > 1 || (want?.sha256 && want.bytes === bytes && !want.pending);
+        const probe = () => read(bytes ? file.slice(0, 1) : file, Math.min(bytes, 1), signal);
+        row.readable = bytes !== null;
+        if (row.readable) {
+          try {
+            if (full) row.hash = await digest(file, bytes, signal);
+            else if (!want && needed.has(bytes)) {
+              try { row.hash = await digest(file, bytes, signal); }
+              catch {
+                // Preserve the original one-byte access verdict on a failed optional
+                // hash. An incomplete read can never establish a location hint.
+                checkAbort(signal);
+                await probe();
+              }
+            } else await probe();
+            if (want?.modified !== undefined && !want.sha256) row.modified = file.lastModified;
+          } catch {
+            row.readable = false;
+          }
+          checkAbort(signal);
+        }
+        if (row.readable && want?.sha256 && !want.pending &&
+            (bytes !== want.bytes || row.hash !== want.sha256)) needed.add(want.bytes);
+        done++;
+        progress();
+      }
+    }
+    for (const { name, bytes, readable, hash, modified } of actual) {
       const want = byName.get(name);
       const candidate = frequencies.get(bytes) > 1;
-      seen.add(name);
       const item = { name, bytes };
       if (!want) result.extra.push({ ...item, reason: "清单外文件" });
-
-      let hash, modified, readable = bytes !== null;
-      if (readable) {
-        try {
-          if (candidate || (want?.sha256 && want.bytes === bytes && !want.pending)) {
-            hash = await digest(file, bytes, signal);
-          } else {
-            // Size-only comparisons need an access check, not a full content read.
-            await read(bytes ? file.slice(0, 1) : file, Math.min(bytes, 1), signal);
-          }
-          if (want?.modified !== undefined && !want.sha256) modified = file.lastModified;
-        } catch {
-          readable = false;
-        }
-        checkAbort(signal);
-      }
       let rank = want ? 1 : 2;
       if (!readable) {
         result.unverified.push({ ...item, reason: "文件读取失败" });
@@ -214,8 +260,6 @@
         if (!groups.has(hash)) groups.set(hash, []);
         groups.get(hash).push({ name, bytes, rank });
       }
-      done++;
-      progress();
     }
     for (const { name, bytes, pending } of expected) {
       if (seen.has(name)) continue;
@@ -232,10 +276,12 @@
         result.duplicate.push({ name, bytes, original, reason: '与 ' + original + ' 相同' });
       }
     }
+    result.locations = locate(result, byName, actual, needed);
+    checkAbort(signal);
     return result;
   }
 
-  function redacted(result) {
+  function auditReport(result, includeLocations) {
     // Construct a new allowlisted report. No field from a source row is copied.
     const counts = { expected: result.expected, actual: result.actual, ok: result.ok.length };
     if (![counts.expected, counts.actual, counts.ok].every(isCount)) {
@@ -257,8 +303,19 @@
         issues.push(issue);
       }
     }
-    return { version: 1, counts, issues };
+    const report = { version: 1, counts, issues };
+    if (!includeLocations) return report;
+    // Keep the v1 report byte-compatible. This separate report only links IDs
+    // from the same audit; never serialize paths, sizes, digests or raw errors.
+    const hints = result.locations;
+    const groups = hints.groups.map(group => ({
+      sources: group.sources.map(idFor), extras: group.extras.map(idFor), incomplete: group.incomplete === true
+    }));
+    return { ...report, kind: "location-review", groups, unmatched: hints.unmatched.map(idFor),
+      noDigest: hints.noDigest.map(idFor), incomplete: hints.incomplete.map(idFor) };
   }
+  const redacted = result => auditReport(result, false);
+  const redactedLocations = result => auditReport(result, true);
 
   // Compare recorded evidence only. A pending path does not establish file presence.
   function classify(a, b) {
@@ -327,7 +384,7 @@
     return { version: 2, kind: "receipt-comparison", directoryChecked: false, before, after, counts, items };
   }
 
-  const api = Object.freeze({ parseManifest, audit, redacted, compareCoverage, compareReceipts, redactedComparison });
+  const api = Object.freeze({ parseManifest, audit, redacted, redactedLocations, compareCoverage, compareReceipts, redactedComparison });
   globalThis.ReceiptLens = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })();

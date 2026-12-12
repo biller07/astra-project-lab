@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Queue Clinic · 双消费者并发实验</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="race.css">
+  <script defer src="race.js"></script>
+  <script defer src="race-page.js"></script>
+</head>
+<body>
+<header class="wrap">
+  <a class="brand" href="index.html">← Queue Clinic</a>
+  <span class="offline"><i></i>离线推演 · M1</span>
+</header>
+<main class="wrap">
+  <div class="heading">
+    <p class="eyebrow">ASYNC LAB　/　05　·　双消费者</p>
+    <h1>两边都查到空，会写几次？</h1>
+    <p>两份投递交给 A、B，业务键都为 M1，只应生效一次。让两个消费者各走三步，比较三种策略。</p>
+  </div>
+  <noscript>请启用本地 JavaScript 来重放合成输入。</noscript>
+  <section class="lab" aria-labelledby="arrange">
+    <div class="bar">
+      <h2 id="arrange">安排执行顺序</h2>
+      <div id="presets" role="group" aria-label="常用顺序">
+        <button data-order="AAABBB">依次处理</button>
+        <button data-order="ABABAB">双查空</button>
+        <button data-order="ABBBAA">B 抢先写</button>
+      </div>
+    </div>
+    <div class="config">
+      <label>全部 20 种次序<select id="order" autocomplete="off"></select></label>
+      <label>写入占位后、提交业务前<select id="cut" autocomplete="off">
+        <option value="none">不中断</option><option value="A">中断 A</option><option value="B">中断 B</option>
+      </select></label>
+    </div>
+    <div id="track" role="group" aria-label="选择一个步骤回看"></div>
+    <div class="bar actions">
+      <div class="turns"><button id="takeA"></button><button id="takeB"></button></div>
+      <div class="walk">
+        <button id="home">回起点</button><button id="back">上一步</button>
+        <button id="next">下一步</button><button id="end">看结局</button>
+      </div>
+    </div>
+    <p class="small">点 A 或 B 可让它先走下一步，保留已执行部分。也可以点上方任一步跳转，再换另一个消费者。若未成功插入占位，中断不会触发。</p>
+  </section>
+
+  <section class="results" aria-labelledby="now">
+    <div class="bar">
+      <h2 id="now"></h2><span id="requests"></span>
+    </div>
+    <table aria-label="当前步骤完成后的可见状态">
+      <thead><tr><th scope="col">同一输入</th><th scope="col">先查后写</th><th scope="col">唯一约束</th><th scope="col">唯一约束<br>＋事务</th></tr></thead>
+      <tbody id="statsBody"></tbody>
+    </table>
+    <p id="finding" role="status" aria-atomic="true"></p>
+    <p class="small">WA、WB 是两笔独立的业务提交。占位只记录谁取得键。确认来自不同投递，“复用”表示本次未新增业务，核实已有提交后确认。</p>
+  </section>
+
+  <section class="record">
+    <div class="bar">
+      <h2>逐步证据</h2>
+      <button id="save" disabled>导出回放 JSON</button>
+    </div>
+    <p id="fileNote" class="small" role="status"></p>
+    <table aria-label="已执行事件">
+      <thead><tr><th scope="col">步骤</th><th scope="col">先查后写</th><th scope="col">唯一约束</th><th scope="col">唯一＋事务</th></tr></thead>
+      <tbody id="events"></tbody>
+    </table>
+    <details>
+      <summary>怎么把结果交给别人复核？</summary>
+      <p>走完六步即可下载。文件只含固定键 M1、次序、中断位置和三组模拟事件，无身份或时间数据。可按文件中的 order 和 cut 在本页重演。</p>
+      <p>在本目录的终端运行以下命令。把文件名换成刚导出的 JSON，即可用 Python 3.9+ 和内存 SQLite 独立复核。下方示例取双查空并中断 A。</p>
+      <code>python3 -B race_check.py --verify &lt; race-example.json</code>
+      <p>核对会重建全部 18 个策略步骤。相符表示可由所给输入重算，不鉴定文件来源。</p>
+    </details>
+    <details>
+      <summary>面试追问 · 为什么一个键可能对应零次提交？</summary>
+      <p>选“双查空”，先不中断，看完再改为“中断 A”。第 3 步 A 写入占位后中断，哪两组还保留它？第 4 步 B 遇到冲突时，凭什么决定是否确认？</p>
+      <p>只有唯一约束时，已提交的占位会拦住 B，但业务可能尚未提交。缺少业务凭证就暂缓确认。把占位和业务放进同一事务，中断才会一起回滚，B 能接手。</p>
+      <p>再问一步，如果只保留事务，去掉唯一约束呢？这里初查在写事务外，两个消费者仍可能依据旧读数各自提交。独立 SQLite 检查含此反例。</p>
+    </details>
+    <details>
+      <summary>三种策略与实验边界</summary>
+      <p>每次先读占位，读到就跳过写入，否则尝试插入占位再写业务。先查后写不限制占位重复。唯一约束只限制占位键，两个写操作分别提交。最后一组在同一写事务中插入唯一占位并写业务。</p>
+      <p>每个消费者最后各有一次确认机会。若已中断则无动作，查不到业务提交会暂缓。确认不属于写事务。此实验没有模拟同一投递重复发送确认包。</p>
+      <p>六个逻辑步骤串行排列，可交错读取和写入，不在一次试写中穿插另一方。网页用内存模型，SQLite 单独复核。没有实际队列、多核压力、锁等待、外部副作用或真实服务性能测量。</p>
+    </details>
+  </section>
+</main>
+<footer class="wrap" lang="en">Queue Clinic　/　Schedule two consumers. Compare stale reads, unique claims and atomic writes offline.</footer>
+</body>
+</html>

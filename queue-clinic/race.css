@@ -1,0 +1,81 @@
+.wrap{width:min(1060px,92%);overflow-wrap:anywhere}
+.brand{color:var(--ink);text-decoration:none}
+.brand:hover{text-decoration:underline}
+.heading{margin:24px 0 20px}
+.heading p:last-child{color:var(--muted);margin-top:6px}
+.lab,.record,.results{padding:20px 24px;margin-bottom:16px}
+.record,.results{border-radius:18px}
+.record{background:white;border:1px solid var(--border)}
+.bar,#presets,.config,.walk,.turns,.config label{display:flex;align-items:center;gap:8px}
+.bar,.config{justify-content:space-between;flex-wrap:wrap}
+button,select,summary{min-height:44px}
+#presets [aria-pressed=true],#save:enabled{background:var(--dark);color:white;border-color:var(--dark)}
+.config{margin:16px 0;padding-top:16px;border-top:1px solid var(--border)}
+.config label{color:var(--muted);font-size:14px}
+#order{font-family:ui-monospace,monospace;letter-spacing:.13em}
+.config select{background:#f6f8f5;letter-spacing:normal;color:var(--ink)}
+#track{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin-bottom:14px}
+#track button{font-size:15px;font-weight:650;padding-inline:3px;border-bottom-width:3px}
+[data-actor=A],#takeA{background:#e2f6ed;border-color:#99d8bf;color:#0c594c}
+[data-actor=B],#takeB{background:#fff2df;border-color:#ecc897;color:#8a481d}
+#track .done{border-bottom-color:currentColor}
+#track [aria-current]{box-shadow:inset 0 0 0 2px currentColor}
+button:enabled:hover{border-color:var(--green)}
+#end{color:var(--green);background:#ecf8f1}
+.small{margin-top:12px;color:var(--muted);font-size:13px;line-height:1.7}
+.results{color:white;background:#103a37}
+.results .small{color:#cae4da}
+#requests{color:var(--mint);font-size:14px;font-weight:650}
+table{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:14px;text-align:center;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{padding:8px;line-height:1.45;border-bottom:1px solid var(--border)}
+th:first-child{text-align:left;width:20%}
+tbody th{font-weight:500}
+.record tbody tr.highlight{background:#e8f5ef;font-weight:650}
+.results th,.results td{border-color:#ffffff26}
+.results th{color:#daece7}
+.results .highlight{background:#244e48;font-weight:650}
+.results .highlight td{color:#c4f7c6}
+#finding{border-left:3px solid #ffc48d;color:#fff5df;padding:0 0 0 13px;margin-top:14px}
+.record details{box-shadow:none;border:0;border-top:1px solid var(--border);border-radius:0;padding:0;margin-top:14px}
+.record summary{padding:15px 0 6px}
+.record details p{line-height:1.75;margin:8px 0}
+code{display:block;white-space:pre-wrap;overflow-wrap:anywhere;background:#eaf1eb;border-radius:7px;padding:12px;user-select:all}
+@media(max-width:800px){
+  .lab,.results,.record{padding:16px}
+  .actions,.turns,.walk{flex-wrap:wrap}
+  .actions>div,.actions button{flex:auto}
+  .actions button{padding-inline:8px}
+  .config{gap:12px}
+  .config label{align-items:start;flex-direction:column;flex:auto}
+  .config select{width:100%}
+}
+@media(max-width:610px){
+  .heading{margin:18px 0}
+  h1{font-size:24px}
+  .heading p:last-child{font-size:14px}
+  .lab,.results,.record{padding:14px 12px;border-radius:14px}
+  .bar{gap:10px}
+  #presets{width:100%}
+  #presets,.turns,.walk{gap:5px}
+  #presets button,#track button,.actions button{font-size:13px;padding:8px 4px;flex:auto}
+  #track{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-bottom:10px}
+  .config{gap:8px;margin:10px 0;padding-top:10px;display:grid;grid-template-columns:1fr 1.2fr}
+  .config label{font-size:12px;min-width:0;justify-content:space-between;height:100%;gap:4px}
+  .config select{font-size:13px;padding:6px 4px}
+  .actions .turns,.actions .walk{width:100%}
+  .walk button{min-width:20%}
+  .small{font-size:12px}
+  table{font-size:13px;margin-top:10px}
+  th,td{padding:7px 3px}
+  th:first-child{width:22%}
+  #finding,.record p{font-size:14px}
+  #save{font-size:13px;padding:8px 10px}
+}
+@media(max-width:375px){
+  .wrap{width:95%}
+  .lab,.results,.record{padding:12px 10px}
+  table{font-size:12px}
+  .config label{font-size:11px}
+  .bar h2{font-size:16px}
+  #requests{font-size:12px}
+}

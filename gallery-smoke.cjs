@@ -195,33 +195,56 @@ async function exercise(p,name){
    assert.equal(await p.locator('.row').count(),10)
    if (process.env.EVIDENCE)await p.screenshot({path:path.join(process.env.EVIDENCE,'home-'+width+'.png'),fullPage:true})
    const choices=p.locator('#practice-set a:visible')
-   assert.equal(await choices.count(),6)
-   const destinations=['arch-studio/pairs.html','hack-window/eligibility.html','receipt-lens/recovery.html','deadline-lab/clock.html','interview-replay/remote.html',
+   assert.equal(await choices.count(),9)
+   const destinations=['receipt-lens/index.html#locations','deadline-lab/calendar.html','queue-clinic/race.html',
+     'arch-studio/pairs.html','hack-window/eligibility.html','receipt-lens/recovery.html','deadline-lab/clock.html','interview-replay/remote.html',
      'trace-studio/examples/r010-weighted'+(width<=900?'-tall':'')+'.svg']
    for(const [i,dest] of destinations.entries()){
     assert.equal(await choices.nth(i).getAttribute('href'),dest)
     await choices.nth(i).press('Enter')
-    await p.waitForURL(url=>url.pathname.endsWith('/'+dest))
-    await p.waitForSelector(['#pair','#pick-solo','#reset','#choice1','#lang','#rr1'][i],{state:'attached'})
+    await p.waitForURL(url=>(url.pathname+url.hash).endsWith('/'+dest))
+    await p.waitForSelector(['#location-panel','#cases button','#order','#pair','#pick-solo','#reset','#choice1','#lang','#rr1'][i],{state:'attached'})
     if(i===0){
+     await p.locator('[data-case=shared]').press('Enter')
+     await p.waitForFunction(()=>document.getElementById('location-body').textContent.includes('不能唯一配对'))
+     await p.locator('[data-case=decoys]').press('Enter')
+     await p.waitForFunction(()=>document.getElementById('location-summary').textContent.includes('相差 1 字节'))
+    }
+    if(i===1){
+     const options=p.locator('#cases button')
+     await options.nth(1).press('Enter')
+     assert(await p.isDisabled('#download'))
+     await options.nth(2).press('Enter')
+     const [d]=await Promise.all([p.waitForEvent('download'),p.locator('#download').press('Enter')])
+     assert.equal(d.suggestedFilename(),'deadline-late-20270403T162500Z.ics')
+     assert(readFileSync(await d.path(),'utf8').includes('DTSTART:20270403T162500Z'))
+    }
+    if(i===2){
+     assert.equal(await p.locator('#order option').count(),20)
+     assert(await p.isDisabled('#save'))
+     await p.locator('#end').press('Enter')
+     assert.equal(await p.locator('#events tr').count(),6)
+     assert(await p.isEnabled('#save'))
+    }
+    if(i===3){
      for(let j=0;j<6;j++)await p.locator('#pair').press('Enter')
      assert.equal(parseFloat(await p.innerText('#opening')),1.174)
      await p.locator('#key').press('Enter')
      assert.equal(parseFloat(await p.innerText('#opening')),0)
     }
-    if(i===1){
+    if(i===4){
      await p.locator('#original').press('Enter')
      assert.equal(await p.innerText('#window'),'报名已截止')
      await p.locator('#updated').press('Enter')
      assert.equal(await p.innerText('#window'),'报名时限内')
      assert(await p.isDisabled('#review'))
     }
-    if(i===5)assert.match((await p.textContent('#rr1')).replace(/\s/g,''),/^RR1[.].{111}$/)
+    if(i===8)assert.match((await p.textContent('#rr1')).replace(/\s/g,''),/^RR1[.].{111}$/)
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
     await p.goBack()
     await p.waitForSelector('#catalog')
    }
-   console.log(width,'OK: six keyboard practice links and responsive poster')
+   console.log(width,'OK: nine keyboard practice links and responsive poster')
    await predictions(p,width)
    if(process.argv.includes('--predictions-only')){
     assert.deepEqual(errors,[])

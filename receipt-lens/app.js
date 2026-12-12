@@ -53,6 +53,7 @@
   const order = ['missing', 'damaged', 'unverified', 'extra', 'duplicate', 'ok']
   const pageSize = 40
   let rows = [], page = 0, filter = '', report
+  let locationReport, showGroup
   let task, waiting, playTimer, playing = false, forwarded, proofRun, proofReport
   const showError = text => {
     $('message').hidden = !text
@@ -104,7 +105,16 @@
         if (bytes != null) td.title = bytes.toLocaleString('zh-CN') + ' 字节'
       }
     }
-    cell(row.reasons.join(' · '))
+    const details = cell(row.reasons.join(' · '))
+    if (row.group !== undefined) {
+      const button = node('button', 'group-link', '查看第 ' + (row.group + 1) + ' 组')
+      button.onclick = () => {
+        showGroup(row.group)
+        $('location-panel').focus({preventScroll:true})
+        $('location-panel').scrollIntoView({block:'center'})
+      }
+      details.append(' ', button)
+    }
     return tr
   }
   function renderList() {
@@ -137,7 +147,73 @@
     page = 0
     renderList()
   }
-  function results(data, entries, demo, after) {
+  function locationSide(title, paths, all) {
+    const side = node('div', 'location-side')
+    const list = node('div')
+    const next = node('button', 'plain', '下一页')
+    const prev = node('button', 'plain', '上一页')
+    const range = node('span')
+    const nav = node('div', 'location-pages')
+    nav.append(prev, range, next)
+    nav.hidden = paths.length <= 8
+    side.append(node('strong', '', title + ' · ' + paths.length), list, nav)
+    let start = 0
+    function render() {
+      list.replaceChildren()
+      for (const name of paths.slice(start, start + 8)) {
+        const key = all.get(name).keys[0]
+        const line = node('div', 'location-path')
+        line.append(node('span', 'tag ' + key, auditLabels[key]), node('bdi', '', name))
+        list.append(line)
+      }
+      range.textContent = (start + 1) + '–' + Math.min(start + 8, paths.length)
+      prev.disabled = !start
+      next.disabled = start + 8 >= paths.length
+    }
+    prev.onclick = () => { start -= 8; render() }
+    next.onclick = () => { start += 8; render() }
+    render()
+    return side
+  }
+  function locations(data, all, scenario) {
+    if (!data.missing.length && !data.damaged.length) return
+    const {groups, unmatched, noDigest, incomplete} = data.locations
+    locationReport = ReceiptLens.redactedLocations(data)
+    const summary = [groups.length + ' 组同内容线索']
+    for (const [names, reason] of [[unmatched, '未找到同内容的额外文件'],
+      [noDigest, '无摘要，无法关联'], [incomplete, '读取不完整，无法排除其他位置']]) {
+      if (names.length) summary.push(names.length + ' 项' + reason)
+      for (const name of names) all.get(name).reasons.push(reason)
+    }
+    if (scenario === 'decoys') summary.push('两个潮汐文件同名同长，内容相差 1 字节。')
+    $('location-summary').textContent = summary.join(' · ')
+    $('location-panel').hidden = false
+    $('location-nav').hidden = groups.length <= 1
+    groups.forEach(({sources, extras}, i) => {
+      for (const name of sources) all.get(name).group = i
+      for (const name of extras) all.get(name).group = i
+    })
+    let current = 0
+    showGroup = i => {
+      const group = groups[i]
+      current = i
+      const ambiguous = group.sources.length > 1 || group.extras.length > 1
+      const sides = node('div', 'location-sides')
+      sides.append(locationSide('清单原路径', group.sources, all), locationSide('同内容的额外文件', group.extras, all))
+      const note = ambiguous ? '多条路径对应相同内容，不能唯一配对。' : '可能改了名字、移动了位置，或另有一份副本。'
+      const bytes = all.get(group.sources[0]).expected.toLocaleString('zh-CN')
+      const evidence = node('p', 'location-evidence', '额外文件与清单一致 · ' + bytes + ' 字节 · 完整 SHA-256 相同')
+      $('location-body').replaceChildren(sides, evidence, node('p', 'location-verdict', note +
+        (group.incomplete ? ' 部分额外文件未能核对，可能还有其他候选。' : '')))
+      $('location-page').textContent = (i + 1) + ' / ' + groups.length
+      $('location-prev').disabled = i === 0
+      $('location-next').disabled = i === groups.length - 1
+    }
+    $('location-prev').onclick = () => showGroup(current - 1)
+    $('location-next').onclick = () => showGroup(current + 1)
+    if (groups.length) showGroup(0)
+  }
+  function results(data, entries, demo, after, scenario) {
     report = ReceiptLens.redacted(data)
     const expected = new Map(entries.map(e => [e.name, e.bytes]))
     const all = new Map()
@@ -150,6 +226,7 @@
         else row.reasons.push(reason)
       }
     }
+    if (!demo || scenario) locations(data, all, scenario)
     rows = [...all.values()]
     const summary = '清单 ' + data.expected + ' 项 · 实有 ' + data.actual + ' 个文件'
     $('before').setAttribute('aria-pressed', String(!after))
@@ -159,9 +236,9 @@
       : !demo && data.unverified.length ? '有项目待核查。请查看文件明细中的原因，未完成的记录不会计为通过。'
       : !demo && data.ok.some(x => !x.reason.includes('SHA-256')) ? '部分文件只核对了大小或修改时间，无法据此确认全部内容完整。' : ''
     $('context').classList.toggle('good', !!(demo && after))
-    showTable(report.counts, summary, message, demo)
+    showTable(report.counts, summary, message, demo, scenario)
   }
-  function showTable(counts, summary, message, demo) {
+  function showTable(counts, summary, message, demo, scenario) {
     $('metrics').replaceChildren()
     $('metrics').classList.toggle('six', counts.unverified > 0)
     for (const [key, label] of Object.entries(labels)) {
@@ -180,7 +257,10 @@
     $('query').value = ''
     select('')
     $('sample-tag').hidden = !demo
-    $('demo').hidden = comparing || !demo
+    $('demo').hidden = comparing || !demo || !!scenario
+    $('location-demo').hidden = !scenario
+    for (const button of $('location-demo').children)
+      button.setAttribute('aria-pressed', String(button.dataset.case === scenario))
     $('pair-demo').hidden = !comparing || !demo
     $('reset').hidden = demo
     $('context').hidden = !message
@@ -205,6 +285,11 @@
   function clearResults() {
     rows = []
     report = undefined
+    locationReport = showGroup = undefined
+    $('location-panel').hidden = true
+    $('location-body').replaceChildren()
+    $('location-summary').textContent = $('location-page').textContent = ''
+    $('location-prev').onclick = $('location-next').onclick = null
     $('query').value = ''
     $('rows').replaceChildren()
     $('results').hidden = true
@@ -282,26 +367,26 @@
     document.body.classList.remove('playing')
     $('play').replaceChildren(icon('play'), '播放对比')
   }
-  async function sample(after) {
+  async function sample(after, scenario) {
     const signal = startTask()
     waiting = null
     try {
-      const {text, files} = await ReceiptSample(after)
+      const {text, files} = await (scenario ? LocationSample(scenario) : ReceiptSample(after))
       if (signal.aborted) return
       const entries = ReceiptLens.parseManifest(text)
       const data = await ReceiptLens.audit(entries, files, {signal})
-      if (!signal.aborted) results(data, entries, true, after)
+      if (!signal.aborted) results(data, entries, true, after, scenario)
     } catch {
       if (signal.aborted) return
       stopPlay()
       showError('示例未能加载，请用支持 Web Crypto 的新版浏览器打开完整目录中的 index.html。')
     }
   }
-  function reset(after = false) {
+  function reset(after = false, scenario = location.hash === '#locations' ? 'single' : '') {
     stopPlay()
     clearResults()
     $('activity').hidden = true
-    return sample(after)
+    return sample(after, scenario)
   }
 
   // Only normalized entries are retained. Replacing one demo side discards both samples.
@@ -498,6 +583,11 @@
     document.body.classList.toggle('comparing', comparing)
     $('pair-hero').hidden = !comparing
     $('audit-hero').hidden = comparing
+    const exercise = location.hash === '#locations'
+    $('location-link').href = exercise ? '#audit' : '#locations'
+    $('location-link').textContent = exercise ? '返回海岸示例' : '练习 · 文件换位置了？'
+    $('audit-description').textContent = exercise ? '原路径找不到，看看同样的内容是否还在其他位置。'
+      : '选择含清单的测试目录，或将 JSON 清单拖到这里。'
     $(comparing ? 'pair-mode' : 'audit-mode').setAttribute('aria-current','page')
     $(comparing ? 'audit-mode' : 'pair-mode').removeAttribute('aria-current')
     $('result-title').textContent = comparing ? '对比结果' : '体检结果'
@@ -532,6 +622,7 @@
   }
   $('before').onclick = () => reset(false)
   $('after').onclick = () => reset(true)
+  for (const button of $('location-demo').children) button.onclick = () => reset(false, button.dataset.case)
   $('reset').onclick = $('cancel').onclick = () => comparing ? pairSample(!!pair?.legacy) : reset()
   $('filter').onclick = () => select('')
   $('query').oninput = () => { page = 0; renderList() }
@@ -578,11 +669,13 @@
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type:'application/json'}))
     const a = node('a')
     a.href = url
-    a.download = data.kind === 'receipt-comparison' ? 'receipt-lens-report-comparison.json' : 'receipt-lens-report.json'
+    a.download = data.kind === 'receipt-comparison' ? 'receipt-lens-report-comparison.json'
+      : data.kind === 'location-review' ? 'receipt-lens-locations.json' : 'receipt-lens-report.json'
     a.click()
     setTimeout(() => URL.revokeObjectURL(url), 30000)
   }
   $('export').onclick = () => download(report)
+  $('export-locations').onclick = () => download(locationReport)
   $('export-proof').onclick = () => download(proofReport)
   window.addEventListener('hashchange', mode)
   mode()

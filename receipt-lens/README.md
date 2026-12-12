@@ -4,6 +4,21 @@
 
 **[试试三页归档中断](recovery.html)**　·　**[试试 B 站分 P](index.html#parts)**　·　**[打开目录体检](index.html)**　·　**[打开回执对比](index.html#compare)**　·　[小屏预览](docs/compare-mobile.png)　·　[English](#english)　·　[版本记录](CHANGELOG.md)　·　[MIT](LICENSE)
 
+## 原路径缺失，文件可能换了位置吗？
+
+双击 `index.html`，点「练习 · 文件换位置了？」或打开[位置线索练习](index.html#locations)。先在「一对一」和「同名反例」之间切换。两次体检都缺失 2 项、损坏 1 项、额外 3 项。只有前者在额外文件中找到了清单里那份潮汐记录的内容。
+
+| 合成目录 | 实际看到的线索 |
+| --- | --- |
+| 一对一 · `single` | 原路径缺失。新目录中的涨落时刻与清单记录的 20 字节及 SHA-256 一致，可能另有副本 |
+| 一对多 · `spread` | 同一份内容存在于两条额外路径，工具列出两条，保留重复计数 |
+| 多对一 · `shared` | 一条缺失路径与一条内容不符的路径都对应同一份 19 字节的额外文件，无法唯一配对 |
+| 同名反例 · `decoys` | 新目录下的潮汐文件同名同长，改动 1 字节，未命中。风向无摘要、雨量待完成，两项都不能用作证据 |
+
+也可以用 Node.js 22+ 在本目录执行 `node examples/create-locations.cjs`。生成器只新建一次 `examples/locations/`。点「导入清单」选其中的 `manifest.json`，再点「选择目录」仅选 `shared/`。查看文件明细里的组号，再分别导出脱敏报告和脱敏线索。想试反例，重新导入同一份清单，再单独选 `decoys/`。不需要改动样本。
+
+目录体检仅为**缺失或损坏**且具有完整 SHA-256 的已完成清单项寻找位置线索。只比较实际清单外文件与清单期望的字节数和完整摘要。无摘要、待完成、原路径读取失败的记录不能建立关联。额外文件读不全时会提示核对范围受限。未找到只表示本次所选范围内没有可确认的清单外副本。相同内容无法证明发生过移动、改名或删除，所有原判断仍保留。请使用来源可信的清单，工具不验证签名。
+
 ## 重试后，第二张色卡一样吗？
 
 双击 [recovery.html](recovery.html)，无需服务器、登录或选择本机目录。请保留项目中的脚本和样式文件。练习使用 ClipLoom 0.7.0 三页中断测试里的合成字节和两份 v1 回执的核对字段。
@@ -19,8 +34,8 @@
 只需 Python 3，在本目录中执行下面两行。第一行创建新文件，已有同名文件时会停止。第二行只比较内容。生成的 HTML 内含样例、摘要计算、样式、图标和 MIT 许可，直接双击即可作答，仍可下载两份合成回执。如需导入对比，请保留完整项目。
 
 ```sh
-python3 -B build-recovery.py Receipt-Lens-Recovery-0.4.0.html
-python3 -B build-recovery.py --check Receipt-Lens-Recovery-0.4.0.html
+python3 -B build-recovery.py Receipt-Lens-Recovery-local.html
+python3 -B build-recovery.py --check Receipt-Lens-Recovery-local.html
 ```
 
 ## 本次只选 P2，另外两项去哪了？
@@ -128,29 +143,35 @@ node examples/create-demo.cjs
 
 - **回执对比**　[分 P 报告](examples/parts.report.json) 和 [海岸观察报告](examples/comparison.report.json) 使用报告格式 v2。固定字段 `kind: "receipt-comparison"`、`directoryChecked: false` 指明证据来源。仅有的状态为 `beforeOnly`、`afterOnly`、`changed`、`uncertain`、`same`。单侧记录不会导出为文件缺失。内嵌的目录体检也不会改写对比报告。
 - **目录体检**　沿用 v1 的 `counts` 和 `issues`。其中 `missing` 仅代表在本次所选文件中找不到对应路径。浏览器可能略过某些文件，体检也不能证明曾经发生删除。
+- **位置线索**　`audit` 额外返回 `locations`，其中含本地相对路径。需要分享时使用「导出脱敏线索」或 `redactedLocations(result)`。这份独立的 `location-review` 报告用本次体检的匿名编号表示原路径 `sources` 和额外路径 `extras`。一组中任一侧超过 1 条就无法唯一对应。`unmatched`、`noDigest`、`incomplete` 分别表示未找到、缺摘要、读取不完整。组内 `incomplete: true` 表示仍可能有其他候选。编号只在本次结果中有效，报告会透露数量与关联。普通 `redacted(result)` 输出仍保持原样。
 - **旧版兼容**　输入继续接受 v1 数组和对象，不要求生产端增加选择范围字段。新代码使用 `compareCoverage`。为兼容已有集成，`compareReceipts` 保留旧的 `missing`、`added` 键，它们分别等价于仅在前次、仅在后次。两种调用经 `redactedComparison` 都会生成 v2 报告。读取既有 v1 对比报告的程序应按版本映射上述键，勿与目录体检分类混用。
 
 ## 边界
 
 - 浏览器只提供用户选择的文件快照。无法发现空子目录或浏览器略过的文件。选错根目录会产生大量路径差异。目录按钮依赖浏览器的文件夹选择功能，内置示例需要 Web Crypto。
 - 仅核对大小时只试读文件首字节，无法发现等长篡改或证明整段媒体可播放。内容校验依赖可信清单。重复表示字节相同，不能据此断定哪份应该删除。
-- 单份清单限 32 MiB。需要比对摘要或检查同大小候选时才做完整哈希。大文件每次读取最多 4 MiB，处理大量文件时可点击「取消体检」。
+- 单份清单限 32 MiB。先查清单内路径，再查额外文件。沿用原有摘要校验和同大小重复检查，对异常路径只补读与清单期望大小相符的额外文件，已算过的摘要会复用。大文件每次读取最多 4 MiB，完整比对仍须读完整个文件。点击「取消体检」后请重新选取输入。
 - 明细会在本页显示所选测试文件的相对路径。导出只含版本、数量、问题类别和当次报告的匿名关联编号，不含源文件名、目录、哈希、时间和原始错误信息。报告仍会显示文件数量与副本关系。
 - 页面没有上传接口、远程依赖或持久化存储。对话框中浏览器可能使用「上传」字样确认目录选择。本工具只读取所选文件，导出的 JSON 是一次独立下载。
 
 ## 离线测试
 
-Node.js 22+ 的标准库即可运行 41 项合成测试。浏览器检查另需本机可解析的 Playwright 与 Chrome。测试在临时目录内生成样本，使用独立的离线上下文，检查双回执方向、旧清单、输入隔离、拖放、目录输入、下载脱敏、动画、筛选、分 P 范围、归档取消、前次清单转入目录体检和六档视口，最后比对源文件名称、字节哈希和修改时间。
+Node.js 22+ 的标准库即可运行 55 项合成测试。浏览器检查另需本机可解析的 Playwright 与 Chrome。测试在临时目录内生成样本，使用独立的离线上下文，检查双回执方向、旧清单、输入隔离、拖放、目录输入、下载脱敏、动画、筛选、分 P 范围、归档取消、前次清单转入目录体检和六档视口，最后比对源文件名称、字节哈希和修改时间。
 
 ```sh
 node --test tests/*.test.cjs
 node tests/browser.cjs
 node tests/recovery-browser.cjs
+node tests/locations-browser.cjs
 ```
 
-三页练习新增 10 项 Node 检查。单独运行 `node --test tests/recovery.test.cjs` 即可复验。其浏览器检查覆盖五档宽度、首次体检前无文件读取、切换和重置，以及将两份下载的 JSON 导入原页面并核对脱敏报告。
+单独运行 `node --test tests/locations.test.cjs` 可复验 14 项位置线索检查。对应浏览器测试用文件选择器载入合成清单和目录，覆盖取消后重试、读取失败、多组分页、两种匿名导出以及五档宽度。
+
+三页练习包含 10 项 Node 检查。单独运行 `node --test tests/recovery.test.cjs` 即可复验。其浏览器检查覆盖五档宽度、首次体检前无文件读取、切换和重置，以及将两份下载的 JSON 导入原页面并核对脱敏报告。
 
 ## English
+
+Try the [location exercise](index.html#locations). Compare four synthetic folders against one manifest. A missing or damaged path can have one or more possible copies among unlisted files. Only matching byte counts and full SHA-256 digests from completed entries qualify. The checker preserves all original findings, marks ambiguous or incomplete searches and exports the links separately using anonymous IDs. A match cannot establish that a file moved. To use the file pickers, run `node examples/create-locations.cjs`, load `examples/locations/manifest.json`, then select the `shared` subfolder.
 
 Open [the three-page recovery exercise](recovery.html) to compare two synthetic ClipLoom 0.7.0 receipts. A later digest cannot establish what the earlier pending file contained. Check three in-memory folders against the same completed receipt. One matches, one differs by a single byte, and one lacks the second file. You can save both receipt projections and import them into the original comparison page.
 

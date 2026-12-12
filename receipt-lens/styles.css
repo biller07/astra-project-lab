@@ -353,3 +353,38 @@ code,pre { font-size: 13px; }
   .receipt .ico:last-child { display: none; }
   .evidence { display: block; }
 }
+
+/* Content evidence belongs to the directory scan, separate from issue counts. */
+#location-link { color: #f4f9ff; text-underline-offset: 4px; font-size: 13px; padding: 5px 0; }
+#location-link:hover { color: #fff; text-decoration-thickness: 2px; }
+#location-panel { margin-top: 18px; padding: 14px 22px 18px; line-height: 1.6; }
+#location-panel:focus-visible { outline: 2px solid #73acff; }
+.location-header, .location-path, #location-nav, .location-pages { display: flex; gap: 10px; align-items: center; }
+.location-header { justify-content: space-between; flex-wrap: wrap; }
+#export-locations, .group-link, .location-pages button, #location-nav button { color: #2356ca; font-size: 13px; }
+.group-link { text-decoration: underline; text-underline-offset: 3px; }
+#location-summary { color: #47556c; font-size: 13px; }
+.location-sides { margin-top: 12px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.location-side { background: #f6f8fc; padding: 12px 16px; border-radius: 10px; }
+.location-side:last-child { background: #eff5ff; }
+.location-side strong { font-size: 13px; font-weight: 600; color: #45526a; }
+.location-path { margin-top: 6px; }
+.location-path bdi { overflow-wrap: anywhere; white-space: pre-wrap; }
+.location-path .tag { flex: none; }
+.location-evidence { margin-top: 10px; font-size: 13px; color: #2356b9; }
+.location-verdict { margin-top: 3px; font-weight: 550; }
+.location-note { font-size: 13px; margin-top: 5px; color: #596882; }
+#location-nav, .location-pages { justify-content: center; font-size: 13px; gap: 18px; }
+@media (max-width: 960px) {
+  #audit-hero .actions { flex-wrap: wrap; }
+  #location-link { flex-basis: 100%; }
+}
+@media (max-width: 660px) {
+  #location-demo { order: 3; width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); }
+  #location-demo button { min-width: 0; }
+  #location-panel { margin-top: 14px; padding: 12px 14px 16px; }
+  .location-sides { grid-template-columns: minmax(0,1fr); gap: 7px; }
+  .location-side { padding: 10px 12px; }
+  .location-path, .location-verdict { font-size: 13px; }
+  #location-summary, .location-note { font-size: 12px; }
+}

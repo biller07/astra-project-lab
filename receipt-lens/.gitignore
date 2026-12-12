@@ -5,3 +5,5 @@ tests/.runtime/
 tests/.browser-*/
 tests/.sample-*/
 receipt-lens-report*.json
+examples/locations/
+receipt-lens-locations.json

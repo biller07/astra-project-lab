@@ -10,6 +10,7 @@
   <script src="core.js" defer></script>
   <script src="sample.js" defer></script>
   <script src="pair-sample.js" defer></script>
+  <script src="location-sample.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -31,10 +32,11 @@
       <img class="art" src="archive.svg" alt="">
       <div class="intro">
         <h1 id="title">归档文件体检</h1>
-        <p>选择含清单的测试目录，或将 JSON 清单拖到这里。</p>
+        <p id="audit-description">选择含清单的测试目录，或将 JSON 清单拖到这里。</p>
         <div class="actions">
           <button id="pick" class="btn primary"><i data-icon="folder"></i>选择目录</button>
           <button id="load" class="btn ghost"><i data-icon="import"></i>导入清单</button>
+          <a id="location-link" href="#locations">练习 · 文件换位置了？</a>
           <input type="file" id="directory" webkitdirectory multiple hidden aria-label="选择测试目录">
           <input type="file" id="manifest" accept=".json,application/json" hidden aria-label="选择 JSON 清单">
         </div>
@@ -94,6 +96,12 @@
           </div>
           <button id="play" class="plain"></button>
         </div>
+        <div class="switch" id="location-demo" role="group" aria-label="切换位置线索示例" hidden>
+          <button data-case="single">一对一</button>
+          <button data-case="spread">一对多</button>
+          <button data-case="shared">多对一</button>
+          <button data-case="decoys">同名反例</button>
+        </div>
         <div class="switch" id="pair-demo" role="group" aria-label="选择回执示例" hidden>
           <button id="with-hashes" aria-pressed="true">含摘要</button>
           <button id="legacy" aria-pressed="false">旧版无摘要</button>
@@ -102,6 +110,20 @@
       </div>
       <div id="metrics" class="metrics" role="group" aria-label="按结果筛选"></div>
       <div id="context" hidden></div>
+      <section id="location-panel" class="panel" aria-labelledby="location-title" tabindex="-1" hidden>
+        <div class="location-header">
+          <h3 id="location-title">位置线索</h3>
+          <button id="export-locations" class="plain"><i data-icon="download"></i>导出脱敏线索</button>
+        </div>
+        <p id="location-summary" role="status"></p>
+        <div id="location-body" aria-live="polite"></div>
+        <div id="location-nav" hidden>
+          <button class="plain" id="location-prev">上一组</button>
+          <span id="location-page"></span>
+          <button class="plain" id="location-next">下一组</button>
+        </div>
+        <p class="location-note">只比对清单记录的字节数与完整 SHA-256。线索不能证明移动或删除，原计数不变，未修复任何文件。</p>
+      </section>
       <section id="proof" class="panel" aria-labelledby="proof-title" hidden>
         <div class="proof-copy">
           <h3 id="proof-title">文件还在目录中吗？</h3>
@@ -142,10 +164,13 @@
     </section>
     <p class="sr" id="live" role="status" aria-live="polite"></p>
   </main>
-  <footer class="wrap"><span>Receipt Lens <span class="version">v0.4.0</span></span><a href="recovery.html">三页中断练习</a><span>报告不含文件名、路径或摘要值</span></footer>
+  <footer class="wrap"><span>Receipt Lens <span class="version">v0.5.0</span></span><a href="recovery.html">三页中断练习</a><span>报告不含文件名、路径或摘要值</span></footer>
   <dialog id="guide" aria-labelledby="guide-title">
     <div class="dialog-heading"><h2 id="guide-title">使用说明</h2><button id="close" class="plain" aria-label="关闭说明" autofocus><i data-icon="x"></i></button></div>
     <div class="instructions">
+      <h3>原路径找不到，内容还在吗？</h3>
+      <p>点「文件换位置了？」切换四个合成目录。也可以导入可信的测试清单并选择目录。对缺失或损坏的路径，工具会在额外文件中查找同样大小、完整 SHA-256 相同的内容。点文件明细里的组号查看两侧路径。</p>
+      <p>多条路径可能共用一份内容，不能确定原来对应哪一份。未找到只限本次可核对的额外文件。清单无摘要、记录待完成或文件读取失败时，证据不足。单独导出的脱敏线索使用本次体检的匿名编号，包含组内关联。</p>
       <h3>分 P 少列了，文件还在吗？</h3>
       <p>在「回执对比」选「B 站分 P」，试试从全选切到只选 P2。P1、P3 仅在前次清单中。用下方两个合成目录做体检，看看同样的回执为何能对应不同的目录结果。中途取消没有新回执，不能把它当成空清单。</p>
       <p>导入自己的测试回执后，点「用前次清单体检」再选择对应目录。只有目录体检会报告所选范围内找不到的路径。浏览器可能跳过文件，也可能选错目录，无法据此判断谁删除了文件。</p>

@@ -173,3 +173,9 @@ article{overflow:hidden}
   h1{font-size:clamp(20px,6.15vw,28px)}
   .title h2{overflow-wrap:anywhere}
 }
+.export-link{color:var(--mint);font-weight:650;text-underline-offset:4px}
+.export-link:focus-visible{outline:2px solid white;outline-offset:3px}
+@media(max-width:475px){
+  header{height:auto;padding:15px 0;flex-wrap:wrap;gap:10px}
+  .header-actions{width:100%;justify-content:space-between;font-size:13px}
+}

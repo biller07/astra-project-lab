@@ -44,11 +44,19 @@ def run(name):
             cmd = [sys.executable, "-B", "build-recovery.py"]
             for flags in ([], ["--check"]):
                 subprocess.run(cmd+flags+[str(out)], cwd=folder, check=True, stdout=subprocess.PIPE, timeout=15)
-            if hashlib.sha256(out.read_bytes()).hexdigest() != "34e0909581efbb87fc6d241a5a315910fb12f7a5cb1b5d87831547bbab0dc916":
+            if hashlib.sha256(out.read_bytes()).hexdigest() != "3e44879be37220d7015c5dfe396c5d6ae3bea2ab763a434ad2b1f91171a716c1":
                 raise ValueError("Recovery bundle differs from the reviewed release")
     if name == 'hack-window':
         for script in ['build_demo.py', 'eligibility.py']:
             subprocess.run([sys.executable, '-B', script, '--check'], cwd=folder, check=True, timeout=20)
+    if name == 'deadline-lab':
+        subprocess.run([sys.executable,'-B','build_demo.py','--check'],cwd=folder,check=True,timeout=20)
+        subprocess.run(['node','test_ics.cjs'],cwd=folder,check=True,timeout=20)
+    if name == 'queue-clinic':
+        logs = subprocess.check_output(['node','race.js','--all'],cwd=folder,timeout=20)
+        subprocess.run([sys.executable,'-B','race_check.py','--compare'],cwd=folder,input=logs,check=True,timeout=30)
+        sample = (folder/'race-example.json').read_bytes()
+        subprocess.run([sys.executable,'-B','race_check.py','--verify'],cwd=folder,input=sample,check=True,timeout=20)
     if name == 'integration':
         for name_in_film in ['index.html', 'peony.html']:
             Markup(ROOT / 'showcase/v10' / name_in_film)

@@ -4,6 +4,8 @@
 
 **English.** Queue Clinic is a standalone offline simulator for asynchronous delivery failures. Open [index.html](index.html) locally, pick lost acknowledgement, malformed input or duplicate delivery, and play both strategies side by side. The timeline uses synthetic events. Counters describe this model only.
 
+**[双消费者并发实验](race.html)**　两份投递使用同一个业务键。先让 A、B 都读到空，再决定谁先写。可导出三组 JSON 回放并用 SQLite 独立复核。Schedule two consumers, export the trace and check each step against SQLite. No live service is involved.
+
 **[进入写入中断面试题](commit.html)**　让同一条 M1 分别走早记、晚记和原子处理。先选三组最终业务提交次数，再看消费者中断后究竟留下了什么。The [crash drill](commit.html) separates business commits, deduplication markers and queue acknowledgements. Predict before replaying.
 
 ![确认丢失场景第六秒，左侧已写入两次，右侧跳过重复写入](preview.png)
@@ -15,6 +17,32 @@
 1. 选择 **确认丢失**，点“播放对照”。橙色代表立即重试，绿色代表有限次退避和幂等检查。轨道上的 M1 标记当前或最近一次事件所处的阶段。
 2. 用“上一步”“下一步”或滑杆核对过程。键盘可聚焦滑杆后用方向键逐步查看。也可以展开“逐步记录”直接选行。
 3. 点“看结局”查看最后一个事件。“重置”返回起点。下方七项统计始终是完整观察窗口的结果，上方两侧计数跟随播放进度。
+
+## 双消费者 · 同一条 M1 谁能提交？
+
+从首页右上角选择“双消费者并发”，也可直接打开 [race.html](race.html)。两份投递的业务键和内容相同，预期只产生一次业务效果。每人按顺序执行查键、试写、确认决定。没有计时要求。
+
+1. 选 **依次处理**，保持不中断。点“看结局”。B 查到占位后跳过，三组各提交一笔，两份投递都得到确认。
+2. 选 **双查空**。第 2 步两人都查到空，第 3 步 A 先提交，第 4 步比较 B 的试写。无约束组产生 WB。两组唯一约束阻止第二次插入占位。第 6 步三组都确认两份投递，只有无约束组多写一笔。
+3. 仍选“双查空”，切到 **中断 A**。第 3 步在插入占位后、业务写入前停止 A。唯一约束组只剩占位，B 遇到冲突，找不到业务凭证，暂缓确认。事务组撤销 A 的占位，B 能接手。选择“B 抢先写”再观察同一中断设置何时不会触发。
+4. **自排顺序**　点“回起点”，任意交替点 A 或 B，或选全部 20 种次序中的一种。点步骤可回到任意时点，再让另一方先走。已走的前缀保持不变。键盘用 Tab、Enter、空格及下拉框方向键操作。
+5. **带走结果**　走到结局点“导出回放 JSON”。文件不包含时间戳、文件路径、身份或自由文本。另一人可以在同一目录打开本页，按文件的 order 与 cut 重演，也可以将文件交给下面的命令。只复核合成数据。
+
+### 复验并发回放
+
+浏览器演练不需要数据库。下列命令在本目录运行。需要 Python 3.9+ 自带的 SQLite 支持共享内存数据库。网页模型和测试使用 Node.js 24，无第三方模块。前两条不依赖 Node。验证自己的导出时，用实际文件名替换示例名。
+
+```sh
+python3 -B race_check.py
+python3 -B race_check.py --verify < race-example.json
+node race.js ABABAB A | python3 -B race_check.py --verify
+node race.js --all | python3 -B race_check.py --compare
+node --test race.test.cjs
+```
+
+[示例文件](race-example.json)使用 ABABAB、中断 A。可用 [命令行和网页共用的模型](race.js) 复现。将 ABABAB 换成任意三个 A、三个 B 的排列，第二个参数可用 none、A、B。[SQLite 复核](race_check.py)用两个消费者连接、一个观察连接重做 SQL 操作，逐步核对占位、提交编号、冲突与确认归属。独立重算相符不等于文件来源可信。完整定义和反例见 [模型说明](MODEL.md)。
+
+**面试追问**　如果先查键、再分别把两次写入包入事务，但去掉唯一约束，能拦住第二笔业务吗？本题初查发生在写事务外。两份过时的空读数仍可导致两笔提交。SQLite 脚本会独立运行这个对照。
 
 ## 写入中断 · 两分钟对照
 
@@ -128,22 +156,23 @@ node commit-traces.cjs | python3 -B sqlite_check.py --compare
 
 ## 离线复验
 
-从本目录运行，核心测试仅使用 Node.js 内置模块，开发验证使用 Node.js 24。最后两条只在已有 Playwright 与本机 Chrome 时运行。
+从本目录运行，核心测试仅使用 Node.js 内置模块，开发验证使用 Node.js 24。最后三条只在已有 Playwright 与本机 Chrome 时运行。
 
 ```sh
 node --test test.cjs timeline.test.cjs ack-log.test.cjs poison-log.test.cjs receipt-log.test.cjs
-node --test commit.test.cjs
+node --test commit.test.cjs race.test.cjs
 node -e "const q=require('./engine.js'); for(const s of ['timeout','poison','duplicate']) console.table([q.run(s,false).stats,q.run(s,true).stats])"
 node smoke.cjs
 node commit-smoke.cjs
+node race-smoke.cjs
 ```
 
 [模拟器](engine.js)生成事件与独立计数快照。[时间线](timeline.js)按模拟秒和同秒内的事件顺序对齐。同一秒可以有多步，空档会跳过，播放速度只影响阅读节奏。[浏览器检查](smoke.cjs)核对四档宽度、三种场景的逐帧状态和操作按钮，加 `--preview` 可更新预览图。
 
-[中断模型](commit.js) 独立运行，[单元测试](commit.test.cjs) 核对三种策略与三种中断设置，[页面检查](commit-smoke.cjs) 覆盖预测、焦点、回放、复位及每一帧的三项状态。两套模型无跨项目运行依赖。
+[中断模型](commit.js) 独立运行，[单元测试](commit.test.cjs) 核对三种策略与三种中断设置，[页面检查](commit-smoke.cjs) 覆盖预测、焦点、回放、复位及每一帧的三项状态。[并发测试](race.test.cjs)独立枚举 20 种次序。[并发页面检查](race-smoke.cjs)遍历所有步骤并使用 Python 验证浏览器实际下载的 JSON。各模型无跨项目运行依赖。
 
 ## 边界
 
-原创单消费者串行内存模型，所有时间和故障均为教学设定。首页修正策略假定业务写入与幂等标记一起生效。中断题单独比较拆分写入和共同提交。未验证真实服务、并发、落盘恢复或死信重放，无法据此保证生产系统恰好执行一次。完整的计数定义和观察窗口见 [模型说明](MODEL.md)。
+首页和中断题是单消费者模型。并发实验把两个消费者的操作按指定次序交错，写事务只覆盖占位和本地业务提交。网页运行在内存中，SQLite 另行核对。没有测量真实队列、并行吞吐、网络延迟或锁竞争，无法据此保证生产系统恰好执行一次。完整的计数定义和观察窗口见 [模型说明](MODEL.md)。
 
 [版本记录](CHANGELOG.md) · [MIT 许可](LICENSE)

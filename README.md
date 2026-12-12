@@ -21,6 +21,16 @@
 | 09 [Trace Studio](trace-studio/) | 导入两版样本，导出 SVG 回放 | 排除失败项，检查同名用例是否配对 |
 | 10 [Route Race](route-race/) | 在加权网格下比较三种路径搜索 | 同时观察步数、总代价与访问节点 |
 
+## 1.9.0 · 把判断带回本机核对
+
+[目录位置线索](receipt-lens/index.html#locations)　先看「一对一」，再切「同名反例」。缺失、损坏、额外的数量都不变，但内容相差一字节，候选就消失了。「多对一」可以查看为什么相同摘要也不能判定哪条路径曾经移动。只想练习可以一直用合成目录。
+
+[日历导出](deadline-lab/calendar.html)　同一钟面的两个 02:25 相隔一小时。依次选择标有 +11:00、仅有地区名、标有 +10:00 的前三条公告，再推进核对时间。练习会显示每次能否导出及原因。可直接用文本编辑器查看合成 ICS 文件里的 UTC 时刻。
+
+[并发写入](queue-clinic/race.html)　保留 ABABAB 顺序，先跑完一轮，再选 A 写入后中断。两种占位策略都能挡住重复，但只有一组能撤销未完成的占位。用 `python3 -B queue-clinic/race_check.py --verify < queue-clinic/race-example.json` 复核一组示例。
+
+另有独立发布的 [Pocket Peony 1.3.0](https://github.com/biller07/pocket-peony/releases/tag/v1.3.0)。下载五层 OBJ 示例，或从自由展台导出自己的花形。模型使用 +Z 花轴和相对单位，花瓣与花心分组，曲面没有打印厚度。
+
 ## 1.8.0 一张花卡，还能转吗？
 
 - [牡丹瓷观赏卡](showcase/v10/peony.html)　点「亲手试一试」，选分层卡，预览后按 Esc。再预览，应用视角后按一次 ←。方位变了，仰角仍是 0.065 弧度。1.1.0 的网页只能保存，1.2.0 能读回原卡。[影片](showcase/v10/peony.mp4)第 30 秒的 4° 重现的是发布前测试发现的问题。画面由几何模型重绘。可下载[中文字幕](showcase/v10/peony.zh-Hans.vtt)或查看[复验与重建步骤](showcase/v10/README.md)。
@@ -89,6 +99,8 @@
 - 所有界面示例和性能输入只用于说明方法。演示和源码由 AI 辅助制作，呈现任务与项目迭代，不用于给模型评级。工具不需要上传个人文件。使用本地导出时，请自行保管记录。
 
 ## English
+
+**Three new exercises** · [Check file locations](receipt-lens/index.html#locations) with full hashes, [export a deadline](deadline-lab/calendar.html) only after resolving its UTC instant, and [interleave two consumers](queue-clinic/race.html) before verifying the result with SQLite. All three exercises use synthetic data and work offline.
 
 [Turn a saved peony](showcase/v10/index.html) with two synthetic cards from Pocket Peony 1.1.0. Compare a cancelled preview with an applied view, then rotate the model. You can also [assemble an arch in pairs](arch-studio/pairs.html) or [check six fictional competition notices](hack-window/eligibility.html) against their original terms.
 
