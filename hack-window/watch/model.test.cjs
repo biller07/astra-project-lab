@@ -89,3 +89,32 @@ test('all synthetic controls agree with direct before and after arithmetic',()=>
   assert(d.rows.every(r=>r.url.startsWith('https://example.invalid/')&&r.delta===(r.priorStars===null?null:r.stars-r.priorStars)))
  }
 })
+for(const key of ['douyin','zhihu']){
+ test(key+' four snapshots distinguish unseen from unseen in the last pair',()=>{
+  const full=M.trend(key),short=M.trend(key,2)
+  assert.equal(full.kind,'合成');assert.equal(full.format,'hack-window-trend/1')
+  assert.deepEqual(full.samples.map(x=>x.size),[4,4,3,5])
+  assert.deepEqual(short.samples.map(x=>x.size),[4,4,2,5])
+  assert.equal(full.titleCount,6)
+  assert.deepEqual(full.rows.map(r=>r.latest),[1,2,3,4,5,null])
+  assert.deepEqual(full.rows.map(r=>r.pairStatus),['上升','新见','下降','新见','下降',null])
+  assert.deepEqual(full.rows.map(r=>r.status),['连续出现','重新出现','连续出现','首次见到','连续出现','本次未见'])
+  assert.deepEqual(full.rows[0].history.map(r=>r.rank),[2,1,3,1].map((n,i)=>key==='zhihu'&&i===0?3:n))
+  assert.equal(full.rows[0].delta,2);assert.equal(short.rows[0].delta,null)
+  assert.equal(short.rows[0].status,'重新出现');assert.equal(short.rows[0].pairStatus,'新见')
+  assert.equal(short.rows[0].history[2],null)
+  assert.deepEqual(full.rows.slice(1),short.rows.slice(1))
+  for(const r of M.ranking(key).rows){
+   const history=full.rows.find(x=>x.title===r.title).history
+   assert.deepEqual(history.slice(0,2).map(x=>x?.rank??null),[r.before,r.after])
+  }
+  for(const limit of [2,3])for(const status of ['连续出现','重新出现','首次见到','本次未见']){
+   const filtered=M.trend(key,limit,status)
+   assert.deepEqual(filtered.rows,(limit===2?short:full).rows.filter(r=>r.status===status))
+   assert.equal(filtered.titleCount,6)
+   assert.equal(filtered.filter.status,status)
+  }
+  assert.throws(()=>M.trend(key,1),/样本范围/)
+  assert.throws(()=>M.trend(key,2,'新见'),/出现状态/)
+ })
+}

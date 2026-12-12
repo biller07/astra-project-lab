@@ -21,6 +21,10 @@
 | 09 [Trace Studio](trace-studio/) | 导入两版样本，导出 SVG 回放 | 排除失败项，检查同名用例是否配对 |
 | 10 [Route Race](route-race/) | 在加权网格下比较三种路径搜索 | 同时观察步数、总代价与访问节点 |
 
+## 1.12.0 · 两次新见，四次再见
+
+[打开四次走势](hack-window/watch/index.html#trend)。选「重新出现」，会看到山顶的猫。把 11:30 的覆盖范围从前三名缩到前两名，海风花店也会出现。14:00 的名次没动，变的是你手上那份对照。练习提供两组独立合成榜单，支持打印和导出。
+
 ## 1.11.0 · 累计星数和新增星数
 
 [打开 Star 增量图](hack-window/watch/index.html#stars)。累计 Star 最多的 vase 从 90 颗降到了 88 颗。按「本次增量 ↓」重排，第一名变成从 12 颗升到 21 颗的 wave。把方向设为「上升或下降」，阈值选 6，再核对剩下的两个条目。切换到 09:00 查看首份样本，或切换到 11:00 查看失败时沿用的缓存。全部为合成数据。
@@ -109,6 +113,8 @@
 - 所有界面示例和性能输入只用于说明方法。演示和源码由 AI 辅助制作，呈现任务与项目迭代，不用于给模型评级。工具不需要上传个人文件。使用本地导出时，请自行保管记录。
 
 ## English
+
+[Compare two rankings with four observations](hack-window/watch/index.html#trend). Reduce coverage in the third sample from three titles to two. The last ranking stays fixed, yet its leading title now looks like a returning entry. Each scenario uses fictional data, with gaps preserved in the JSON export.
 
 [Compare total stars with gains](hack-window/watch/index.html#stars). Switch from cumulative counts to signed changes and filter by magnitude. A missing earlier observation keeps its own label. The chart, downloadable JSON and printable summary use fictional data.
 

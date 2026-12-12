@@ -8,7 +8,7 @@
   return node
  }
  const app=WatchLesson,body=$('report')
- let scene=location.hash==='#stars'?'stars':'watch',phase=1,order='source',doc
+ let scene=['#stars','#trend'].includes(location.hash)?location.hash.slice(1):'watch',phase=1,order='source',doc
  const boxes=app.choices.map((name,i)=>{
   const label=put($('rules'),'label',''),box=put(label,'input','')
   box.type='checkbox';box.checked=i<3;box.autocomplete='off'
@@ -119,14 +119,40 @@
   }
   $('save').disabled=$('print').disabled=!rows.length
  }
+ function trend(){
+  const limit=Number($('coverage').value),status=$('presence').value
+  doc=app.trend($('platform').value,limit,status)
+  $('total').textContent=doc.source+' · '+(status||'全部')+' '+doc.rows.length+' / '+doc.titleCount+' 个标题'
+  $('meaning').textContent='合成示例 · '+doc.samples.map(s=>clock(s.asof)+' 共 '+s.size+' 条').join('　')
+  const leader=doc.source==='抖音'?'海风花店':'怎样给纸船配重'
+  put(body,'strong','整榜对照 · '+(limit===3?'「'+leader+'」从第三升到第一，连续四次出现。':'「'+leader+'」仍排第一。第三份少采一条，它就从连续出现变成了重新出现，最近升降也无法计算。'))
+  put(body,'p','按采样先后排列，间隔不同。未见只说明样本没有收录，不能推断下榜。只在最后两次都有记录时计算名次变化。')
+  const list=put(body,'ol','');list.className='series'
+  for(const row of doc.rows){
+   const li=put(list,'li',''),label=put(li,'div','')
+   put(label,'b',row.title)
+   const pair=(row.pairStatus??'均未见')+(row.delta?' '+Math.abs(row.delta)+' 位':'')
+   put(label,'small','最近两次 · '+pair)
+   put(label,'span','四次合看 · '+row.status)
+   const grid=put(li,'div','');grid.className='samples'
+   row.history.forEach((event,i)=>{
+    const cell=put(grid,'div','')
+    if(!event)cell.className='gap'
+    put(cell,'small',clock(doc.samples[i].asof))
+    put(cell,'b',event?'第 '+event.rank+' 名':'未见')
+   })
+  }
+  $('save').disabled=$('print').disabled=!doc.rows.length
+ }
  function draw(){
   body.replaceChildren()
   $('watch').hidden=scene!=='watch';$('rank').hidden=!['douyin','zhihu'].includes(scene)
-  $('stars').hidden=scene!=='stars'
+  $('stars').hidden=scene!=='stars';$('trend').hidden=scene!=='trend'
   for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-pressed',String(scene===b.dataset.scene))
   for(const [i,b] of [...$('clock').children].entries())b.setAttribute('aria-pressed',String(i===phase))
   if(scene==='watch')combined()
   else if(scene==='stars')stars()
+  else if(scene==='trend')trend()
   else ranks()
  }
  for(const b of document.querySelectorAll('nav button'))b.onclick=()=>{
@@ -134,7 +160,7 @@
  }
  for(const [i,b] of [...$('clock').children].entries())b.onclick=()=>{phase=i;draw()}
  for(const b of $('sort').children)b.onclick=()=>{order=b.dataset.order;draw()}
- for(const id of ['starTime','starDirection','starMin'])$(id).onchange=draw
+ for(const id of ['starTime','starDirection','starMin','platform','coverage','presence'])$(id).onchange=draw
  $('change').checked=false
  $('change').onchange=$('movement').onchange=draw
  $('save').onclick=()=>{

@@ -4,6 +4,14 @@ Practice checking eligibility against six fictional contest notices. Compare dea
 
 从两份虚构 RSS 和一份专用截止日日历出发，看看一则公告怎样改变筛选结果。候选仅供后续核实。工具不判断本人资格，也没有报名或提交功能。
 
+## 榜单上「新见」的标题，以前出现过吗？
+
+[打开四次走势](watch/index.html#trend)。选抖音合成榜，按「重新出现」筛选。山顶的猫只在首尾两次出现。只看 11:30 和 14:00 会说它是「新见」。对照四次样本，能看到它 09:00 就出现过。
+
+把 11:30 的范围从前三名缩到前两名，列表里会多出海风花店。原本从第三升到第一的记录只剩一个名次，无法再计算最近的升降。切换到知乎合成榜，用同样的方法观察「怎样给纸船配重」。两组标题独立，榜单各自的前两次样本也可以从「抖音榜」和「知乎榜」查看。
+
+导出的 JSON 含每份样本的时间和条数、当前筛选条件、匹配标题和各自四次的原始记录。历史中未观察到的位置为 `null`。最后两次均未见时 `pairStatus` 为 `null`。连续出现只针对采样时刻，不能据此判断持续时长。
+
 ## 累计最多的仓库，本次涨幅也最大吗？
 
 [打开 Star 增量图](watch/index.html#stars)。这里比较同一小时内累计 Star 的增减颗数。数值都是虚构样例。不给无前次记录的项目补零，也不把星数换算为搜索量。
@@ -22,7 +30,7 @@ Practice checking eligibility against six fictional contest notices. Compare dea
 3. 切换「抖音榜」和「知乎榜」，筛选「上升」。两组虚构榜单各有一个标题上升，分别上升 1 位和 2 位。不能从榜单名次、热度或 Star 反推出搜索量。
 4. 可打印当前简报，或导出标有「合成」的 JSON。选项仅在当前页面生效。样本链接使用保留的无效域名，仅用于标识条目。
 
-在 Hack Window 目录运行 `node --test watch/model.test.cjs`。若已安装 Playwright 和 Chrome，可用 `node watch/smoke.cjs` 离线测试键盘、导出和打印布局。
+在 Hack Window 目录运行 `node --test watch/model.test.cjs watch/trend.test.cjs`。若已安装 Playwright 和 Chrome，可用 `node watch/smoke.cjs` 离线测试键盘、导出和打印布局。
 
 ## 先试一题 · 时间还够，条件也合适吗？
 

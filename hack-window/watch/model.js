@@ -1,5 +1,5 @@
 'use strict'
-const WatchLesson=((F,R)=>{
+const WatchLesson=((F,R,T)=>{
  const stamp=hour=>'2026-01-01T'+hour+':00:00+08:00'
  const notice=(id,label,area)=>({url:'https://example.invalid/tender/'+id,label,area,published:'2025-12-31'})
  const project=(id,language,stars)=>({url:'https://example.invalid/model/'+id,label:'atelier/'+id,language,stars})
@@ -76,13 +76,30 @@ const WatchLesson=((F,R)=>{
    attempted:stamp(['09','10','11'][phase]),asof:data.asof,previous:data.previous,
    summary:F.starSummary(data),sampleSize:data.rows.length,order,filter:q.star||null,rows}
  }
- function ranking(key){
-  if(key==='douyin')return R.compare(...R.demo(key),key)
+ function series(key){
+  if(key==='douyin')return T.demo(key)
   if(key!=='zhihu')throw Error('未知榜单')
   const prefix='知乎\t合成\t2026-01-01 '
-  return R.compare(prefix+'09:00\n1\t为什么浪花是白的\n2\t雨后怎样拍倒影\n3\t怎样给纸船配重\n4\t星星有几种颜色',
-   prefix+'10:00\n1\t怎样给纸船配重\n2\t相机怎样拍云海\n3\t为什么浪花是白的\n4\t星星有几种颜色',key)
+  return [prefix+'09:00\n1\t为什么浪花是白的\n2\t雨后怎样拍倒影\n3\t怎样给纸船配重\n4\t星星有几种颜色',
+   prefix+'10:00\n1\t怎样给纸船配重\n2\t相机怎样拍云海\n3\t为什么浪花是白的\n4\t星星有几种颜色',
+   prefix+'11:30\n1\t相机怎样拍云海\n2\t星星有几种颜色\n3\t怎样给纸船配重',
+   prefix+'14:00\n1\t怎样给纸船配重\n2\t雨后怎样拍倒影\n3\t星星有几种颜色\n4\t白天能看到月亮吗\n5\t相机怎样拍云海']
  }
- return {combine,ranking,stars,choices:options.map(x=>x[0])}
-})(typeof module==='undefined'?WatchFilters:require('./filters.js'),typeof module==='undefined'?RankCompare:require('./rank-core.js'))
+ function ranking(key){
+  const [a,b]=series(key)
+  return R.compare(a,b,key)
+ }
+ function trend(key='douyin',limit=3,status=''){
+  if(![2,3].includes(limit))throw Error('请选第三次的样本范围')
+  if(!['','连续出现','重新出现','首次见到','本次未见'].includes(status))throw Error('请选择出现状态')
+  const inputs=series(key)
+  inputs[2]=inputs[2].split('\n').slice(0,limit+1).join('\n')
+  const data=T.build(inputs,key)
+  const pair=new Map(R.compare(inputs[2],inputs[3],key).rows.map(r=>[r.title,r]))
+  const rows=T.select(data,{status}).map(r=>({...r,pairStatus:pair.get(r.title)?.status??null}))
+  return {...data,format:'hack-window-trend/1',filter:{status},thirdLimit:limit,
+   titleCount:data.rows.length,rows,lesson:'合成样本。最后两份中的新见可能是四次中的重新出现。两次均未见时 pairStatus 为空。'}
+ }
+ return {combine,ranking,stars,trend,choices:options.map(x=>x[0])}
+})(typeof module==='undefined'?WatchFilters:require('./filters.js'),typeof module==='undefined'?RankCompare:require('./rank-core.js'),typeof module==='undefined'?RankTrend:require('./trend-core.js'))
 if(typeof module!=='undefined')module.exports=WatchLesson

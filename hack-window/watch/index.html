@@ -5,23 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
-<title>两次快照 · Hack Window 合成练习</title>
+<title>快照之间 · Hack Window 合成练习</title>
 <link rel="stylesheet" href="window.css">
 <script defer src="filters.js"></script>
 <script defer src="rank-core.js"></script>
+<script defer src="trend-core.js"></script>
 <script defer src="model.js"></script>
 <script defer src="view.js"></script>
 </head>
 <body>
 <header><a href="../index.html">← Hack Window</a><b>合成练习　/　北京时间</b></header>
 <main>
-<h1>两次快照之间，<br><em>发生了什么？</em></h1>
-<p class="intro">一条公告同时符合两个条件，该算几条？累计星数最多的仓库，这次也涨得最多吗？用虚构样本试一遍，页面不会向平台取数。</p>
+<h1>几次快照之间，<br><em>发生了什么？</em></h1>
+<p class="intro">一条公告同时符合两个条件，该算几条？累计星数最多的仓库，这次也涨得最多吗？这次新见的标题，之前出现过吗？用虚构样本试一遍，页面不会向平台取数。</p>
 <nav aria-label="练习类型">
 <button data-scene="watch" aria-pressed="true">公告与 GitHub</button>
 <button data-scene="stars" aria-pressed="false">Star 增量</button>
 <button data-scene="douyin" aria-pressed="false">抖音榜</button>
 <button data-scene="zhihu" aria-pressed="false">知乎榜</button>
+<button data-scene="trend" aria-pressed="false">四次走势</button>
 </nav>
 <section id="watch">
 <div id="clock" role="group" aria-label="采样时刻">
@@ -50,6 +52,15 @@
 <section id="rank" hidden>
 <p>比较 09:00 和 10:00 两份同平台的合成榜单。按同名标题配对。改标题、换样本范围也会造成新见或未见。</p>
 <label>筛选名次变化 <select id="movement"><option value="">全部</option><option>上升</option><option>下降</option><option>持平</option><option>新见</option><option>本次未见</option></select></label>
+</section>
+<section id="trend" hidden>
+<h2>最近两次的「新见」，是第一次出现吗？</h2>
+<p>看同一组虚构榜单。先比较最后两次，再把前两次也算进来。把第三次的样本缩到前两名，看看最新的第一名有什么变化。</p>
+<div class="criteria">
+<label>合成榜单<select id="platform" autocomplete="off"><option value="douyin">抖音</option><option value="zhihu">知乎</option></select></label>
+<label>11:30 采样范围<select id="coverage" autocomplete="off"><option value="3">前 3 名</option><option value="2">仅前 2 名</option></select></label>
+<label>最近一次的状态<select id="presence" autocomplete="off"><option value="">所有标题</option><option>连续出现</option><option>重新出现</option><option>首次见到</option><option>本次未见</option></select></label>
+</div>
 </section>
 <section id="summary" aria-live="polite" aria-atomic="true">
 <h2 id="total"></h2>
