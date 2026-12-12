@@ -1,0 +1,142 @@
+'use strict'
+// Optional browser checks. Run from the project root using a local Playwright and Chrome.
+const {chromium}=require('playwright')
+const assert=require('node:assert/strict')
+const path=require('node:path')
+const {readFileSync}=require('node:fs')
+const {pathToFileURL}=require('node:url')
+const rows=require('../study/results.json').rows
+const {decode}=require('../experiment.js')
+const replay=require('../replay.js')
+const out=process.env.EVIDENCE
+const url=name=>pathToFileURL(path.join(__dirname,'..',name)).href
+async function run(){
+  const browser=await chromium.launch({channel:process.env.CHROME_CHANNEL||'chrome',headless:true,
+    args:['--disable-background-networking','--disable-sync','--disable-component-update']})
+  try {
+    const ctx=await browser.newContext({offline:true,viewport:{width:1380,height:990}})
+    const page=await ctx.newPage()
+    page.setDefaultTimeout(4000)
+    const errors=[]
+    page.on('pageerror',e=>errors.push(e.name))
+    page.on('request',r=>{if(/^https?:/.test(r.url()))errors.push('network')})
+    const click=s=>page.locator(s).click()
+    const all=s=>page.locator(s).allTextContents()
+    const count=()=>page.locator('a.sample').count()
+    const shot=async name=>{if(out)await page.screenshot({path:path.join(out,name+'.png')})}
+    const open=async suffix=>{
+      await page.goto(url('study.html')+suffix)
+      await page.waitForSelector('#results')
+    }
+    const save=async s=>{
+      const [download]=await Promise.all([page.waitForEvent('download'),click(s)])
+      return readFileSync(await download.path(),'utf8')
+    }
+    async function sample(id,mode){
+      const row=rows.find(r=>r.id===id)
+      const board=Object.values(row[mode])
+      await page.waitForSelector('#sampleBar')
+      await page.waitForFunction(key=>document.getElementById('sampleId').textContent.includes(key),id)
+      assert.match(await page.innerText('#sampleId'),new RegExp(id))
+      for(const [key,name] of [['cost','cost'],['nodes','visited'],['expanded','expanded'],['steps','steps']]){
+        assert.deepEqual(await all('.'+key),board.map(r=>String(r[name]??'—')))
+      }
+      assert.equal(await page.locator('#altered').isVisible(),false)
+      assert.equal(await page.locator('#'+mode).getAttribute('aria-pressed'),'true')
+    }
+    await open('')
+    assert.equal(await count(),96)
+    await shot('study')
+    const csv=await save('#download')
+    const lines=csv.trim().split('\r\n')
+    assert.equal(lines.length,649)
+    let i=1
+    for (const r of rows) for(const mode of ['uniform','weighted'])for(const [kind,m] of Object.entries(r[mode])){
+      const fields=lines[i++].split(',')
+      assert.equal(fields.length,11)
+      assert.deepEqual(fields.slice(0,10),[r.id,r.group,r.seed,mode,kind,r.reachable,m.cost,m.expanded,m.steps,m.visited].map(v=>String(v??'')))
+      assert.deepEqual(decode(fields[10]),{...decode(r.code),weighted:mode==='weighted'})
+    }
+    await click('[data-pair=bfs-dijkstra-less]')
+    assert.equal(await count(),38)
+    await click('[data-pair=bfs-dijkstra-greater]')
+    assert.equal(await count(),49)
+    await click('[data-pair=bfs-dijkstra-equal]')
+    assert.equal(await count(),9)
+    await page.selectOption('#metric','cost')
+    await click('[data-pair=bfs-dijkstra-equal]')
+    assert.equal(await count(),3)
+    assert.deepEqual(await page.locator('.sample').evaluateAll(a=>a.map(e=>e.dataset.id)),['R023','R029','R092'])
+    await click('[data-id=R023]')
+    await sample('R023','weighted')
+    await click('#uniform')
+    await page.reload()
+    await sample('R023','uniform')
+    await click('#nextSample')
+    await sample('R024','uniform')
+    await click('#priorSample')
+    await sample('R023','uniform')
+    await click('#backStudy')
+    assert.equal(await count(),1)
+    await click('#clear')
+    await click('[data-mode=weighted]')
+    await click('[data-group=unreachable]')
+    assert.equal(await count(),5)
+    await shot('study-unreachable')
+    await page.selectOption('#metric','cost')
+    assert.ok(await page.locator('#instruction').innerText().then(t=>t.includes('没有')))
+    await click('[data-id=R011]')
+    await sample('R011','weighted')
+    assert.equal(await save('#exportReplay'),replay.stringify(decode(rows[10].code)))
+    await shot('sample-unreachable')
+    await click('#rewind')
+    await click('#step')
+    assert.deepEqual(await all('.expanded'),['1','1','1'])
+    await click('#reset')
+    await sample('R011','weighted')
+    await page.selectOption('#map','blank')
+    assert.equal(await page.locator('#sampleBar').isVisible(),false)
+    await click('#code')
+    await page.fill('#data',rows[10].code)
+    await click('#load')
+    await sample('R011','weighted')
+    await open('#group=barrier')
+    assert.equal(await count(),12)
+    await click('[data-id=B001]')
+    await sample('B001','weighted')
+    assert.equal(await page.locator('#priorSample').isDisabled(),true)
+    await click('[data-tool=erase]')
+    const box=await page.locator('#bfs canvas').boundingBox()
+    await page.mouse.click(box.x+box.width/2,box.y+box.height/2)
+    assert.equal(await page.locator('#altered').isVisible(),true)
+    await click('#undo')
+    await sample('B001','weighted')
+    await open('')
+    await page.selectOption('#stat','median')
+    assert.match(await page.innerText('#metrics'),/223.5/)
+    await page.fill('#query','2026121300')
+    assert.equal(await count(),1)
+    await click('[data-id=R001]')
+    await sample('R001','weighted')
+    await shot('sample')
+    await click('#prev')
+    assert.deepEqual(await all('.expanded'),['250','221','103'])
+    assert.deepEqual(await all('.nodes'),['250','222','104'])
+    for(const width of [1024,768,390,320]){
+      await page.setViewportSize({width,height:844})
+      await open('#group=unreachable&mode=uniform')
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)
+      if(width===390) await shot('study-mobile')
+      await click('[data-id=R011]')
+      await sample('R011','uniform')
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)
+      if(width===390) await shot('sample-mobile')
+    }
+    assert.deepEqual(errors,[])
+    console.log('Study browser OK: all CSV rows, filters, paired counts, sample links, map reset, edit and undo, mobile widths.')
+  } finally{await browser.close()}
+}
+run().catch(e=>{
+  console.error(e.name,e.stack?.match(/study-browser[.]cjs:[0-9]+/g),String(e.message).replace(/(?:file:\/\/)?\/[^\s]+\//g,'…/').slice(0,450))
+  process.exitCode=1
+})

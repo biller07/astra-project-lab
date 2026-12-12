@@ -36,7 +36,7 @@
 .race-summary{padding:23px 30px;margin-top:19px}
 .race-summary .split span{font-size:13px;color:var(--muted)}
 #raceTotals{margin:18px 0}
-#raceTotals>div{padding:14px 0;border-top:1px solid var(--border);display:grid;grid-template-columns:1fr repeat(3,1.3fr)}
+#raceTotals>div{padding:14px 0;border-top:1px solid var(--border);display:grid;grid-template-columns:1fr repeat(4,1.3fr)}
 #raceTotals>div:last-child{border-bottom:1px solid var(--border)}
 #raceTotals span{color:var(--muted);font-size:13px}
 #raceTotals b{color:var(--ink);margin-left:8px;font-weight:600}
@@ -64,7 +64,7 @@
   #rPosition{min-width:73px;font-size:11px}
   #rSpeed{font-size:11px;padding:0}
   .race-summary{padding:17px 15px}
-  #raceTotals>div{grid-template-columns:repeat(3,1fr);gap:8px}
+  #raceTotals>div{grid-template-columns:repeat(2,1fr);gap:8px}
   #raceTotals strong{grid-column:1/-1}
   #raceTotals span{font-size:12px}
   #routeDemo{padding:0;font-size:12px}
@@ -77,3 +77,10 @@
   #rPlay{min-width:55px;padding:0 7px}
   .mode-values strong{margin-left:2px}
 }
+
+@media(max-width:1080px){
+  .mode-values{text-align:center;gap:5px}
+  .mode-values strong{display:block;margin:3px 0 0}
+  #raceTotals b{display:block;margin:4px 0 0}
+}
+@media(max-width:400px){.mode-values{font-size:11px}}

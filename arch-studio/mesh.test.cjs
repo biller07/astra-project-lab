@@ -14,7 +14,17 @@ function verdict(obj,params,expected=[]) {
   return result
 }
 const modes=['axis','units','winding','degenerate']
-let checked=0
+let checked=0,blind=0
+function checkBlind(report) {
+  const svg=plot(report,{blind:true})
+  // The only text in a prompt drawing is its coordinate triad.
+  assert.deepEqual([...svg.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map(m=>m[1]),['X','Y','Z'])
+  assert.doesNotMatch(svg,/a5311d|ffa58a|<polyline|×|<title|<desc|aria-|data-|NaN|Infinity/)
+  for(const [,x,y] of svg.matchAll(/([\d.-]+),([\d.-]+)/g)) {
+    assert(+x>=0 && +x<=330 && +y>=0 && +y<=222,'diagram clipping')
+  }
+  blind++
+}
 for(const span of [6,9.5,12,18]) {
   for(const rise of [1.5,span/2-.1,span/2]) {
     for(let count=7;count<=23;count+=2) {
@@ -22,6 +32,7 @@ for(const span of [6,9.5,12,18]) {
         const p={span,rise,count,explode}
         const original=toOBJ(build(p))
         const report=verdict(original,p)
+        checkBlind(report)
         assert.equal(report.counts.parts,count+6)
         assert.equal(report.counts.faces,(count+6)*6+(rise<span/2 ? 2 : 0))
         assert.equal(report.counts.vertices-report.counts.edges+report.counts.faces,2*report.counts.parts)
@@ -30,6 +41,7 @@ for(const span of [6,9.5,12,18]) {
           assert.notEqual(copy,original)
           assert.equal(copy.split('\n')[0],original.split('\n')[0],'header unchanged')
           const r=verdict(copy,p,[mode])
+          checkBlind(r)
           if(mode==='axis') assert(Math.abs(r.axes.z[1]-1)<1e-10)
           if(mode==='units') assert(Math.abs(r.depth/r.expectedDepth-1000)<1e-8)
           if(mode==='winding') {
@@ -88,3 +100,5 @@ cli('v invalid',2)
 assert(fs.readFileSync(path.join(__dirname,'mesh-cases.svg'),'utf8')===require('./mesh-demo.cjs')(),
   'Rebuild mesh-cases.svg with node mesh-demo.cjs')
 console.log('Mesh OK — '+checked+' original exports, '+checked*modes.length+' isolated faults, cyclic and inside-out faces, CLI exit codes, diagram')
+
+console.log('Blind diagrams OK — '+blind+' SVGs, XYZ only, no defect markers or verdicts')

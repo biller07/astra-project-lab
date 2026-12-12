@@ -52,7 +52,7 @@
       <div class="split"><h2>终局对照</h2><span>等权 → 加权</span></div>
       <div id="raceTotals"></div>
       <p id="sampleInfo"></p>
-      <p>进入格子才计费，起点免费。路径步数按移动次数计算。访问节点按实际出队确认的格子计数，含起点和到达的终点。不可达时仅报告访问数。</p>
+      <p>进入格子才计费，起点免费。路径步数按移动次数计算。访问节点按实际出队确认的格子计数，含起点和到达的终点。扩展只计实际枚举邻居的节点。终点只访问、不扩展，无解时访问数和扩展数相同。</p>
       <details><summary>取出实验码，在 Route Race 中复验</summary>
         <p>将相应的实验码粘贴到 Route Race 的「实验码」窗口并载入。选择相同算法，按轮次核对。</p>
         <label>等权<input readonly id="codeUniform" aria-label="等权实验码"></label>
@@ -93,7 +93,7 @@
     <p id="empty" hidden>所有用例的通过状态均未改变。</p>
   </section>
   </div>
-  <footer>Trace Studio 1.1.0 <span>耗时差按变更后减变更前计算，失败项不参与比较。</span></footer>
+  <footer>Trace Studio 1.2.0 <span>耗时差按变更后减变更前计算，失败项不参与比较。</span></footer>
 </main>
 <dialog id="editor" aria-labelledby="editorTitle">
   <div class="split"><h2 id="editorTitle">导入回放数据</h2><button class="plain close" aria-label="关闭"><i data-icon="close"></i></button></div>

@@ -1,12 +1,12 @@
 # Astra Project Lab · 十个可复现实验
 
-[在线体验](https://biller07.github.io/astra-project-lab/) · [30 秒短片](showcase/v3/v3-replay.mp4) · [逐帧对比](showcase/v3/v3-replay.html) · [首版短片](showcase/build-notes.mp4) · [本地入口](index.html) · [English](#english)
+[在线体验](https://biller07.github.io/astra-project-lab/) · [先猜再验证 · 3 题](showcase/v3/v3-replay.html#predict) · [30 秒短片](showcase/v3/v3-replay.mp4) · [逐帧对比](showcase/v3/v3-replay.html) · [首版短片](showcase/build-notes.mp4) · [本地入口](index.html) · [English](#english)
 
 一次重试会不会重复写入？两份大小一样的文件，如何找出改动？最短的路线一定代价最低吗？这里把五组问题做成十个可以自己验证的项目。
 
 ![程序生成的牡丹瓷与花瓣分层示意](showcase/cover.png)
 
-**快速开始**　下载解压本仓库，在桌面浏览器打开根目录的 `index.html`。八个独立工具可以离线打开。ClipLoom 和 Pocket Peony 各有自己的仓库和发布包，点对应链接前往 GitHub。短片为 28 秒无声 MP4，自带中文解说文字。
+**快速开始**　下载解压本仓库，在桌面浏览器打开根目录的 `index.html`。八个独立工具可以离线打开。ClipLoom 和 Pocket Peony 各有自己的仓库和发布包，点对应链接前往 GitHub。两支短片分别为 30 秒和 28 秒，均为无声 MP4，自带中文解说文字。
 
 | 项目 | 动手试一遍 | 可以检查的结果 |
 |---|---|---|
@@ -20,6 +20,14 @@
 | 08 [Queue Clinic](queue-clinic/) | 让第一个确认丢失，步进到重试 | 观察写入次数、重投和确认时间 |
 | 09 [Trace Studio](trace-studio/) | 导入两版样本，导出 SVG 回放 | 排除失败项，检查同名用例是否配对 |
 | 10 [Route Race](route-race/) | 在加权网格下比较三种路径搜索 | 同时观察步数、总代价与访问节点 |
+
+## 1.3.0 先做判断，再看证据
+
+从[三道预测题](showcase/v3/v3-replay.html#predict)开始。每题先看一组证据，选一个结论，再切换画面核对变化前后。试着解释文件大小、时区和消息确认各自能证明什么。复盘只显示本轮判断，不会上传或保存选择。单独保存交互 HTML 也能离线练习。
+
+- 在 [Arch Studio](arch-studio/index.html) 选「45% 示例」和「判断练习」。看拱顶石的上方向、纵深、正面法线和底边长度。每轮五个样本，有一个没有故障。答错时也能下载未改动的原始 OBJ。
+- 打开[回执排错](interview-replay/triage.html)，先查提交记录和当前内容。重投不一定带来重复提交，当前摘要也不能告诉你历史提交次数。亦可运行 `node interview-replay/triage-terminal.cjs` 在终端练习。
+- 在[固定地图对照](route-race/study.html)打开 R001 的加权地图。BFS 用 26 步，代价 62。Dijkstra 与 A* 都用 28 步，代价 36。可切换到等权模式再比较。96 份原始样本和 12 份人为隔断样本分开统计，结果限于这组地图和代价设置。
 
 ## 1.2.0 看三个变化
 
@@ -41,7 +49,7 @@
 
 用支持 IANA 时区的 Python 3.10+ 及 Node.js 22+，运行 `python3 -B check.py` 检查八个目录的离线测试、网页引用和跨项目数据。运行 `node --test showcase/v3/*.test.cjs` 检查视频和交互版。另装 Playwright 和桌面 Chrome 后可运行 `node gallery-smoke.cjs`，测试三种视口、筛选、短片播放、OBJ 下载及跨页面回放。各项目的使用说明列出具体测试边界。
 
-要单独复核两组工具的衔接，运行 `node --test integration.test.cjs`。测试会重新生成队列模拟日志并逐字节对照面试题，还会从 Route Race 生成 4 种地图预设与 4 个种子组合的回放，交给 Trace Studio 独立复算。另测不可达和手工编辑的地图。预设可能忽略种子，16 组输入不代表 16 张不同地图。测试只使用本地合成数据。
+要单独复核两组工具的衔接，运行 `node --test integration.test.cjs`。测试会重新生成队列模拟日志并逐字节对照面试题，还会从 Route Race 生成 4 种地图预设与 4 个种子组合的回放，交给 Trace Studio 独立复算。另测不可达和手工编辑的地图。预设可能忽略种子，16 组输入不代表 16 张不同地图。另有 108 份预先固定的地图，逐一在两端核对六次搜索的路径代价、步数、访问和扩展节点数。队列排错题还会将三组模拟提交与当前内容交给 Receipt Lens 核对。测试只使用本地合成数据。
 
 - [短片](showcase/build-notes.mp4)四段分别是程序化花瓣拆层、合成归档的新增请求、早期日期实验、模拟消息确认丢失。图表是结果回放。重绘需要 Node、@napi-rs/canvas、可用中文字体与支持 H.264 的 FFmpeg。在根目录运行 `node showcase/reel.cjs /path/to/ffmpeg`。渲染器来自上述 Pocket Peony，保留 MIT 许可。
 - [片中日期实验](showcase/README.md)的 16 条固定输入是早期开发集，包含四条公开日程改写和十二条构造样例。片中 6/16 与 16/16 只反映该次回归。可发布版 Deadline Lab 使用独立的合成数据与更严格的标签。两个分数不能相互替代。
@@ -49,6 +57,6 @@
 
 ## English
 
-Ten small projects, five pairs of engineering questions. Download and extract this repository, then open `index.html`. Eight browser demos work locally. The two separately released projects are linked above. The 28-second silent reel shows four worked examples with Chinese captions. The code and fixtures are intended for reproducible practice. Results on the fixed examples are not predictions of real-world performance.
+Ten small projects, five pairs of engineering questions. Download and extract this repository, then open `index.html`. Eight browser demos work locally. The two separately released projects are linked above. Try [three prediction questions](showcase/v3/v3-replay.html#predict) before watching the 30-second comparison. Both silent films include Chinese captions. The code and fixtures are intended for reproducible practice. Results on the fixed examples are not predictions of real-world performance.
 
 MIT for original code. See individual license and source notes for details.

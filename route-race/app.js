@@ -51,6 +51,57 @@ let experiment={grid:RouteEngine.generate(),preset:'detour',seed:42,weighted:tru
 let round=0, limit=0, playing=false, tickHandle, last, carry=0, tool='wall'
 let timer, drag=null
 const snapshots=[]
+let currentSample=null
+// RR1 stores the full map, including first draws that the ordinary random preset skips.
+function matchSample(value) {
+  if (value.preset!=='random') return null
+  const row=RouteCohort.find(r=>r.seed===value.seed)
+  return row && RouteExperiment.encode({...value,weighted:true})===row.code ? row : null
+}
+function sampleUI() {
+  $('sampleBar').hidden=!currentSample
+  const resetName=currentSample?'恢复固定样本':'恢复当前预设'
+  $('reset').setAttribute('aria-label',resetName)
+  $('reset').title=resetName
+  if (!currentSample) return
+  const {id,group,seed}=currentSample
+  const subset=RouteCohort.filter(r=>r.group===group)
+  const i=subset.indexOf(currentSample)
+  $('sampleId').textContent=(group==='raw'?'首次抽图 ':'隔断对照 ')+id
+  $('sampleSource').textContent='种子 '+seed
+  $('altered').hidden=!!matchSample(experiment)
+  $('priorSample').disabled=i===0
+  $('nextSample').disabled=i===subset.length-1
+  $('priorSample').onclick=()=>navigateSample(subset[i-1])
+  $('nextSample').onclick=()=>navigateSample(subset[i+1])
+  const mode=experiment.weighted?'weighted':'uniform'
+  $('backStudy').href='study.html#group='+group+'&mode='+mode+'&find='+id
+}
+function sampleHash(row,weighted) {
+  return '#sample='+row.id+'&mode='+(weighted?'weighted':'uniform')
+}
+function navigateSample(row) {
+  if (row) location.hash=sampleHash(row,experiment.weighted)
+}
+function replaceHash() {
+  const target=currentSample?sampleHash(currentSample,experiment.weighted):''
+  if (location.hash!==target) history.replaceState(null,'',location.pathname+location.search+target)
+}
+function openHash() {
+  const params=new URLSearchParams(location.hash.slice(1))
+  const row=RouteCohort.find(r=>r.id===params.get('sample'))
+  if (!row) {
+    if (params.has('sample')) notify('没有该样本，已显示默认地图')
+    generate('detour',42)
+    return
+  }
+  snapshots.length=0
+  currentSample=row
+  experiment=RouteExperiment.decode(row.code)
+  experiment.weighted=params.get('mode')!=='uniform'
+  update()
+}
+window.addEventListener('hashchange',openHash)
 function notify(text) {
   clearTimeout(timer)
   $('status').textContent=text
@@ -64,9 +115,10 @@ function save() {
 function update() {
   pause()
   const {grid,preset,seed,weighted}=experiment
-  $('map').value=preset
+  sampleUI()
+  $('map').value=currentSample?'frozen':preset
   $('seed').value=seed
-  document.querySelector('.seed-box').hidden=!['maze','random'].includes(preset)
+  document.querySelector('.seed-box').hidden=!!currentSample||!['maze','random'].includes(preset)
   $('uniform').setAttribute('aria-pressed',String(!weighted))
   $('weighted').setAttribute('aria-pressed',String(weighted))
   $('sandText').textContent='沙地 '+(weighted?5:1)
@@ -156,17 +208,19 @@ function draw(board) {
 }
 function render(board) {
   const {visited,cost,path,get}=board
-  const expanded=Math.min(round,visited.length)
-  const done=expanded===visited.length
+  const seen=Math.min(round,visited.length)
+  const done=seen===visited.length
+  const expanded=seen-Number(done && path.length>0)
   const state=done?(path.length?'已到达':'不可达'):round?'搜索中':'待开始'
   get('.state').textContent=state
   get('.state').classList.toggle('blocked',done&&!path.length)
   get('.cost').textContent=done&&path.length?cost:'—'
   get('.steps').textContent=done&&path.length?path.length-1:'—'
-  get('.nodes').textContent=expanded
+  get('.nodes').textContent=seen
+  get('.expanded').textContent=expanded
   const cursor=board.cursor
   const focus=cursor===null?'':'，第 '+(Math.floor(cursor/23)+1)+' 行，第 '+(cursor%23+1)+' 列'
-  board.canvas.setAttribute('aria-label',board.name+' 网格，'+state+'，已访问 '+expanded+' 个节点'+focus)
+  board.canvas.setAttribute('aria-label',board.name+' 网格，'+state+'，已访问 '+seen+' 个节点，扩展 '+expanded+' 个节点'+focus)
   draw(board)
 }
 function describe() {
@@ -233,11 +287,18 @@ $('prev').onclick=()=>jump(round-1)
 $('step').onclick=()=>jump(round+1)
 $('rewind').onclick=()=>jump(0)
 $('progress').oninput=()=>jump(Number($('progress').value))
-$('weighted').onclick=()=>{experiment.weighted=true;update()}
-$('uniform').onclick=()=>{experiment.weighted=false;update()}
-$('compare').onclick=()=>{experiment.weighted=!experiment.weighted;update()}
+function priceMode(weighted) {
+  experiment.weighted=weighted
+  if (currentSample) replaceHash()
+  update()
+}
+$('weighted').onclick=()=>priceMode(true)
+$('uniform').onclick=()=>priceMode(false)
+$('compare').onclick=()=>priceMode(!experiment.weighted)
 
 function generate(preset,seed) {
+  currentSample=null
+  if (location.hash.includes('sample=')) replaceHash()
   snapshots.length=0
   experiment={preset,seed,grid:RouteEngine.generate(preset,seed),weighted:experiment.weighted}
   update()
@@ -254,7 +315,7 @@ $('seed').onkeydown=e=>{if(e.key==='Enter') e.target.blur()}
 $('nextSeed').onclick=()=>generate(experiment.preset,(experiment.seed+1)>>>0)
 $('reset').onclick=()=>{
   save()
-  experiment.grid=RouteEngine.generate(experiment.preset,experiment.seed)
+  experiment.grid=currentSample?RouteExperiment.decode(currentSample.code).grid:RouteEngine.generate(experiment.preset,experiment.seed)
   update()
 }
 $('undo').onclick=()=>{
@@ -368,9 +429,12 @@ $('load').onclick=()=>{
     const next=RouteExperiment.decode($('data').value.trim())
     snapshots.length=0
     experiment=next
+    currentSample=matchSample(next)
+    replaceHash()
     update()
     $('transfer').close()
     notify('实验已载入')
   } catch (e) {message(e.message,true)}
 }
-update()
+if (location.hash.includes('sample=')) openHash()
+else update()

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>固定种子对照 · Route Race</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="study/page.css">
+  <script defer src="engine.js"></script>
+  <script defer src="experiment.js"></script>
+  <script defer src="replay.js"></script>
+  <script defer src="study/cohort.js"></script>
+  <script defer src="study/analysis.js"></script>
+  <script defer src="study/page.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="index.html"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#173f35"/><path d="M10 28h9a3 3 0 0 0 3-3v-9a4 4 0 0 1 4-4h4" fill="none" stroke="white" stroke-linecap="round" stroke-width="3.2"/><circle cx="10" cy="28" r="4" fill="#adf29f"/><circle cx="30" cy="12" r="4" fill="#adf29f"/></svg>Route Race</a>
+    <nav><a href="index.html">单图实验</a><button id="download" class="primary">导出全部 CSV ↓</button></nav>
+  </div>
+</header>
+<main class="wrap">
+  <div class="lead">
+    <div><h1>固定种子对照</h1><p>96 张首次抽图保留无解情况。另设 12 张人工隔断图，单独统计。</p></div>
+    <button id="rules">采样与计数规则</button>
+  </div>
+  <div id="error" role="alert">正在本地复算 108 张地图…</div>
+  <div id="results" hidden>
+    <div class="filters">
+      <div class="groups" role="group" aria-label="地图分组">
+        <button data-group="raw">主组全部 <span></span></button>
+        <button data-group="reachable">主组可达 <span></span></button>
+        <button data-group="unreachable">主组不可达 <span></span></button>
+        <button data-group="barrier">隔断对照 <span></span></button>
+      </div>
+      <div class="switch" role="group" aria-label="计费规则"><button data-mode="uniform">等权</button><button data-mode="weighted">加权</button></div>
+    </div>
+    <div class="panels">
+      <section>
+        <div class="split"><h2>算法对照</h2>
+          <select id="stat" aria-label="汇总方式"><option value="mean">平均值</option><option value="median">中位数</option></select>
+        </div>
+        <div id="metrics"></div>
+        <p id="coverage"></p>
+      </section>
+      <section>
+        <div class="split"><h2>逐图比较</h2>
+          <select id="metric" aria-label="比较指标"><option value="expanded">扩展节点</option><option value="cost">路径代价</option></select>
+        </div>
+        <div id="pairs"></div>
+        <p id="instruction">点击数量可筛选下方地图。每对算法都在相同地图上比较。</p>
+      </section>
+    </div>
+    <p id="context"></p>
+    <section id="samples">
+      <div class="split">
+        <h2>地图明细 <small id="count" aria-live="polite"></small></h2>
+        <input type="search" id="query" aria-label="按编号或种子筛选本组" placeholder="查找本组编号或种子" maxlength="16">
+      </div>
+      <div class="active" hidden><span id="active"></span><button id="clear">清除筛选 ×</button></div>
+      <p>每个算法依次列出代价（点）、扩展（个）、路径（步）。点击编号或「回放」查看完整搜索。</p>
+      <div id="list"></div>
+    </section>
+    <footer><span>Route Race 1.2.0</span><a href="study/PLAN.md">查看冻结方案</a><a href="study/results.json" download>下载完整结果 JSON</a></footer>
+  </div>
+</main>
+<dialog id="help" aria-labelledby="helpTitle">
+  <div class="split"><h2 id="helpTitle">采样与计数规则</h2><button id="close" aria-label="关闭">关闭</button></div>
+  <h3>先定地图，再运行搜索</h3>
+  <p>主组取种子 2026121300 至 2026121395。每个种子只抽一次，原样保留。隔断组另取后续 12 个种子，把第 12 列全部改成墙。两个组互不混算。</p>
+  <p>地图为 23 × 15 四向网格，端点固定。Mulberry32 逐格取值，墙占抽样区间的 24%，沙地占 19%，其余为普通格，最后将端点设为普通格。等权时每步代价 1，加权时仅沙地改为 5。</p>
+  <h3>每张地图权重相同</h3>
+  <p>每图两种计费、三种算法，共六次搜索。代价为进入各格所花点数，起点免费。不可达时不计算代价与步数，以横线表示。扩展是实际枚举邻居的次数，终点只访问、不扩展。访问与扩展都不能衡量运行时间。</p>
+  <p>统计数随组别和计费规则切换。明细搜索与逐图筛选只影响下方列表。每列条形从零起，最大值为本列最长条。逐图比较保留并列。</p>
+  <h3>能说明什么</h3>
+  <p>只描述这批固定地形、端点、邻居顺序、并列规则和曼哈顿启发式。主组可达子集排除了失败，隔断组人为制造了失败。两种计费复用地图，不能合并声称样本翻倍。普通随机预设会重抽无解图，请用样本链接或完整实验码复跑。</p>
+</dialog>
+</body>
+</html>

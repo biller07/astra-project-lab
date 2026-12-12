@@ -45,3 +45,12 @@ test('graphics preserve dimensions, step numbers, endpoints and unit labels',()=
   }
   assert.throws(()=>graph.renderSVG(sample,'other'))
 })
+test('derive expansions from old replay-v1 records without reinterpreting visits',()=>{
+  for (const data of [sample,blocked]) for (const mode of graph.modes)
+    for (const run of Object.values(data.runs[mode])) {
+      for(let round=0;round<=run.visited.length+1;round++){
+        const expected=run.visited.slice(0,round).filter(id=>id!==data.grid.goal).length
+        assert.equal(graph.expanded(graph.summary(run,round)),expected)
+      }
+    }
+})

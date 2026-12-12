@@ -23,6 +23,10 @@
       state:finished ? (found?'已到达':'不可达') : round ? '搜索中':'待开始'
     }
   }
+  // In replay-v1 only the reached goal is visited without inspecting its neighbors.
+  function expanded(state) {
+    return state.visited - Number(state.cost !== null)
+  }
   function caption(state) {
     return state.cost === null ? state.state+' · 已访问 '+state.visited+' 个节点' :
       '代价 '+state.cost+' 点 · 访问 '+state.visited+' 个节点 · '+state.steps+' 步'
@@ -83,5 +87,5 @@
       label(56,686,'黄色菱形为沙地，灰格为障碍。动画节奏仅供观察。',17,'#a3abc5'),'</svg>')
     return parts.join('')
   }
-  return {names,modes,colors,limit,summary,caption,gridGraphic,renderSVG}
+  return {names,modes,colors,limit,summary,expanded,caption,gridGraphic,renderSVG}
 })

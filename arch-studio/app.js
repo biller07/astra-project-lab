@@ -237,21 +237,29 @@
   for (const id of cases) $(id).addEventListener('click',()=>showCase(id))
   $('audit').addEventListener('close',()=>{auditSource = auditInput = null})
 
+  function saveFile(mesh,ext,data) {
+    const type = ext==='svg' ? 'image/svg+xml' : 'text/plain'
+    const url = URL.createObjectURL(new Blob([data],{type}))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'arch-'+mesh.span+'m-'+mesh.count+'pcs-'+Math.round(mesh.explode*100)+'pct.'+ext
+    document.body.appendChild(link)
+    closeMenu()
+    link.click()
+    link.remove()
+    setTimeout(() => URL.revokeObjectURL(url),30000)
+  }
+  ArchPractice.mount(() => {
+    const {mesh} = freezeDisplay()
+    const original = ArchGeometry.toOBJ(mesh)
+    return {original, span:mesh.span, count:mesh.count,
+      save:()=>saveFile(mesh,'obj',original)}
+  })
   for (const ext of ['svg','obj']) {
     $(ext).addEventListener('click',() => {
-      const {mesh:m,camera} = freezeDisplay()
-      const svg = ext==='svg'
-      const data = svg ? ArchView.render(m,{...camera,file:true}) : ArchGeometry.toOBJ(m)
-      const type = svg ? 'image/svg+xml' : 'text/plain'
-      const url = URL.createObjectURL(new Blob([data],{type}))
-      const link = document.createElement('a')
-      link.href = url
-      link.download = `arch-${m.span}m-${m.count}pcs-${value('explode')}pct.${ext}`
-      document.body.appendChild(link)
-      closeMenu()
-      link.click()
-      link.remove()
-      setTimeout(() => URL.revokeObjectURL(url),30000)
+      const {mesh,camera} = freezeDisplay()
+      const data = ext==='svg' ? ArchView.render(mesh,{...camera,file:true}) : ArchGeometry.toOBJ(mesh)
+      saveFile(mesh,ext,data)
       notice('已生成 '+ext.toUpperCase()+'，分解程度 '+value('explode')+'%。')
     })
   }

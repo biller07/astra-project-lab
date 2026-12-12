@@ -1,6 +1,6 @@
 {
   "name": "trace-studio",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Verify offline route replays, compare benchmark runs and export animated SVG.",
   "private": true,
   "license": "MIT",

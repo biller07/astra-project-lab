@@ -3,6 +3,7 @@ const $ = s => document.querySelector(s)
 const lesson = Replay.create()
 let lang = 'zh', stage = 0, animation
 const copy = {
+  triage:['回执排错 · 先选排查步骤，再回放日志','Receipt investigation · Choose checks, then replay the log'],
   diagnostic:['坏消息诊断 · 预测重试与死信，再逐条查看日志','Malformed message · Predict retries and inspect the log'],
   special:['确认丢失 · 两轮限时判断，每轮 60 秒','Lost acknowledgement · Two 60-second rounds'],
   private:['离线练习 · 不录音','Offline · No recording'],
@@ -75,6 +76,7 @@ function draw() {
   document.title = 'Interview Replay · '+q.title
   document.querySelectorAll('[data-t]').forEach(el => { el.textContent = t(...copy[el.dataset.t]) })
   $('#language').textContent = t('English','中文')
+  $('#triageLink').href = t('triage.html','triage.html#en')
   $('#poisonLink').href = t('poison.html','poison.html#en')
   $('#caseLink').href = t('ack.html','ack.html#en')
   $('#badge').textContent = Replay.grades[lang][index]+' · '+entry.id

@@ -1,10 +1,24 @@
 # 斗拱之外 · Arch Studio
 
-把一座单孔石拱桥拆开，再看看正中的橙色拱顶石如何合拢。打开 [index.html](index.html) 即可离线操作。保留同目录的 CSS 和四个 JS 文件，无需安装、构建、账号或服务器。
+把一座单孔石拱桥拆开，再看看正中的橙色拱顶石如何合拢。打开 [index.html](index.html) 即可离线操作。保留同目录的 CSS 和五个 JS 文件，无需安装、构建、账号或服务器。
 
-**Arch Studio** is a small offline 3D classroom tool for exploring a circular masonry arch. Open `index.html`, change the span, rise and number of blocks, then rotate the model. Select 分解 (Explode) and 播放装配 (Play assembly) to see how the keystone fits. 导出 (Export) saves the current SVG view or 3D OBJ parts. Use 45% 示例 for a repeatable checkpoint. Reduced motion switches playback to manual steps. Choose OBJ 检查 (Inspect OBJ) to compare the exported mesh with four deliberately damaged copies. The geometry is illustrative and has no engineering validation.
+**Arch Studio** is a small offline 3D classroom tool for exploring a circular masonry arch. Open `index.html`, change the span, rise and number of blocks, then rotate the model. Select 分解 (Explode) and 播放装配 (Play assembly) to see how the keystone fits. 导出 (Export) saves the current SVG view or 3D OBJ parts. Use 45% 示例 for a repeatable checkpoint. Reduced motion switches playback to manual steps. Choose 判断练习 (Practice) for five shuffled samples. Compare measurements, make a choice and press 提交判断 (Submit) to reveal the explanation. Choose OBJ 检查 (Inspect OBJ) to compare the exported mesh with four deliberately damaged copies. The geometry is illustrative and has no engineering validation.
 
 ![相同参数和视角下的分解、45% 示例和合拢，橙色为拱顶石](assembly.svg)
+
+## 先判断，再揭晓
+
+从 **45% 示例 → 判断练习** 开始，也可以先改跨径、拱高和分段。打开练习时会暂停装配，保留当前姿态的原始 OBJ。每轮五题随机排序，包括无故障、轴向错误、尺度错误、面绕序错误和面退化各一次。
+
+1. 观察样本的拱顶石局部图。箭头表示正面法线，图形自动缩放。对照原件与样本的上方向、纵深、正面法线和底边长度。没有有效法线时，表中显示“—”。
+2. 选一项。可以改选，直到点 **提交判断**。提交后显示判断结果、解释和诊断标记，本题不再计第二次分。
+3. 点 **下一题**。最后一题显示本轮答对的题数，可点 **再练一轮** 重新打乱。关闭弹窗会清空本轮记录，回答不会写入存储或上传。
+4. 随时点 **下载原始 OBJ**。即使正在观察故障副本或刚答错，保存的也是开题时的原件。
+
+只用键盘时，Tab 到“判断练习”后按 Enter。进入弹窗后可按 1–5 选择对应选项，数字键只在练习弹窗内生效。也可按 Tab 到单选组，空格选中当前项，方向键改选。Tab 到“提交判断”，按 Enter 或空格确认。提交后焦点移至解释标题，再按 Tab 可到下一题。Esc 退出并回到入口。
+
+<details>
+<summary>完成练习后展开，查看五种样本的诊断对照</summary>
 
 ## 用一块拱顶石看懂 OBJ
 
@@ -19,6 +33,8 @@
 | 放大千倍 | 所有顶点坐标乘以 1000 | 局部图自动缩放，形状看似相同。深度读成 3120 m，预期仍为 3.12 m |
 | 翻转一面 | 倒置拱顶石第一个面的顶点次序 | 箭头指向内部。1 个反面，4 条共边被相邻面同向使用 |
 | 压合底边 | 将拱顶石前、后底边各自的两个顶点移到边中点 | 底面压成红线，面积为零。前、后面仍有面积，却各有一条零长边，合计 3 个退化面 |
+
+</details>
 
 ### 在命令行独立检查
 
@@ -98,11 +114,13 @@ node test.cjs
 - [geometry.test.cjs](geometry.test.cjs) 验证圆弧、共享接缝、封闭性、面朝向、刚体位移、采样姿态下的分离关系及 OBJ 回读。
 - [view.test.cjs](view.test.cjs) 检查投影边界、侧视时前后底座遮挡、标签和对比图一致性。[comparison.cjs](comparison.cjs) 按默认参数重建本目录的 `assembly.svg`，会覆盖同名生成文件。
 - [precision.test.cjs](precision.test.cjs) 走完默认模型的 101 个百分比位置，再检查 3 组几何、5 个视角和 8 个中间进度的组合。另改错 12 个样例，验证检查能拒绝过期姿态、错误顶点、缺面、错误相机或投影等。
-- [layout.test.cjs](layout.test.cjs) 用 CSS 规则和 SVG 坐标系估算 13 个视口宽度的标注与控件空间，不启动浏览器。单独运行 `node layout.test.cjs` 可查看数表。
+- [practice.js](practice.js) 管理本轮顺序和揭晓流程。题面复用实际 OBJ 检查器，隐藏结论、故障色和比例提示。原诊断界面保留完整解释。测试检查 2700 张中性题图，另用模拟事件完成 6 轮共 30 题，对照提交前后的 60 份 OBJ 下载内容。
+- [practice-smoke.cjs](practice-smoke.cjs) 可用 Playwright 与桌面 Chrome 复验。执行 `node practice-smoke.cjs`，在 320、390、768、1280 像素四个独立离线上下文中，每次判断五个样本，检查实际按键、焦点、选项及操作按钮高度和浏览器下载文件的字节。
+- [layout.test.cjs](layout.test.cjs) 用 CSS 规则和 SVG 坐标系估算原画面 13 个宽度和练习弹窗 16 个宽度的标注与控件空间，不启动浏览器。单独运行 `node layout.test.cjs` 可查看数表。
 - [controls.test.cjs](controls.test.cjs) 以模拟 DOM 和时钟运行真实脚本，检查限高、键盘、指针、动画、复位、减少动态效果和两种导出内容。45%、播放中 30%、等待绘制的 37% 三种情况均截取实际生成的 Blob，核对当帧投影和 SVG。另在三组姿态切换诊断，逐字节比对检查原件与关闭面板后下载的 Blob。
 
 ## 范围和许可
 
-这是原创的参数化几何示意。支撑尺寸、构件比例、颜色和装配轨迹为教学设定。未建模道路、临时支架、材料、受力或实际施工次序，不能用于工程设计、结构计算或施工。测试未覆盖真机触控、读屏器和浏览器实际下载。
+这是原创的参数化几何示意。支撑尺寸、构件比例、颜色和装配轨迹为教学设定。未建模道路、临时支架、材料、受力或实际施工次序，不能用于工程设计、结构计算或施工。未做手机真机触控或读屏器验证。
 
-版本 0.3.0 · [变更记录](CHANGELOG.md) · [MIT](LICENSE)
+版本 0.4.0 · [变更记录](CHANGELOG.md) · [MIT](LICENSE)

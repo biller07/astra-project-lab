@@ -1,8 +1,45 @@
 # Route Race
 
-Route Race is an offline, side-by-side visualizer for BFS, Dijkstra and A*. Open `index.html` in a modern browser, edit one shared grid, switch terrain costs and replay each search. A short experiment code restores the exact grid and rules. Export both cost modes in one replay JSON and verify all six searches in Trace Studio. No build or server is required.
+Route Race is an offline, side-by-side visualizer for BFS, Dijkstra and A*. Open `index.html` in a modern browser, edit one shared grid, switch terrain costs and replay each search. A short experiment code restores the exact grid and rules. Export both cost modes in one replay JSON and verify all six searches in Trace Studio. No build or server is required. Open [the seed study](study.html) to compare 96 unfiltered first draws and 12 separate barrier controls, then open any map or export all 648 runs.
 
 在一张可编辑的 23 × 15 地图上，对照三种算法的路径代价、访问节点与步数。默认展示终局，点击「重新播放」即可观察搜索过程。
+
+## 固定种子对照
+
+直接打开 [study.html](study.html)，或从单图页点击「种子对照」。页面在本机按冻结地图重新运行三种算法并核对结果，无需服务器。可切换等权与加权、均值与中位数、主组与隔断对照。逐图比较保留平局，点击任一非零数量即可筛选地图明细。搜索和配对筛选只影响下方列表。选择编号可进入该张地图，逐轮重放、导出原格式 JSON，或用完整实验码复跑。
+
+**复验一组反例**
+
+1. 主组加权，选择「扩展节点」，查看 BFS / Dijkstra 一行。分别点「左侧少」的 38 和「右侧少」的 49。还有 9 张扩展数相同。选 [R002](index.html#sample=R002&mode=weighted)，BFS 扩展 227 个节点，Dijkstra 扩展 239 个，但路径代价分别为 66 和 44 点。切到 [R001](index.html#sample=R001&mode=weighted)，二者扩展数分别为 250 和 221，大小关系反转。
+2. 换成「路径代价」，BFS 与 Dijkstra 有 3 张同价，分别为 R023、R029、R092。打开 [R010](index.html#sample=R010&mode=weighted)，Dijkstra 和 A* 代价同为 36 点，路径分别走了 28 和 32 步。相同总代价允许不同步数。
+3. 查看 [自然不可达](study.html#group=unreachable) 的 [R011](index.html#sample=R011&mode=weighted)。三者都扩展 69 个节点，未找到路径，代价和步数留空。再查看 [B001](index.html#sample=B001&mode=weighted)，它来自人为隔断组，不能合入自然不可达比例。
+4. 在固定样本上可编辑、撤销和重置。重置还原冻结图，编辑不会更改批量结果。调换样本前请导出想保留的编辑。普通「随机地形」会拒绝无解抽图，输入相同种子不一定能复原这批图，尤其是断路图。应按编号、链接或完整 RR1 码打开。
+
+### 本批结果
+
+[预先固定的方案](study/PLAN.md) 使用主组 96 个连续种子，每个只抽一次。91 张可达、5 张不可达。另有 12 张人工隔断图，均不可达。下表只列主组，每图等权。代价均值只取可达的 91 张，扩展均值计入全部 96 张，显示至多两位小数。
+
+| 算法 | 等权代价（点） | 加权代价（点） | 等权扩展（个） | 加权扩展（个） |
+| --- | ---: | ---: | ---: | ---: |
+| BFS | 26.18 | 52.07 | 221 | 221 |
+| Dijkstra | 26.18 | 39.82 | 221 | 215.01 |
+| A* | 26.18 | 39.82 | 59.60 | 126.89 |
+
+代价累加每次进入格子的点数。扩展是取出节点后实际枚举邻居的次数，终点出队即停。因此可达时扩展比访问少一，不可达时两者相等。无解的路径代价及步数在 JSON 中为 null，在 CSV 中为空值。主组 5 张不可达图的平均扩展数为 155.8，12 张隔断图为 121.67，两组内三种算法都遍历了起点连通区域。
+
+这批输入固定了地形概率、端点、网格大小、邻居顺序和启发函数。可达子集排除了失败，隔断组专为失败设计，两种计费复用同图。示例编号按结果选来说明差异，整体统计包含冻结清单全部地图。不能从这些数字推断真实场景的成功率、跨设备速度或普遍优胜者。
+
+### 核验与导出
+
+在本目录用 Node.js 20+ 运行下列命令，均只读。第一行独立复原全部首次抽图，不运行搜索。第二行先检查 [冻结摘要](study/FROZEN.sha256)，再逐图复算并与 [结果 JSON](study/results.json) 逐字节比较。摘要基于原始字节，复制时保留 LF 换行。
+
+```sh
+node study/sample.cjs
+node study/report.cjs
+node --test tests/*.test.cjs
+```
+
+「导出全部 CSV」始终包含 108 张地图 × 2 种计费 × 3 种算法，每行附本种计费下的 RR1 码。汇总 JSON 记录每张地图的加权 RR1 码及两种模式的指标，并按组提供分母、均值、中位数和三对算法的逐图计数。单张地图的「导出回放」仍使用 replay-v1，适合交给 Trace Studio。完整结果表与单图回放是两种不同文件。
 
 ## 一分钟复现实验
 
@@ -69,6 +106,7 @@ node --test tests/*.test.cjs
 
 ```sh
 node tests/offline.cjs
+node tests/study-browser.cjs
 ```
 
 ## 范围与局限

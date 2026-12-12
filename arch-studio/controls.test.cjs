@@ -5,7 +5,7 @@ const fs = require('node:fs')
 const vm = require('node:vm')
 const read = file => fs.readFileSync(require('node:path').join(__dirname, file), 'utf8')
 const html = read('index.html')
-const scripts = ['geometry.js', 'view.js', 'mesh-check.js', 'app.js']
+const scripts = ['geometry.js', 'view.js', 'mesh-check.js', 'practice.js', 'app.js']
 assert.deepEqual([...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/gi)].map(m => m[1]), scripts)
 assert.match(html, /<dialog\b[^>]*\bid="audit"/)
 assert.doesNotMatch(html, /\b(?:src|href)=["'](?:https?:|\/\/)/i)
@@ -23,6 +23,7 @@ function element() {
       for (const fn of listeners[type] || [])
         fn.call(this, { target: this, currentTarget: this, preventDefault() {}, ...event })
     },
+    focus() { document.activeElement=this },
     setPointerCapture(id) { this.captured = id },
     querySelector(q) { assert.equal(q,'summary'); return summary },
     showModal() { this.open = true }
@@ -58,6 +59,8 @@ const env = vm.createContext({
     return motion
   }
 })
+// Reproducible shuffle only inside this isolated test context.
+vm.runInContext('Math.random=(()=>{let seed=20261213;return ()=> (seed=seed*16807%2147483647)/2147483647})()',env)
 env.window = env
 const load = file => vm.runInContext(read(file), env, { filename: file })
 load('geometry.js')
@@ -75,6 +78,7 @@ const render = env.ArchView.render
 env.ArchView.render = (model, options = {}) => render(model, options.file ? options : {
   ...options, onFrame: frame => { lastFrame = frame }
 })
+load('practice.js')
 load('app.js')
 
 function tick(ms = 17) {
@@ -187,6 +191,147 @@ async function auditPose(percent) {
   const obj = await blob.text()
   assert.equal(require('./mesh-check.js').inspect(obj, input).ok, true)
   require('./precision.cjs').verify({obj,svg:scene(),frame:lastFrame,span,rise,count,explode:percent/100,yaw,pitch})
+}
+
+// Simulated DOM only. Selection below represents the result of native radio
+// navigation. A browser smoke test separately covers actual focus traversal.
+async function practiceRoundCheck() {
+  const radios=Array.from({length:5},(_,i)=>ui['pick'+i])
+  const names=['无故障','轴向错误','尺度错误','面绕序错误','面退化']
+  const keys=['clean','axis','units','winding','degenerate']
+  const dialog=ui.practiceDialog
+  const read=id=>ui[id].textContent
+  const blank=()=>{
+    assert.equal(ui.practiceResult.hidden,true)
+    assert.equal(read('practiceVerdict'),'')
+    assert.equal(read('practiceReason'),'')
+    assert.equal(ui.nextQuestion.hidden,true)
+    assert(!/data-state|a5311d|ffa58a|×|<polyline|<title|<desc|正确|错误/.test(ui.practicePlot.innerHTML))
+    assert.equal(ui.practicePlot['aria-label'],undefined,'no dynamic answer in image alt text')
+    for(const id of ['practicePlot','practiceVerdict','practiceReason','practiceTitle','guesses']) {
+      assert.deepEqual(ui[id].dataset,{})
+    }
+  }
+  function select(i) {
+    assert(!radios[i].disabled)
+    for(const r of radios) r.checked=false
+    radios[i].checked=true
+    radios[i].focus()
+    radios[i].emit('change')
+    assert.equal(ui.confirmGuess.disabled,false)
+    blank()
+  }
+  function shortcut(key,extras={}) {
+    let suppressed=false
+    dialog.emit('keydown',{key,...extras,preventDefault(){suppressed=true}})
+    return suppressed
+  }
+  let saves=0
+  async function expectOriginal(original) {
+    const count=downloads.length
+    click('saveOriginal')
+    assert.equal(downloads.length,count+1)
+    const [filename,blob]=downloads.at(-1)
+    assert.equal(filename,'arch-'+value('span')+'m-'+value('count')+'pcs-'+value('explode')+'pct.obj')
+    assert(original.equals(Buffer.from(await blob.arrayBuffer())))
+    saves++
+  }
+  const orders=[]
+  for(const [span,rise,count,pct] of [[12,4,13,45],[6,3,7,20],[18,1.5,23,67]]) {
+    slide('span',span); slide('rise',rise); slide('count',count); slide('explode',pct)
+    click('obj')
+    const original=Buffer.from(await downloads.at(-1)[1].arrayBuffer())
+    const snapshot=scene()
+    click('practice')
+    assert(dialog.open)
+    for(let round=0;round<2;round++){
+      const order=[]
+      for(let step=0;step<5;step++){
+        assert.equal(document.activeElement,ui.practiceTitle)
+        assert(read('practiceTitle').endsWith((step+1)+' / 5'))
+        blank()
+        assert.equal(ui.confirmGuess.disabled,true)
+        assert(radios.every(r=>!r.disabled && !r.checked))
+        click('confirmGuess'); click('nextQuestion')
+        assert.equal(read('practiceReason'),'')
+        assert(radios.every(r=>!r.checked))
+
+        // Derive the answer from what the learner can observe, independent of
+        // the shuffled deck, then verify against the actual inspected OBJ.
+        const index=read('refUp')!==read('obsUp')?1:read('refDepth')!==read('obsDepth')?2:
+          Number(read('obsEdge'))===0?4:read('refNormal')!==read('obsNormal')?3:0
+        order.push(index)
+        const input=inspections.at(-1).source
+        assert.equal(input,mesh.inject(original.toString(),keys[index]))
+        const report=mesh.inspect(input,{span,count})
+        assert.equal(report.ok,index===0)
+        assert.equal(ui.practicePlot.innerHTML,mesh.plot(report,{blind:true}))
+        await expectOriginal(original)
+        blank()
+        const guess=round===0?(index+1)%5:index
+        for (const key of ['Tab','Escape','ArrowDown','ArrowUp','Enter',' ','0','6']) {
+          assert.equal(shortcut(key),false)
+        }
+        for (const flag of ['ctrlKey','metaKey','altKey','shiftKey','defaultPrevented','isComposing','repeat']) {
+          assert.equal(shortcut('1',{[flag]:true}),false)
+        }
+        assert(radios.every(r=>!r.checked))
+        select((guess+2)%5)
+        if (round===0) {
+          assert(shortcut(String(guess+1)))
+          assert.equal(document.activeElement,radios[guess])
+          assert.deepEqual(radios.map(r=>r.checked),radios.map((_,i)=>i===guess))
+          blank()
+        } else select(guess)
+        click('confirmGuess')
+        assert.equal(ui.practiceResult.hidden,false)
+        assert.equal(ui.nextQuestion.hidden,false)
+        assert.equal(document.activeElement,ui.practiceVerdict)
+        assert(radios.every(r=>r.disabled))
+        assert.equal(shortcut('2'),false)
+        assert(radios[guess].checked)
+        const verdict=read('practiceVerdict')
+        assert(verdict.includes(round===0?'正确答案是“'+names[index]+'”':'判断正确 · '+names[index]))
+        assert(read('practiceReason').length>15)
+        assert.equal(ui.practicePlot.innerHTML,mesh.plot(report))
+        if(step===4) assert(verdict.includes('本轮答对 '+(round*5)+' / 5'))
+        click('confirmGuess')
+        assert.equal(verdict,read('practiceVerdict'))
+        await expectOriginal(original)
+        assert.equal(scene(),snapshot)
+        click('nextQuestion')
+      }
+      assert.equal(new Set(order).size,5)
+      orders.push(order.join(''))
+    }
+    blank()
+    dialog.open=false
+    dialog.emit('close')
+    assert.equal(document.activeElement,ui.practice)
+    assert.equal(shortcut('3'),false)
+    assert.equal(ui.practicePlot.innerHTML,'')
+    const n=downloads.length
+    click('saveOriginal')
+    assert.equal(downloads.length,n)
+    click('obj')
+    assert(original.equals(Buffer.from(await downloads.at(-1)[1].arrayBuffer())))
+  }
+  assert(new Set(orders).size>1,'exercise should vary the case order')
+  click('sample'); click('play'); tick(720)
+  assert.equal(value('explode'),30)
+  click('practice')
+  assert.equal(ui.play.dataset.playing,'false')
+  assert.equal(frames.size,0)
+  assert(inspections.at(-2).source===env.ArchGeometry.toOBJ(lastFrame.model))
+  dialog.open=false; dialog.emit('close')
+  ui.explode.value='37'; ui.explode.emit('input')
+  assert.equal(frames.size,1)
+  ui.practice.emit('click')
+  assert.equal(lastFrame.model.explode,.37)
+  assert.equal(frames.size,0)
+  assert(inspections.at(-2).source===env.ArchGeometry.toOBJ(lastFrame.model))
+  dialog.open=false; dialog.emit('close')
+  console.log('Practice OK — 6 shuffled rounds, 30 prompts, '+saves+' original Blob matches, 1–5 key events, simulated focus, frozen and pending poses')
 }
 
 async function run() {
@@ -369,6 +514,7 @@ async function run() {
   assert.equal(lastFrame.model.explode, .30)
   await auditPose(37)
   console.log('Audit OK — four distinct mesh faults isolated, clean OBJ bytes verified at 45%, playing 30% and pending 37%')
+  await practiceRoundCheck()
 }
 run().catch(error => {
   console.error(error.stack.match(/(?:app.js|controls.test.cjs|precision.cjs|mesh-check.js):\d+/)?.[0], error.message.split('\n')[0].slice(0, 200))

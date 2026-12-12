@@ -6,6 +6,51 @@ const path=require('node:path')
 const {readFileSync}=require('node:fs')
 const {replay,sample}=require('./arch-studio/precision.cjs')
 const {inspect}=require('./arch-studio/mesh-check.js')
+async function predictions(p,width){
+ const fits=async()=>assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
+ const choose=async i=>p.locator('#answers button').nth(i).press('Enter')
+ const advance=async()=>p.locator('#advance').press('Enter')
+ await p.locator('#predict').press('Enter')
+ await p.waitForSelector('#practice')
+ assert(await p.isHidden('#player'))
+ assert(await p.isHidden('#review'))
+ assert.equal(await p.inputValue('#scrub'),'0')
+ await p.keyboard.press('ArrowRight')
+ assert.equal(await p.inputValue('#scrub'),'0')
+ for(const [i,correct] of [1,2,0].entries()){
+  await fits()
+  assert.equal(await p.evaluate(()=>document.activeElement.id),'prompt')
+  if(process.env.EVIDENCE && i===0)await p.screenshot({path:path.join(process.env.EVIDENCE,'question-'+width+'.png')})
+  await choose(correct)
+  await fits()
+  assert.match(await p.innerText('#prompt'),/^判断正确/)
+  assert(await p.isHidden('#answers'))
+  assert.match(await p.innerText('#evidence'),new RegExp('变化后 · 第 '+(229+192*i)+' 帧'))
+  await p.locator('#compare').press('Space')
+  assert.match(await p.innerText('#evidence'),new RegExp('变化前 · 第 '+(133+192*i)+' 帧'))
+  if(process.env.EVIDENCE && i===2)await p.screenshot({path:path.join(process.env.EVIDENCE,'review-'+width+'.png'),fullPage:true})
+  await advance()
+ }
+ assert.match(await p.innerText('#prompt'),/3 \/ 3/)
+ await p.locator('#again').press('Enter')
+ for(const index of [0,1,2]){
+  await choose(index)
+  assert.match(await p.innerText('#prompt'),/^再看证据/)
+  await advance()
+ }
+ assert.match(await p.innerText('#prompt'),/0 \/ 3/)
+ assert.equal(await p.locator('#recap li').count(),3)
+ await p.locator('#leave').press('Enter')
+ await p.waitForSelector('#player')
+ assert.equal(await p.locator('#recap li').count(),0)
+ await p.goBack()
+ await p.waitForSelector('#practice')
+ assert(await p.isHidden('#review'))
+ assert.match(await p.innerText('#step'),/^01 /)
+ await p.goBack()
+ await p.waitForSelector('#catalog')
+ console.log(width,'OK: prediction questions, frame pairs, restart, replay and browser history')
+}
 async function capture(page,button){
  const [download]=await Promise.all([page.waitForEvent('download'),page.click(button)])
  return readFileSync(await download.path())
@@ -106,6 +151,12 @@ async function exercise(p,name){
    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
    assert.equal(await p.locator('.row').count(),10)
    if (process.env.EVIDENCE)await p.screenshot({path:path.join(process.env.EVIDENCE,'home-'+width+'.png'),fullPage:true})
+   await predictions(p,width)
+   if(process.argv.includes('--predictions-only')){
+    assert.deepEqual(errors,[])
+    await p.close()
+    continue
+   }
    await p.locator('video').evaluate(async v=>{
     v.muted=true
     await v.play()

@@ -84,3 +84,59 @@ test('An edited map preserves its endpoints and rejects a changed cost or unit',
   data.units.visited = 'ms'
   assert.throws(() => importer.parse(JSON.stringify(data)))
 })
+
+test('Queue, interview and checksum tools agree on commits versus bytes at inspection', () => {
+  const {createHash} = require('node:crypto')
+  const generate = require('./queue-clinic/receipt-log.cjs')
+  const triage = require('./interview-replay/triage.js')
+  const trace = require('./interview-replay/receipt-trace.js')
+  const lens = require('./receipt-lens/core.js')
+  assert.equal(read('interview-replay/receipt-trace.js'),generate())
+  const manifest = ({size,sha256}) => lens.parseManifest(JSON.stringify({
+    version:1,files:[{name:'M1.bin',bytes:size,sha256}]
+  }))
+  const drill = triage.create(trace)
+  const seen = []
+  for (const {side,current} of triage.samples) {
+    const commits = trace[side].filter(e => e.kind === 'apply')
+    const bytes = Buffer.from(current.bytes, 'ascii')
+    const digest = createHash('sha256').update(bytes).digest('hex')
+    assert.equal(current.sha256,digest)
+    const reference = manifest(commits.at(-1).receipt)
+    const status = lens.compareReceipts(reference,manifest({size:bytes.length,sha256:digest})).rows[0].status
+    assert(['same','changed'].includes(status))
+    assert.equal(lens.compareReceipts(reference,manifest({size:bytes.length})).rows[0].status,'uncertain')
+    const answer = (commits.length > 1 ? 'many' : 'one') + (status === 'same' ? 'Same' : 'Changed')
+    drill.act('ledger')
+    assert.equal(drill.view().stage,'investigate')
+    drill.act('hash')
+    drill.act(answer)
+    assert.equal(drill.view().correct,true)
+    seen.push(answer)
+    drill.act('variant')
+  }
+  assert.deepEqual(seen,['oneChanged','manySame','oneSame'])
+})
+
+test('Trace Studio reconstructs all six runs for each frozen Route Race map', () => {
+  const {decode} = require('./route-race/experiment.js')
+  const {rows} = require('./route-race/study/results.json')
+  assert.equal(rows.length,108)
+  for (const row of rows) {
+    const experiment = decode(row.code)
+    const loaded = importer.parse(exporter.stringify(experiment))
+    assert.equal(loaded.seed,row.seed)
+    assert.deepEqual(loaded.grid,experiment.grid)
+    for (const mode of ['uniform','weighted']) {
+      for (const kind of ['bfs','dijkstra','astar']) {
+        const {cost,visited,path} = loaded.runs[mode][kind]
+        const reached = path.length > 0
+        assert.equal(reached,row.reachable,row.id)
+        assert.deepEqual({
+          cost, steps:reached ? path.length-1 : null,
+          visited:visited.length, expanded:visited.length-Number(reached)
+        },row[mode][kind],row.id+' '+mode+' '+kind)
+      }
+    }
+  }
+})

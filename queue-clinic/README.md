@@ -51,6 +51,19 @@
 
 这份快照只包含本次模拟的 `time`、`id`、`kind`。从中可以核对事件顺序和次数，不能推断真实故障概率或并发写入的安全性。修改引擎后可重新生成并复验。
 
+## 一次队列确认对应几次业务提交？
+
+在本目录运行 `node receipt-log.cjs`。[生成器](receipt-log.cjs)使用相同的确认丢失场景，向标准输出打印独立脚本。它保留两侧各 8 条事件，只给 `apply` 附加合成业务回执。浏览器脚本可读取 `ReceiptTrace`，生成的脚本也支持 CommonJS。
+
+| 策略 | 业务提交和回执 | 重投 | 队列确认 |
+| --- | --- | --- | --- |
+| 立即重试 | 第 1 秒 W1，第 4 秒 W2 | 第 3 秒 | 第 5 秒 |
+| 退避与幂等检查 | 第 1 秒 W1，第 6 秒跳过写入 | 第 5 秒 | 第 7 秒 |
+
+两侧均收到一次 `ack`，只看确认次数会漏掉左侧的第二次提交。回执编号在每侧从 W1 开始。W1 和 W2 的摘要相同，仍代表两次提交。右侧第二次处理命中 `dedup`，没有新增业务回执。
+
+**证据边界**　生成器把 ASCII 字符串 `ABCD` 的 4 个字节作为固定样本，用 Node 内置加密模块计算 `expected.sha256`，再把长度与摘要附到每次模拟提交上。队列没有写入业务文件。回执由事件推导，只能用来练习核对提交历史，无法独立证明落盘成功或当前内容仍与提交时一致。
+
 ## 诊断坏消息为何停止重试
 
 选择 **坏消息**，展开“逐步记录”。定位到第 27 步，右侧显示格式校验失败。点一次“下一步”到第 28 步，时间仍是第 9 秒，右侧消息已转入死信队列。点“看结局”到第 30 步，对照左侧第 10 秒的最后一次失败。
@@ -90,7 +103,7 @@
 从本目录运行，核心测试仅使用 Node.js 内置模块，开发验证使用 Node.js 24。最后一条只在已有 Playwright 与本机 Chrome 时运行。
 
 ```sh
-node --test test.cjs timeline.test.cjs ack-log.test.cjs poison-log.test.cjs
+node --test test.cjs timeline.test.cjs ack-log.test.cjs poison-log.test.cjs receipt-log.test.cjs
 node -e "const q=require('./engine.js'); for(const s of ['timeout','poison','duplicate']) console.table([q.run(s,false).stats,q.run(s,true).stats])"
 node smoke.cjs
 ```

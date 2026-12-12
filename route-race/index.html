@@ -9,6 +9,7 @@
   <script defer src="engine.js"></script>
   <script defer src="experiment.js"></script>
   <script defer src="replay.js"></script>
+  <script defer src="study/cohort.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -19,6 +20,7 @@
       <path d="M10 28h9a3 3 0 0 0 3-3v-9a4 4 0 0 1 4-4h4" fill="none" stroke="white" stroke-linecap="round" stroke-width="3.2"/>
       <circle cx="10" cy="28" r="4" fill="#adf29f"/><circle cx="30" cy="12" r="4" fill="#adf29f"/>
     </svg>Route Race <span>寻路实验室</span></h1>
+    <a id="studyLink" href="study.html" target="_blank" rel="noopener" title="在新标签页打开固定种子实验">种子对照 ↗</a>
     <nav>
       <button class="plain" id="help" aria-label="实验说明" title="实验说明"><i data-icon="book"></i><span>实验说明</span></button>
       <button id="code"><i data-icon="code"></i>实验码</button>
@@ -27,10 +29,16 @@
   </div>
 </header>
 <main class="wrap">
+  <section id="sampleBar" hidden aria-label="固定样本">
+    <div><strong id="sampleId"></strong><span id="sampleSource"></span><span id="altered" hidden>已编辑，结果不计入样本</span></div>
+    <div><button id="priorSample">上一张</button><button id="nextSample">下一张</button>
+    <a id="backStudy" href="study.html">查看本组</a></div>
+  </section>
   <section class="toolbar" aria-label="地图与编辑">
     <div class="maps">
       <div class="map-select"><i data-icon="map"></i>
         <select id="map" aria-label="地图预设">
+          <option id="frozenMap" value="frozen" hidden disabled>固定样本</option>
           <option value="detour">加权绕行</option>
           <option value="random">随机地形</option>
           <option value="maze">迷宫</option>
@@ -84,7 +92,7 @@
     <p id="description"></p>
     <button id="compare"></button>
   </section>
-  <footer><span>Route Race 1.1.0</span>每轮各算法最多访问一个节点，回放速度不代表程序耗时。</footer>
+  <footer><span>Route Race 1.2.0</span>每轮各算法最多访问一个节点，回放速度不代表程序耗时。</footer>
 </main>
 <template id="card">
   <article>
@@ -97,6 +105,7 @@
     <dl>
       <div><dt>路径代价</dt><dd class="cost"></dd></div>
       <div><dt>访问节点</dt><dd class="nodes"></dd></div>
+      <div><dt>扩展节点</dt><dd class="expanded"></dd></div>
       <div><dt>路径步数</dt><dd class="steps"></dd></div>
     </dl>
   </article>
@@ -110,6 +119,9 @@
   <li><strong>A*</strong> 先看累计代价加到终点的曼哈顿距离。这里每步至少花 1，估计不会偏高，也能求得最低代价。</li></ul>
   <h3>如何复验</h3>
   <p>在「加权绕行」切到等权，回放至终点，再切回加权。三图共享同一地形，每轮各访问一个新节点，计数包含起点和实际到达的终点。播放时可拖动进度条或单步检查。</p>
+  <h3>固定种子对照</h3>
+  <p>访问计入成功出队的终点，扩展只计实际枚举邻居的节点。搜索到达后不扩展终点，所以有解时扩展数比访问数少 1，无解时二者相等。</p>
+  <p>「种子对照」保留每个种子的首次抽图，另有整列隔断的对照组。普通随机地形会重抽无解图。请用样本链接或完整实验码重现。样本页重置会还原固定地图，编辑不会改变统计结果。切换样本将丢弃未导出的编辑。</p>
   <h3>导出与复跑</h3>
   <p>「导出回放」将当前地图的等权、加权两组完整结果保存到同一个 JSON 文件。每组含三种算法，播放进度与速度不影响结果。在 Trace Studio 点击「导入数据」，选择这个文件即可对照回放。在「实验码」中粘贴文件里的 <code>codes.uniform</code> 或 <code>codes.weighted</code> 值即可复跑对应组。</p>
   <p>格子从左上角的 0 开始按行编号。<code>visited</code> 按访问顺序记录节点，第几轮就看前几个节点，直到该算法结束。<code>path</code> 含起终点，步数为路径格数减一。<code>cost</code> 以点计。不可达时路径为空，代价为 <code>null</code>，没有步数。</p>

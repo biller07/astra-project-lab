@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Interview Replay · 回执排错</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="triage.css">
+  <script defer src="receipt-trace.js"></script>
+  <script defer src="triage.js"></script>
+  <script defer src="triage-page.js"></script>
+</head>
+<body>
+<header><div class="wrap line">
+  <a href="index.html" class="brand">← Interview Replay</a>
+  <button id="lang" class="quiet">English</button>
+</div></header>
+<main class="wrap">
+  <p class="kicker">QUEUE CLINIC　/　03　·　M1</p>
+  <h1 id="title" tabindex="-1"></h1>
+  <ol id="progress"></ol>
+  <div id="investigation">
+    <div class="paper">
+      <h2 id="issue"></h2>
+      <p id="clue"></p>
+      <div id="checks"></div>
+      <p id="goal"></p>
+    </div>
+    <div class="paper">
+      <h2 id="choose"></h2>
+      <div id="actions"></div>
+    </div>
+  </div>
+  <div id="replay" hidden>
+    <section class="paper">
+      <h2 id="verdict"></h2>
+      <p id="choice"></p>
+      <p id="observed"></p>
+      <p id="reason"></p>
+      <p id="route"></p>
+      <details id="hashPanel">
+        <summary id="summary"></summary>
+        <p id="sourceLabel"></p><code id="source"></code>
+        <p id="currentLabel"></p><code id="current"></code>
+      </details>
+      <div class="commands"><button id="reset"></button><button id="variant" class="primary"></button></div>
+    </section>
+    <section class="paper">
+      <div class="line"><h2 id="logTitle"></h2><button class="quiet" id="play"></button></div>
+      <div id="frame" role="status" aria-atomic="true"></div>
+      <div class="transport">
+        <button id="prev">←</button><input type="range" id="cursor" min="0" step="1" autocomplete="off" aria-describedby="hint"><button id="next">→</button>
+      </div>
+      <p id="hint"></p>
+      <ol id="log"></ol>
+    </section>
+  </div>
+  <footer id="privacy"></footer>
+</main>
+</body>
+</html>

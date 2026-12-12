@@ -1,6 +1,6 @@
 {
   "name": "route-race",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Compare BFS, Dijkstra and A* on one grid and export reproducible paired replays.",
   "private": true,
   "license": "MIT",

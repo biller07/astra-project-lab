@@ -166,7 +166,7 @@
 
   // A normalized axonometric sketch of the decoded keystone. Choose visible
   // sides by their geometric position so even a reversed face can be inspected.
-  function plot({key,depth,expectedDepth,defects,frontNormal}) {
+  function plot({key,depth,expectedDepth,defects,frontNormal},{blind=false}={}) {
     const vertices = key.vertices, center = mean(vertices)
     const eye = unit([.86,-1,.60]), right = unit([1,.86,0]), down = cross(right,eye)
     const uv = v => [dot(v,right),dot(v,down)]
@@ -193,7 +193,7 @@
         normal=add(normal,cross(sub(pts[j],a),sub(pts[(j+1)%pts.length],a)))
       }
       if (dot(normal,sub(a,center))*dot(normal,eye)<=0) return
-      const wrong=defects.inward.includes('keystone#'+(i+1))
+      const wrong=!blind && defects.inward.includes('keystone#'+(i+1))
       const fill=wrong?'#ffa58a':i===0?'#ef985f':Math.abs(unit(normal)[2])>.7?'#ffe0b6':'#c48b5a'
       art+='<polygon points="'+poly(face)+'" stroke="'+(wrong?red:'#69472f')+'" stroke-width="1.6" fill="'+fill+'"/>'
     })
@@ -204,11 +204,11 @@
     }
     if (frontNormal) {
       const origin=mean(key.faces[0].map(i=>projected[i])).slice(0,2)
-      const clr=defects.inward.length?red:ink
+      const clr=!blind && defects.inward.length?red:ink
       art+=arrow(origin,mul(uv(frontNormal),39),clr,3)
       art+='<circle cx="'+origin[0]+'" cy="'+origin[1]+'" r="3.8" fill="'+clr+'"/>'
     }
-    if (defects.zeroArea.includes('keystone#3')) {
+    if (!blind && defects.zeroArea.includes('keystone#3')) {
       art+='<polyline points="'+poly([0,4])+'" stroke="'+red+'" stroke-width="4"/>'
       for (const i of [0,4]) art+='<circle cx="'+projected[i][0]+'" cy="'+projected[i][1]+'" r="5" stroke="'+red+'" stroke-width="2.5" fill="#fff"/>'
     }
@@ -218,6 +218,8 @@
       art+=arrow(base,mul(vector,20),clr,1.7)
       art+='<text text-anchor="middle" x="'+label[0]+'" y="'+(label[1]+4)+'" fill="'+clr+'" font-size="12" font-weight="bold">'+'XYZ'[i]+'</text>'
     }
+    // Before a guess, leave only the geometry, orientation and measured normal.
+    if (blind) return art+'</svg>'
     const ratio = depth/expectedDepth
     return art+'<text x="165" y="212" text-anchor="middle" font-weight="bold" font-size="14" fill="'+(Math.abs(ratio-1)>1e-8?red:ink)+'">'+Number(depth.toFixed(4))+' m   /   '+Number(ratio.toFixed(4))+'×</text></svg>'
   }

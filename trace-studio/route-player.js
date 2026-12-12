@@ -20,6 +20,7 @@ globalThis.RoutePlayer = (function (graphic) {
       map.state.textContent=state.state
       map.state.classList.toggle('unreachable',state.state==='不可达')
       map.visits.textContent=state.visited
+      map.expanded.textContent=graphic.expanded(state)
       map.cost.textContent=state.cost??'—'
       map.steps.textContent=state.steps??'—'
       // A scrub can jump across many steps in either direction.
@@ -71,11 +72,11 @@ globalThis.RoutePlayer = (function (graphic) {
       const title=i?'加权':'等权'
       panel.innerHTML='<div class="mode-title"><h3>'+title+' <small>沙地 '+(i?5:1)+' 点</small></h3><span></span></div>'+
         '<svg role="img" aria-label="'+title+'搜索轨迹" viewBox="0 0 552 360">'+graphic.gridGraphic(data,kind,mode)+'</svg>'+
-        '<div class="mode-values">'+measure('代价 / 点','rcost')+measure('访问 / 个','rvisits')+measure('路径 / 步','rsteps')+'</div>'
+        '<div class="mode-values">'+measure('代价 / 点','rcost')+measure('访问 / 个','rvisits')+measure('扩展 / 个','rexpanded')+measure('路径 / 步','rsteps')+'</div>'
       get('maps').append(panel)
       const find=s=>panel.querySelector(s)
       return {run:data.runs[mode][kind],layers:panel.querySelectorAll('[data-at]'),
-        state:find('.mode-title span'),cost:find('.rcost'),visits:find('.rvisits'),steps:find('.rsteps')}
+        state:find('.mode-title span'),cost:find('.rcost'),visits:find('.rvisits'),expanded:find('.rexpanded'),steps:find('.rsteps')}
     })
     jump(max)
   }
@@ -84,11 +85,14 @@ globalThis.RoutePlayer = (function (graphic) {
     data=value
     get('raceTotals').replaceChildren()
     for (const [key,name] of Object.entries(graphic.names)) {
-      const pair=graphic.modes.map(mode=>graphic.summary(data.runs[mode][key],data.maxRound))
+      const pair=graphic.modes.map(mode=>{
+        const state=graphic.summary(data.runs[mode][key],data.maxRound)
+        return {...state,expanded:graphic.expanded(state)}
+      })
       const metric=(label,field)=>'<span>'+label+' <b>'+pair.map(run=>run[field]??'—').join(' → ')+'</b></span>'
       const row=document.createElement('div')
       row.innerHTML='<strong>'+name+(pair[0].cost===null?' · 不可达':'')+'</strong>'+
-        metric('代价 / 点','cost')+metric('访问节点 / 个','visited')+metric('路径 / 步','steps')
+        metric('代价 / 点','cost')+metric('访问节点 / 个','visited')+metric('扩展节点 / 个','expanded')+metric('路径 / 步','steps')
       get('raceTotals').append(row)
     }
     const preset={detour:'加权绕行',random:'随机地形',maze:'迷宫',blank:'空白地图'}[value.preset]

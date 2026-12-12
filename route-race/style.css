@@ -118,3 +118,25 @@ textarea{background:#f7f9f8;border:1px solid var(--edge);border-radius:9px;resiz
 @media(max-width:405px){.nav{gap:4px}nav{gap:5px}#help span{display:none}#help i{display:inline-flex}#help{width:32px}h1{font-size:17px;gap:6px}}
 @media(max-width:350px){h1{font-size:16px;gap:4px}h1 svg{width:26px;height:26px}nav button{padding:0 6px}}
 @media(max-width:365px){.editing{flex-wrap:wrap}.brushes{gap:0}.brushes button{padding:0 2px}.buttons .icon{width:26px}#play{min-width:90px;padding:0 6px}.controls{padding:8px}#speed{min-width:65px;padding:0 3px}}
+
+/* Seed study entry and single-map context */
+#studyLink,#backStudy{font-size:13px;font-weight:600;color:var(--accent);text-decoration:none;white-space:nowrap}
+#studyLink{margin-right:auto;margin-left:14px;background:#e5f1eb;border-radius:8px;padding:8px 12px}
+#studyLink:hover,#backStudy:hover{text-decoration:underline}
+#sampleBar,#sampleBar>div{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+#sampleBar{padding:12px 18px;border:1px solid #cce3d7;background:#e9f4ee;border-radius:12px;justify-content:space-between;color:var(--green);margin-top:18px}
+#sampleBar button{min-height:31px}
+#sampleBar span{font-size:13px}
+#altered{color:#925121}
+#sampleBar:not([hidden])+.toolbar{margin-top:15px}
+dl{grid-template-columns:repeat(4,1fr)}
+@media(max-width:960px){dt{font-size:11px}}
+@media(max-width:760px){
+  .nav{position:relative;flex-wrap:wrap;gap:5px 10px;padding:10px 0}
+  #studyLink{order:3;margin-left:0;padding:6px 10px;min-width:0;font-size:12px}
+  #sampleBar{padding:11px;gap:10px}
+  #sampleBar>div{gap:9px}
+  #sampleBar button{font-size:12px;padding:0 9px}
+}
+
+.switch button{transition:none}

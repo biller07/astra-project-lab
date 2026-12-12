@@ -3,6 +3,7 @@
 A 30-second, silent film and a standalone interactive replay of three synthetic comparisons in Astra Project Lab 1.1.0. The visuals and Simplified Chinese captions are drawn from the same frame sequence. No server or network is needed for playback.
 
 - [播放 MP4](v3-replay.mp4) · 1280 × 720，24 帧/秒，720 帧，H.264，无音轨，已烧录简体中文字幕。
+- [先猜再验证 · 3 题](v3-replay.html#predict) · 先判断再看证据，使用同一份合成输入和对应的前后两帧。可用 Tab 和回车键操作。退出练习后清除本轮选择。
 - [打开交互回放](v3-replay.html) · 单文件，包括画面、样例和文字版。点击画面或播放键开始。可拖动时间轴、跳至章节、切换前后，或用左右键逐帧检查。
 - [封面](v3-cover.png) · [八段字幕](v3.zh-Hans.vtt) · [输入与来源摘要](inputs.json) · [MIT 许可](LICENSE)
 
@@ -27,7 +28,9 @@ node --test *.test.cjs
 node build.cjs
 ```
 
-`build.cjs` 将 `film.js` 与 `inputs.json` 内联到 `player.html` 模板，并从同一时间表生成 WebVTT。重建只覆盖本目录的 `v3-replay.html` 和 `v3.zh-Hans.vtt`。单元测试核对完整帧序列的确定性、前后边界、字幕连续性、交互文件逐字节重建以及成片的轨道、编码、样本和时长。
+`build.cjs` 将 `film.js`、`inputs.json` 与 `predict.js` 内联到 `player.html` 模板，并从同一时间表生成 WebVTT。重建只覆盖本目录的 `v3-replay.html` 和 `v3.zh-Hans.vtt`。单元测试核对完整帧序列的确定性、前后边界、字幕连续性、交互文件逐字节重建以及成片的轨道、编码、样本和时长。
+
+若已配置 Playwright 和 Chrome，可在本目录运行 `node ../../gallery-smoke.cjs --predictions-only`，离线复验三种视口、键盘与前后帧、全部答对和全部答错、重练与返回。
 
 如需从头重算三组输入，准备包含指定提交的本地合集 Git 历史、Python 3.9+ 及 IANA 时区库。在下方命令中将 REPO 替换为本地合集仓库位置。脚本仅从该提交读取 10 个文件并先验 SHA-256，无需切换分支，未读取当前工作树中的试验数据。默认只校验，加 `--write` 才会重建本目录的输入文件。
 

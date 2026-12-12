@@ -43,3 +43,38 @@ const rows = widths.map(width=>{
 })
 console.log('Layout estimate OK — '+widths.length+' simulated widths, '+widths[0]+'–'+widths.at(-1)+' CSS px, minimum label '+Math.min(...rows.map(r=>r.estLabelPx))+' px')
 if (require.main===module) console.table(rows)
+
+// Check the real dialog markup and estimate control widths. This does not
+// emulate the browser's Tab algorithm, rasterize a page or measure scrolling.
+const practice = html.match(/<dialog id="practiceDialog"[\s\S]*?<\/dialog>/)[0]
+const choices = [...practice.matchAll(/<label><input id="pick(\d)" type="radio" name="guess"[^>]*>([^<]+)<\/label>/g)]
+assert.equal(choices.length,5)
+assert(!practice.includes(' checked'))
+assert.match(practice,/id="practiceTitle" tabindex="-1" autofocus/)
+assert.match(practice,/id="practiceVerdict" tabindex="-1"/)
+assert.match(practice,/id="confirmGuess"[^>]*disabled[\s\S]*id="nextQuestion"[^>]*hidden[\s\S]*id="saveOriginal"/)
+assert.match(practice,/<form method="dialog"[\s\S]*id="leavePractice"/)
+assert.match(practice,/id="practiceResult"[^>]+hidden>[\s\S]*id="practiceReason"><\/p>/)
+assert.doesNotMatch(practice,/data-state|aria-checked|aria-pressed|onclick|正确答案|通过全部|发现异常/)
+assert.match(css,/#practiceDialog\{width:min\(94vw,780px\);[^}]*overflow:auto/)
+assert.match(css,/#practiceDialog \[hidden\]\{display:none!important\}/)
+assert.match(css,/\.options label:has\(:focus-visible\)\{outline:/)
+assert.match(css,/@media\(max-width:670px\)\{[\s\S]*?\.evidence\{grid-template-columns:1fr;[\s\S]*?\.options\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\);gap:6px\}/)
+assert.match(css,/\.options label\{justify-content:flex-start;padding:5px 8px;min-height:44px;font-size:13px\}/)
+assert.match(css,/\.practice-actions \.primary\{min-height:44px;/)
+const dialogs = [320,360,375,390,412,430,500,540,620,650,670,671,700,768,920,1280]
+const longest=Math.max(...choices.map(m=>m[2].length))
+const practiceRows=dialogs.map(width=>{
+  const narrow=width<=670
+  const inner=Math.min(.94*width,780)-2-(narrow?32:56)
+  const choiceWidth=narrow?(inner-6)/2:(inner-28)/5
+  const needed=longest*(narrow?13:14)+16+6+2+(narrow?16:8)
+  assert(choiceWidth>=needed,'radio target at '+width)
+  assert(inner>=240,'dialog actions at '+width)
+  const tableWidth=narrow?inner:(inner-20)*1.07/2
+  const cell=tableWidth/3-(narrow?4:8)
+  assert(cell>=9*(narrow?13:14)*.65,'reading width at '+width)
+  return {width,choicePx:round(choiceWidth),valuePx:round(cell)}
+})
+console.log('Practice layout estimate OK — '+dialogs.length+' widths, 320–1280 CSS px, 5 native radio choices and scrollable dialog')
+if (require.main===module) console.table(practiceRows)

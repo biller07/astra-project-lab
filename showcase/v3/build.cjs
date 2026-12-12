@@ -11,6 +11,7 @@ function timestamp(frame){
 function outputs(){
   const page=read('player.html').replace('/*FILM*/',()=>read('film.js'))
     .replace('/*INPUT*/',()=>JSON.stringify(input).replaceAll('<','\\u003c'))
+    .replace('/*PREDICT*/',()=>read('predict.js'))
   const subs=film.cues.map(([frame,caption],i)=>{
     return timestamp(frame)+' --> '+timestamp(film.cues[i+1]?.[0]??film.frames)+'\n'+caption+'\n'
   }).join('\n')
