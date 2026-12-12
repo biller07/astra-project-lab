@@ -1,0 +1,52 @@
+*{box-sizing:border-box}
+:root{font:16px/1.65 system-ui,"PingFang SC",sans-serif;background:#f7f6ef;color:#143831}
+body{width:min(900px,91%);margin:auto}
+header,nav,#clock,#rules,.actions,li{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+header,li{justify-content:space-between}
+header{border-bottom:1px solid #bccbc2;padding:20px 0;font-size:14px}
+header b{color:#995126}
+a{color:inherit;text-underline-offset:4px}
+h1{font-size:clamp(30px,5vw,56px);line-height:1.14;letter-spacing:-.05em;margin:34px 0 12px}
+em{font-style:normal;color:#9d441e}
+.intro{max-width:42em;color:#3e594e}
+button,select{cursor:pointer;padding:8px 15px;color:inherit;background:#fff;border:1px solid #bdcdc3;border-radius:9px;font:inherit;font-size:15px;min-height:44px}
+button:hover,select:hover{border-color:#135e45}
+button[aria-pressed=true],#save{background:#174b41;color:white;border-color:#174b41}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #a34b1d;outline-offset:3px}
+nav{margin:23px 0 16px}
+#watch,#rank{padding:18px 22px;background:#e1ece3;border-radius:12px}
+#clock button[aria-pressed=true]{color:#843610;background:#fff6e5;border-color:#a15323;font-weight:bold}
+#explain,#rank p{font-size:15px}
+fieldset{border:0;padding:0;margin:0;min-width:0}
+legend{font-size:14px;font-weight:bold;padding:0}
+#rules{gap:4px 18px}
+label{display:flex;align-items:center;min-height:44px;gap:6px;cursor:pointer;font-size:15px}
+input{width:18px;height:18px;accent-color:#185340;margin:0}
+.change{border-top:1px solid #bdd2c3;padding-top:7px}
+#summary{margin:24px 0 18px}
+h2{font-size:clamp(22px,3vw,30px);line-height:1.25;margin:0}
+#meaning{margin:6px 0;color:#435c50}
+h3{font-size:17px;margin:18px 0 3px}
+ol{padding:0;margin:6px 0 20px}
+li{padding:12px 0;border-top:1px solid #c6d3cb}
+li div{flex:1 1 63%;min-width:0;overflow-wrap:anywhere}
+li span{color:#8d3b17;font-weight:bold;white-space:nowrap}
+small{display:block;font-size:14px;color:#3d584e}
+#report p{font-size:14px;margin:4px 0}
+#report strong{display:block;color:#933e1c}
+.actions{margin-top:24px}
+footer{font-size:13px;border-top:1px solid #c0cfc6;margin:24px 0;padding:16px 0 30px}
+[hidden]{display:none!important}
+@media(max-width:600px){#watch,#rank{padding:12px}button,select{font-size:14px;padding:6px 9px}nav,#clock{gap:6px}header{font-size:12px}#rules{gap:2px 12px}li div{flex-basis:100%}li{gap:4px}#clock button{flex:1 1 auto}}
+@media print{
+ @page{size:A4;margin:16mm}
+ :root{background:white;color:#111}
+ body{width:auto}
+ header a,nav,#rank,#watch,.actions,.intro,h1{display:none}
+ header{justify-content:start;padding-top:0}
+ h2{font-size:20pt}
+ h3{break-after:avoid}
+ li{break-inside:avoid;padding:7px 0}
+ li span,small,header b,#report strong{color:#111}
+}

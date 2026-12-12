@@ -1,0 +1,66 @@
+'use strict'
+const WatchLesson=((F,R)=>{
+ const stamp=hour=>'2026-01-01T'+hour+':00:00+08:00'
+ const notice=(id,label,area)=>({url:'https://example.invalid/tender/'+id,label,area,published:'2025-12-31'})
+ const project=(id,language,stars)=>({url:'https://example.invalid/model/'+id,label:'atelier/'+id,language,stars})
+ const still=notice(11,'洛阳河岸灯影展陈','河南')
+ const prior=notice(12,'郑州工艺巡展展台','河南')
+ const other=notice(13,'成都城市记忆巡展','四川')
+ const added=notice(14,'洛阳春日巡展布置','河南')
+ const examples={
+  bids:[[still,prior,other],[added,{...other,label:other.label+'（更正）'},still]],
+  repos:[[project('fold','Swift',45),project('petal','Python',29),project('vase','Swift',90)],
+         [project('fold','Swift',48),project('petal','Python',29),project('vase','Swift',88)]]
+ }
+ const base={source:'bids',dimension:'',keyword:'',place:'',recent:false}
+ const options=[
+  ['地区含洛阳',{...base,place:'洛阳'}],
+  ['主题含巡展',{...base,keyword:'巡展'}],
+  ['Swift 仓库',{...base,source:'repos',dimension:'Swift'}],
+  ['全国公告',{...base}],
+  ['全部仓库',{...base,source:'repos'}]
+ ]
+ function sample(source,phase){
+  const [old,next]=examples[source],first=phase===0
+  const rows=(first?old:next).map(item=>{
+   const before=old.find(x=>x.url===item.url)
+   const status=first?'baseline':!before?'new':before.label!==item.label?'changed':'same'
+   const row={...item,status}
+   if(!first&&before&&source==='repos')row.delta=item.stars-before.stars
+   return row
+  })
+  return {rows,asof:stamp(first?'09':'10'),previous:first?null:stamp('09'),
+   previousRows:first?[]:old.map(x=>({...x})),error:phase===2&&source==='bids'?'simulated':null}
+ }
+ function combine(phase,selection,recent){
+  if(![0,1,2].includes(phase))throw Error('请选择示例时刻')
+  const state={bids:sample('bids',phase),repos:sample('repos',phase)}
+  const rules=selection.map(i=>options[i][1])
+  const doc=F.digest(state,rules,recent)
+  for(const row of doc.rows){
+   const old=state[row.source].previousRows.find(x=>x.url===row.url)
+   if(row.status==='changed'&&old)row.priorTitle=old.label
+   if(row.source==='repos'&&old)row.priorStars=old.stars
+  }
+  const absent=[]
+  for(const group of doc.groups){
+   const s=state[group.source]
+   for(const row of s.previousRows){
+    if(s.rows.some(x=>x.url===row.url))continue
+    if(rules.some(q=>q.source===group.source&&F.matches(row,q)))absent.push({...row,source:group.source,observedAt:s.previous})
+   }
+  }
+  return {...doc,format:'hack-window-synthetic/1',kind:'合成',phase,
+   note:'全为虚构样本和示例链接。仅上次出现的条目单列，未计入本次命中。',absent,
+   selected:selection.map(i=>options[i][0])}
+ }
+ function ranking(key){
+  if(key==='douyin')return R.compare(...R.demo(key),key)
+  if(key!=='zhihu')throw Error('未知榜单')
+  const prefix='知乎\t合成\t2026-01-01 '
+  return R.compare(prefix+'09:00\n1\t为什么浪花是白的\n2\t雨后怎样拍倒影\n3\t怎样给纸船配重\n4\t星星有几种颜色',
+   prefix+'10:00\n1\t怎样给纸船配重\n2\t相机怎样拍云海\n3\t为什么浪花是白的\n4\t星星有几种颜色',key)
+ }
+ return {combine,ranking,choices:options.map(x=>x[0])}
+})(typeof module==='undefined'?WatchFilters:require('./filters.js'),typeof module==='undefined'?RankCompare:require('./rank-core.js'))
+if(typeof module!=='undefined')module.exports=WatchLesson

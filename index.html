@@ -48,17 +48,17 @@ footer{border-top:1px solid #bcc6b8;border-bottom:0;color:#536456;margin:18px 0 
 #films .links{margin:0;padding:6px 0;gap:6px 20px;font-size:14px}
 #films small{min-width:5.3em;color:#a33e22;font-weight:650}
 #peony{display:inline-flex;align-items:center;min-height:44px}
-.choices a.new{background:#d8e8df}
+.choices a.new{background:#d8e8df;grid-column:1/-1;min-height:0}
 .choices a.new:is(:hover,:focus-visible){background:#163f36}
 @media(max-width:530px){footer span{display:block;margin-bottom:6px}section .links{font-size:13px;gap:12px}#peony{padding-inline:12px}#films small{width:100%}#films .links{gap:5px 13px;padding:8px 0}}
-@media(max-width:900px){.choices{grid-template-columns:repeat(2,minmax(0,1fr))}.choices a{min-height:92px}.choices a.narrow{display:flex}.choices a.wide{display:none}}
+@media(max-width:900px){.choices a.new{grid-column:auto}.choices{grid-template-columns:repeat(2,minmax(0,1fr))}.choices a{min-height:92px}.choices a.narrow{display:flex}.choices a.wide{display:none}}
 @media(max-width:530px){.choices{grid-template-columns:1fr;gap:7px}.choices a{padding:12px 14px;gap:3px;min-height:0;font-size:15px}}
 </style>
 <main>
-<header><strong>Astra Project Lab</strong><small>FIELD NOTES &nbsp; / &nbsp; VOL. 11</small><a href="README.md">使用说明 ↗</a></header>
+<header><strong>Astra Project Lab</strong><small>FIELD NOTES &nbsp; / &nbsp; VOL. 12</small><a href="README.md">使用说明 ↗</a></header>
 <section>
 <div>
-<div class="tag">10 PROJECTS &nbsp; / &nbsp; v1.9.0</div>
+<div class="tag">10 PROJECTS &nbsp; / &nbsp; v1.10.0</div>
 <h1>从上次的角度，<br><em>继续赏花。</em></h1>
 <p>一张 PNG 里藏着花瓣层数、釉色和视角。点「亲手试一试」，选分层卡，预览后按 Esc。再预览并应用，按一下 ←，看看仰角有没有变。</p>
 <div class="links"><a id="peony" href="showcase/v10/peony.html">亲手转动瓷花 →</a><a href="#practice-set">本期练习 ↓</a><a href="#catalog">全部项目 ↓</a><a href="#films">往期短片</a></div>
@@ -69,18 +69,19 @@ footer{border-top:1px solid #bcc6b8;border-bottom:0;color:#536456;margin:18px 0 
 </figure>
 </section>
 <aside id="practice-set" aria-labelledby="practice-title">
-<h2 id="practice-title">先猜，再查证据 <small>九个练习 · 前三题为本期新增</small></h2>
+<h2 id="practice-title">先猜，再查证据 <small>十个练习 · 本期新增两次快照</small></h2>
 <div class="choices">
-<a class="new" href="receipt-lens/index.html#locations"><small>01　文件去向</small>文件名变了，怎样核实内容还在？</a>
-<a class="new" href="deadline-lab/calendar.html"><small>02　日历导出</small>两次 02:25，日历该记哪一次？</a>
-<a class="new" href="queue-clinic/race.html"><small>03　并发写入</small>两份确认，究竟写入了几次？</a>
-<a id="pairLesson" href="arch-studio/pairs.html"><small>04　逐对装配</small>只差最后一块拱顶石，缺口有多宽？</a>
-<a id="ruleLesson" href="hack-window/eligibility.html"><small>05　参赛条件</small>可以委托报名，就能代签声明吗？</a>
-<a href="receipt-lens/recovery.html"><small>06　归档中断</small>重试成功，第二张色卡和原来一样吗？</a>
-<a href="deadline-lab/clock.html"><small>07　时区换算</small>同一天的 02:25，可能出现两次吗？</a>
-<a href="interview-replay/remote.html"><small>08　远端超时</small>没收到回复，能直接重发吗？</a>
-<a class="wide" href="trace-studio/examples/r010-weighted.svg"><small>09　静态寻路图</small>多走六步，为什么反而更省？</a>
-<a class="narrow" href="trace-studio/examples/r010-weighted-tall.svg"><small>09　静态寻路图</small>多走六步，为什么反而更省？</a>
+<a class="new" href="hack-window/watch/index.html"><small>01　两次快照</small>公告和仓库合计命中 6 次，为什么只有 5 条？</a>
+<a href="receipt-lens/index.html#locations"><small>02　文件去向</small>文件名变了，怎样核实内容还在？</a>
+<a href="deadline-lab/calendar.html"><small>03　日历导出</small>两次 02:25，日历该记哪一次？</a>
+<a href="queue-clinic/race.html"><small>04　并发写入</small>两份确认，究竟写入了几次？</a>
+<a id="pairLesson" href="arch-studio/pairs.html"><small>05　逐对装配</small>只差最后一块拱顶石，缺口有多宽？</a>
+<a id="ruleLesson" href="hack-window/eligibility.html"><small>06　参赛条件</small>可以委托报名，就能代签声明吗？</a>
+<a href="receipt-lens/recovery.html"><small>07　归档中断</small>重试成功，第二张色卡和原来一样吗？</a>
+<a href="deadline-lab/clock.html"><small>08　时区换算</small>同一天的 02:25，可能出现两次吗？</a>
+<a href="interview-replay/remote.html"><small>09　远端超时</small>没收到回复，能直接重发吗？</a>
+<a class="wide" href="trace-studio/examples/r010-weighted.svg"><small>10　静态寻路图</small>多走六步，为什么反而更省？</a>
+<a class="narrow" href="trace-studio/examples/r010-weighted-tall.svg"><small>10　静态寻路图</small>多走六步，为什么反而更省？</a>
 </div>
 </aside>
 <nav id="catalog" aria-label="筛选方向"></nav><div id="list"></div>

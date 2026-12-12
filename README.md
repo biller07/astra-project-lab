@@ -21,6 +21,12 @@
 | 09 [Trace Studio](trace-studio/) | 导入两版样本，导出 SVG 回放 | 排除失败项，检查同名用例是否配对 |
 | 10 [Route Race](route-race/) | 在加权网格下比较三种路径搜索 | 同时观察步数、总代价与访问节点 |
 
+## 1.10.0 · 两次快照
+
+[打开新练习](hack-window/watch/index.html)。在 10:00 的样本里，洛阳的巡展公告同时符合两个条件。公告和仓库合计命中 6 次，按来源和链接去重后保留 5 条。勾选「只看发生变化的条目」，剩下 4 条。再切到 11:00，看看公告刷新失败后，时间和条目有没有被误改。
+
+另有两组独立的抖音和知乎合成榜单。可以筛选上升或本次未见的标题，下载示例 JSON，或打印当前简报。练习使用虚构数据，不连接平台、读取个人关注记录或估算真实搜索量。[演示说明和测试方法](hack-window/README.md)。
+
 ## 1.9.0 · 把判断带回本机核对
 
 [目录位置线索](receipt-lens/index.html#locations)　先看「一对一」，再切「同名反例」。缺失、损坏、额外的数量都不变，但内容相差一字节，候选就消失了。「多对一」可以查看为什么相同摘要也不能判定哪条路径曾经移动。只想练习可以一直用合成目录。
@@ -99,6 +105,8 @@
 - 所有界面示例和性能输入只用于说明方法。演示和源码由 AI 辅助制作，呈现任务与项目迭代，不用于给模型评级。工具不需要上传个人文件。使用本地导出时，请自行保管记录。
 
 ## English
+
+[Compare two snapshots](hack-window/watch/index.html). Six matches point to five distinct entries. Toggle changes, simulate a failed refresh and compare two independent synthetic topic rankings. All examples are fictional. The exercise makes no platform requests.
 
 **Three new exercises** · [Check file locations](receipt-lens/index.html#locations) with full hashes, [export a deadline](deadline-lab/calendar.html) only after resolving its UTC instant, and [interleave two consumers](queue-clinic/race.html) before verifying the result with SQLite. All three exercises use synthetic data and work offline.
 

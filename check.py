@@ -47,6 +47,8 @@ def run(name):
             if hashlib.sha256(out.read_bytes()).hexdigest() != "3e44879be37220d7015c5dfe396c5d6ae3bea2ab763a434ad2b1f91171a716c1":
                 raise ValueError("Recovery bundle differs from the reviewed release")
     if name == 'hack-window':
+        Markup(folder / 'watch' / 'index.html')
+        subprocess.run(['node','--test','watch/model.test.cjs'],cwd=folder,check=True,timeout=20)
         for script in ['build_demo.py', 'eligibility.py']:
             subprocess.run([sys.executable, '-B', script, '--check'], cwd=folder, check=True, timeout=20)
     if name == 'deadline-lab':

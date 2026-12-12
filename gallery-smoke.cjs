@@ -195,13 +195,29 @@ async function exercise(p,name){
    assert.equal(await p.locator('.row').count(),10)
    if (process.env.EVIDENCE)await p.screenshot({path:path.join(process.env.EVIDENCE,'home-'+width+'.png'),fullPage:true})
    const choices=p.locator('#practice-set a:visible')
-   assert.equal(await choices.count(),9)
+   assert.equal(await choices.count(),10)
+   assert.equal(await choices.first().getAttribute('href'),'hack-window/watch/index.html')
+   await choices.first().press('Enter')
+   await p.waitForURL('**/hack-window/watch/index.html')
+   assert.equal(await p.innerText('#total'),'6 次命中，合计 5 条')
+   await p.locator('#change').press('Space')
+   assert.equal(await p.innerText('#total'),'5 次命中，合计 4 条')
+   await p.locator('#clock button:last-child').press('Enter')
+   assert.match(await p.innerText('#report'),/沿用缓存/)
+   await p.locator('header a').press('Enter')
+   await p.waitForSelector('#moments button')
+   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
+   assert.equal(await p.locator('a[href="watch/index.html"]').count(),1)
+   await p.goBack()
+   await p.waitForSelector('#total')
+   await p.goBack()
+   await p.waitForSelector('#catalog')
    const destinations=['receipt-lens/index.html#locations','deadline-lab/calendar.html','queue-clinic/race.html',
      'arch-studio/pairs.html','hack-window/eligibility.html','receipt-lens/recovery.html','deadline-lab/clock.html','interview-replay/remote.html',
      'trace-studio/examples/r010-weighted'+(width<=900?'-tall':'')+'.svg']
    for(const [i,dest] of destinations.entries()){
-    assert.equal(await choices.nth(i).getAttribute('href'),dest)
-    await choices.nth(i).press('Enter')
+    assert.equal(await choices.nth(i+1).getAttribute('href'),dest)
+    await choices.nth(i+1).press('Enter')
     await p.waitForURL(url=>(url.pathname+url.hash).endsWith('/'+dest))
     await p.waitForSelector(['#location-panel','#cases button','#order','#pair','#pick-solo','#reset','#choice1','#lang','#rr1'][i],{state:'attached'})
     if(i===0){
@@ -244,7 +260,7 @@ async function exercise(p,name){
     await p.goBack()
     await p.waitForSelector('#catalog')
    }
-   console.log(width,'OK: nine keyboard practice links and responsive poster')
+   console.log(width,'OK: ten keyboard practice links and responsive poster')
    await predictions(p,width)
    if(process.argv.includes('--predictions-only')){
     assert.deepEqual(errors,[])
@@ -272,7 +288,12 @@ async function exercise(p,name){
    await p.keyboard.press('Escape')
    assert.equal(await p.innerText('#angles'),before)
    await p.locator('#showPreview').press('Enter')
-   await p.locator('#apply').press('Enter')
+   // The card is decoded asynchronously. The preview moves focus when ready.
+   await p.waitForSelector('#cancel:focus')
+   await p.keyboard.press('Tab')
+   assert.equal(await p.evaluate(()=>document.activeElement.id),'apply')
+   await p.keyboard.press('Enter')
+   await p.waitForSelector('#model:focus')
    const angles=await p.innerText('#angles')
    assert.match(angles,/0[.]065 弧度/)
    await p.keyboard.press('ArrowLeft')

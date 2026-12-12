@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+<title>两次快照 · Hack Window 合成练习</title>
+<link rel="stylesheet" href="window.css">
+<script defer src="filters.js"></script>
+<script defer src="rank-core.js"></script>
+<script defer src="model.js"></script>
+<script defer src="view.js"></script>
+</head>
+<body>
+<header><a href="../index.html">← Hack Window</a><b>合成练习　/　北京时间</b></header>
+<main>
+<h1>两次快照之间，<br><em>发生了什么？</em></h1>
+<p class="intro">一条公告同时符合两个条件，该算几条？一个话题从榜单上消失，又能说明什么？用虚构样本试一遍，页面不会向平台取数。</p>
+<nav aria-label="练习类型">
+<button data-scene="watch" aria-pressed="true">公告与 GitHub</button>
+<button data-scene="douyin" aria-pressed="false">抖音榜</button>
+<button data-scene="zhihu" aria-pressed="false">知乎榜</button>
+</nav>
+<section id="watch">
+<div id="clock" role="group" aria-label="采样时刻">
+<button aria-pressed="false">09:00 · 首次采样</button>
+<button aria-pressed="true">10:00 · 再次采样</button>
+<button aria-pressed="false">11:00 · 公告刷新失败</button>
+</div>
+<p id="explain"></p>
+<fieldset><legend>选取示例条件</legend><div id="rules"></div></fieldset>
+<label class="change"><input id="change" type="checkbox" autocomplete="off">只看发生变化的条目</label>
+</section>
+<section id="rank" hidden>
+<p>比较 09:00 和 10:00 两份同平台的合成榜单。按同名标题配对。改标题、换样本范围也会造成新见或未见。</p>
+<label>筛选名次变化 <select id="movement"><option value="">全部</option><option>上升</option><option>下降</option><option>持平</option><option>新见</option><option>本次未见</option></select></label>
+</section>
+<section id="summary" aria-live="polite" aria-atomic="true">
+<h2 id="total"></h2>
+<p id="meaning"></p>
+</section>
+<div id="report"></div>
+<div class="actions"><button id="save">导出合成结果 JSON ↓</button><button id="print">打印简报</button></div>
+<noscript>请启用 JavaScript 运行离线练习。</noscript>
+</main>
+<footer>Hack Window　/　合成示例。条目、时间与数值均为虚构。Star、榜单热度和名次都不能换算成搜索量。</footer>
+</body>
+</html>
