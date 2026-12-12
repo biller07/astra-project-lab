@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <title>Trace Studio · 基准测试回放</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="example.js"></script>
+  <script defer src="report.js"></script>
+  <script defer src="export.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<header><div class="wrap nav">
+  <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#6652e4"/><path d="M6 20h7l4-10 6 20 4-10h7" fill="none" stroke="white" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.4"/></svg>Trace Studio</div>
+  <nav><button id="format" class="plain"><i data-icon="code"></i>数据格式</button><button id="import"><i data-icon="up"></i>导入数据</button><button id="export" class="primary"><i data-icon="down"></i>导出动态 SVG</button></nav>
+</div></header>
+<main class="wrap">
+  <div class="heading">
+    <h1>基准测试回放</h1><span class="badge" id="source"></span>
+    <button id="restore" class="plain" hidden><i data-icon="reset"></i>恢复示例</button>
+    <span class="local"><i data-icon="lock"></i>数据仅在本机处理</span>
+  </div>
+  <div class="columns">
+    <section class="panel player" aria-label="八秒对比回放">
+      <div class="stage">
+        <div class="chart-head"><h2>用例耗时 <small>ms</small></h2>
+          <div class="legend"><span><b></b>变更前</span><span><b></b>变更后</span><span><b></b>失败</span></div>
+        </div>
+        <div id="chart" aria-hidden="true"></div>
+        <div class="axis" aria-hidden="true"><div id="ticks"></div></div>
+      </div>
+      <div class="transport">
+        <div class="timeline"><input type="range" id="scrub" min="0" max="8000" step="10" aria-label="回放进度"></div>
+        <div class="controls">
+          <button id="play" class="primary round" aria-label="播放"></button>
+          <span class="clock"><strong id="position"></strong> / 0:08</span>
+          <div class="chapters" aria-label="跳转到阶段"><button data-time="0">变更前</button><button data-time="2000">变更后</button><button data-time="5000">对比</button></div>
+          <select id="speed" aria-label="回放速度"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+        </div>
+      </div>
+    </section>
+    <aside class="panel summary">
+      <h2><i data-icon="activity"></i>变更摘要</h2>
+      <div id="versions"></div>
+      <div class="counts"><div><span>恢复通过</span><strong id="fixed"></strong></div><div><span>新增失败</span><strong id="broken"></strong></div></div>
+      <div class="duration"><div class="split"><h3>可比总耗时</h3><span id="delta"></span></div><div id="totals"></div><p id="matched"></p></div>
+    </aside>
+  </div>
+  <section class="panel details">
+    <div class="split"><h2>用例明细 <small id="count"></small></h2><label><input type="checkbox" id="filter">只看状态变化</label></div>
+    <div class="scroll"><table><thead><tr><th>用例名称</th><th>变更前 <span id="oldVersion"></span></th><th>变更后 <span id="newVersion"></span></th><th>状态变化</th><th>耗时差</th></tr></thead><tbody id="body"></tbody></table></div>
+    <p id="empty" hidden>所有用例的通过状态均未改变。</p>
+  </section>
+  <footer>Trace Studio 1.0.0 <span>耗时差按变更后减变更前计算，失败项不参与比较。</span></footer>
+</main>
+<dialog id="editor" aria-labelledby="editorTitle">
+  <div class="split"><h2 id="editorTitle">导入两版数据</h2><button class="plain close" aria-label="关闭"><i data-icon="close"></i></button></div>
+  <p>粘贴一个含 before 和 after 的 JSON，或选择本地文件。用例将按名称配对。<button class="link" id="help">查看格式</button></p>
+  <div class="split"><button id="pick"><i data-icon="file"></i>选择 JSON 文件</button><button class="link" id="fill">填入合成示例</button></div>
+  <input type="file" accept=".json,application/json" id="file" hidden>
+  <textarea id="json" placeholder='{"before":{…},"after":{…}}' spellcheck="false" aria-label="两版 JSON 数据"></textarea>
+  <div id="error" role="alert"></div>
+  <div class="end"><button class="close">取消</button><button id="apply" class="primary">生成回放</button></div>
+</dialog>
+<dialog id="guide" aria-labelledby="guideTitle">
+  <div class="split"><h2 id="guideTitle">数据格式</h2><button class="plain close" aria-label="关闭"><i data-icon="close"></i></button></div>
+  <p>两版各提供 1–12 项用例，名称唯一且两版一致。version 最长 18 个字符，name 最长 24 个字符。ms 是毫秒数，取值 0–999999.99，最多两位小数。ok 是表示是否通过的布尔值。</p>
+  <pre id="snippet"></pre>
+  <p>示例为合成数据。只汇总两版都通过的同名用例。单次耗时差不能证明性能改善。导出文件包含版本、名称与数值，请在分享前核对。</p>
+  <div class="end"><button class="primary close">知道了</button></div>
+</dialog>
+<div role="status" id="notice" hidden></div>
+</body>
+</html>

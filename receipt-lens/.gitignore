@@ -1,0 +1,7 @@
+.DS_Store
+node_modules/
+examples/demo/
+tests/.runtime/
+tests/.browser-*/
+tests/.sample-*/
+receipt-lens-report*.json

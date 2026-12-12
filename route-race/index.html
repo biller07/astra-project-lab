@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <title>Route Race · 寻路实验室</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="engine.js"></script>
+  <script defer src="experiment.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <h1><svg viewBox="0 0 40 40" aria-hidden="true">
+      <rect width="40" height="40" rx="12" fill="#173f35"/>
+      <path d="M10 28h9a3 3 0 0 0 3-3v-9a4 4 0 0 1 4-4h4" fill="none" stroke="white" stroke-linecap="round" stroke-width="3.2"/>
+      <circle cx="10" cy="28" r="4" fill="#adf29f"/><circle cx="30" cy="12" r="4" fill="#adf29f"/>
+    </svg>Route Race <span>寻路实验室</span></h1>
+    <nav><button class="plain" id="help"><i data-icon="book"></i>实验说明</button>
+    <button id="code"><i data-icon="code"></i>实验码</button></nav>
+  </div>
+</header>
+<main class="wrap">
+  <section class="toolbar" aria-label="地图与编辑">
+    <div class="maps">
+      <div class="map-select"><i data-icon="map"></i>
+        <select id="map" aria-label="地图预设">
+          <option value="detour">加权绕行</option>
+          <option value="random">随机地形</option>
+          <option value="maze">迷宫</option>
+          <option value="blank">空白地图</option>
+        </select><i data-icon="down"></i>
+      </div>
+      <div class="seed-box" hidden>
+        <label>种子<input id="seed" type="number" value="42" min="0" max="4294967295" step="1"></label>
+        <button id="nextSeed" title="下一张地图" aria-label="下一个种子" class="icon"><i data-icon="shuffle"></i></button>
+      </div>
+      <div class="switch" aria-label="设置地形代价">
+        <button id="uniform">等权</button><button id="weighted" aria-pressed="true">加权</button>
+      </div>
+    </div>
+    <div class="editing">
+      <div class="brushes" role="group" aria-label="编辑工具">
+        <button data-tool="wall" aria-pressed="true" title="绘制障碍"><i data-icon="wall"></i>障碍</button>
+        <button data-tool="sand" title="绘制沙地"><i data-icon="sand"></i>沙地</button>
+        <button data-tool="erase" title="恢复普通格"><i data-icon="erase"></i>擦除</button>
+        <button data-tool="start" title="放置起点"><i data-icon="start"></i>起点</button>
+        <button data-tool="goal" title="放置终点"><i data-icon="flag"></i>终点</button>
+      </div>
+      <button id="undo" class="icon" title="撤销地图编辑" aria-label="撤销地图编辑" disabled><i data-icon="undo"></i></button>
+      <button id="reset" class="icon" title="恢复当前预设" aria-label="恢复当前预设"><i data-icon="reset"></i></button>
+    </div>
+  </section>
+  <div class="cards" id="cards"></div>
+  <div class="footnotes">
+    <div class="legend">
+      <span><b></b>普通 1</span><span><b class="sand"></b><span id="sandText">沙地 5</span></span>
+      <span><b class="wall"></b>障碍</span><span><b class="visited"></b>已访问</span>
+      <span><b class="line"></b>最终路径</span>
+    </div>
+    <span class="tip"><i data-icon="pointer"></i>在任一地图上编辑，三图同步更新</span>
+  </div>
+  <section class="controls" aria-label="同步回放控制">
+    <div class="buttons">
+      <button id="play" class="primary"></button>
+      <button class="icon" id="rewind" aria-label="回到起点" title="回到起点"><i data-icon="rewind"></i></button>
+      <button class="icon" id="prev" aria-label="后退一轮" title="后退一轮"><i data-icon="prev"></i></button>
+      <button class="icon" id="step" aria-label="前进一轮" title="前进一轮"><i data-icon="step"></i></button>
+    </div>
+    <div class="track">
+      <input id="progress" type="range" min="0" step="1" aria-label="搜索轮次">
+      <output id="round" for="progress"></output>
+    </div>
+    <select id="speed" aria-label="回放速度"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+  </section>
+  <section class="insight">
+    <div><i data-icon="light"></i><h2 id="headline"></h2></div>
+    <p id="description"></p>
+    <button id="compare"></button>
+  </section>
+  <footer><span>Route Race 1.0.0</span>每轮各算法最多访问一个节点，回放速度不代表程序耗时。</footer>
+</main>
+<template id="card">
+  <article>
+    <div class="card-header">
+      <div class="symbol"></div>
+      <div><h2></h2><p></p></div>
+      <span class="state"></span>
+    </div>
+    <canvas width="920" height="600" tabindex="0" role="img" aria-describedby="keyboard"></canvas>
+    <dl>
+      <div><dt>路径代价</dt><dd class="cost"></dd></div>
+      <div><dt>访问节点</dt><dd class="nodes"></dd></div>
+      <div><dt>路径步数</dt><dd class="steps"></dd></div>
+    </dl>
+  </article>
+</template>
+<dialog id="explain" aria-labelledby="guideTitle">
+  <div class="split"><h2 id="guideTitle">实验说明</h2><button class="close icon" aria-label="关闭"><i data-icon="close"></i></button></div>
+  <h3>先看步数，再看代价</h3>
+  <p>从 S 到 G，每步只能上、下、左、右移动一格。起点不计费，进入普通格花 1，进入沙地花 5，障碍无法通过。切到等权后沙地仍保留，进入代价变成 1。</p>
+  <ul><li><strong>BFS</strong> 按步数逐层搜索，找到步数最少的路径，最后再按地形计费。</li>
+  <li><strong>Dijkstra</strong> 先访问累计代价最小的节点，求最低代价。</li>
+  <li><strong>A*</strong> 先看累计代价加到终点的曼哈顿距离。这里每步至少花 1，估计不会偏高，也能求得最低代价。</li></ul>
+  <h3>如何复验</h3>
+  <p>在「加权绕行」切到等权，回放至终点，再切回加权。三图共享同一地形，每轮各访问一个新节点，计数包含起点和实际到达的终点。播放时可拖动进度条或单步检查。</p>
+  <p id="keyboard">用鼠标点按或拖动绘制，右键可擦除。触屏轻点单格，纵向滑动可滚动页面。键盘聚焦地图后用方向键定位，空格应用工具。随机地形和迷宫支持输入整数种子，范围为 0 到 4294967295。</p>
+  <p>地图仅保存在当前页面，刷新前可用实验码留存。更换预设或种子会创建新地图，撤销只保留最近 30 次同图编辑。</p>
+</dialog>
+<dialog id="transfer" aria-labelledby="transferTitle">
+  <div class="split"><h2 id="transferTitle">实验码</h2><button class="close icon" aria-label="关闭"><i data-icon="close"></i></button></div>
+  <p>复制当前实验码可保存地图、起终点、种子与权重模式。粘贴其他实验码并载入，会替换当前地图和编辑历史。</p>
+  <textarea id="data" aria-label="实验码内容" spellcheck="false" maxlength="256"></textarea>
+  <div id="message" role="status"></div>
+  <div class="end"><button id="copy"><i data-icon="copy"></i>复制实验码</button><button id="load" class="primary">载入实验</button></div>
+</dialog>
+<div role="status" id="status" hidden></div>
+</body>
+</html>

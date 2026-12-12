@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "counts": {
+    "expected": 8,
+    "actual": 8,
+    "ok": 5,
+    "missing": 2,
+    "damaged": 1,
+    "extra": 2,
+    "duplicate": 1,
+    "unverified": 0
+  },
+  "issues": [
+    {
+      "id": "F0001",
+      "category": "missing"
+    },
+    {
+      "id": "F0002",
+      "category": "missing"
+    },
+    {
+      "id": "F0003",
+      "category": "damaged"
+    },
+    {
+      "id": "F0004",
+      "category": "extra"
+    },
+    {
+      "id": "F0005",
+      "category": "extra"
+    },
+    {
+      "id": "F0004",
+      "category": "duplicate",
+      "originalId": "F0006"
+    }
+  ]
+}

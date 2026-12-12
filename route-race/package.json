@@ -1,0 +1,11 @@
+{
+  "name": "route-race",
+  "version": "1.0.0",
+  "description": "Replay BFS, Dijkstra and A* on the same editable weighted grid.",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test tests/*.test.cjs",
+    "test:browser": "node tests/offline.cjs"
+  }
+}

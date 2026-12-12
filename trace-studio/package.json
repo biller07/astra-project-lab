@@ -1,0 +1,11 @@
+{
+  "name": "trace-studio",
+  "version": "1.0.0",
+  "description": "Replay paired benchmark results offline and export animated SVG.",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test tests/*.test.cjs",
+    "test:browser": "node tests/offline.cjs"
+  }
+}
