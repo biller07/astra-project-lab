@@ -20,8 +20,8 @@ const WatchLesson=((F,R)=>{
   ['全国公告',{...base}],
   ['全部仓库',{...base,source:'repos'}]
  ]
- function sample(source,phase){
-  const [old,next]=examples[source],first=phase===0
+ function sample(source,phase,pair=examples[source]){
+  const [old,next]=pair,first=phase===0
   const rows=(first?old:next).map(item=>{
    const before=old.find(x=>x.url===item.url)
    const status=first?'baseline':!before?'new':before.label!==item.label?'changed':'same'
@@ -54,6 +54,28 @@ const WatchLesson=((F,R)=>{
    note:'全为虚构样本和示例链接。仅上次出现的条目单列，未计入本次命中。',absent,
    selected:selection.map(i=>options[i][0])}
  }
+ // Use separate synthetic snapshots so the overlap lesson keeps its original counts.
+ const starPair=[
+  [...examples.repos[0],project('cloud','Go',60),project('cedar','Swift',23),project('wave','Rust',12)],
+  [...examples.repos[1],project('paper','Go',72),project('cloud','Go',63),project('cedar','Swift',17),project('wave','Rust',21)]
+ ].map(set=>set.sort((a,b)=>b.stars-a.stars))
+ function stars(phase=1,order='source',direction='all',minimum=1){
+  if(![0,1,2].includes(phase))throw Error('请选择示例时刻')
+  const data=sample('repos',phase,starPair)
+  if(phase===2)data.error='simulated'
+  const criterion=direction==='all'?{}:{star:{direction,minimum:['zero','unpaired'].includes(direction)?0:minimum}}
+  const q=F.rule({...base,source:'repos',...criterion})
+  const prior=!!data.previous
+  const selected=data.rows.filter(row=>F.matches(row,q,prior))
+  const rows=F.starOrder(selected,order,prior).map(row=>{
+   const before=data.previousRows.find(r=>r.url===row.url)
+   return {...row,priorStars:before?.stars??null,delta:F.starDelta(row,prior)}
+  })
+  return {format:'hack-window-stars/1',kind:'合成',source:'GitHub',
+   scope:'仅虚构仓库。增量为本次累计 Star 减去上次累计 Star。缺少对照记为 null。Star 不能换算为搜索量。',
+   attempted:stamp(['09','10','11'][phase]),asof:data.asof,previous:data.previous,
+   summary:F.starSummary(data),sampleSize:data.rows.length,order,filter:q.star||null,rows}
+ }
  function ranking(key){
   if(key==='douyin')return R.compare(...R.demo(key),key)
   if(key!=='zhihu')throw Error('未知榜单')
@@ -61,6 +83,6 @@ const WatchLesson=((F,R)=>{
   return R.compare(prefix+'09:00\n1\t为什么浪花是白的\n2\t雨后怎样拍倒影\n3\t怎样给纸船配重\n4\t星星有几种颜色',
    prefix+'10:00\n1\t怎样给纸船配重\n2\t相机怎样拍云海\n3\t为什么浪花是白的\n4\t星星有几种颜色',key)
  }
- return {combine,ranking,choices:options.map(x=>x[0])}
+ return {combine,ranking,stars,choices:options.map(x=>x[0])}
 })(typeof module==='undefined'?WatchFilters:require('./filters.js'),typeof module==='undefined'?RankCompare:require('./rank-core.js'))
 if(typeof module!=='undefined')module.exports=WatchLesson

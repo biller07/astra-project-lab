@@ -50,3 +50,25 @@ footer{font-size:13px;border-top:1px solid #c0cfc6;margin:24px 0;padding:16px 0 
  li{break-inside:avoid;padding:7px 0}
  li span,small,header b,#report strong{color:#111}
 }
+#stars{padding:20px 22px;background:#e1ece3;border-radius:12px}
+#stars h2{font-size:20px}
+#stars p{margin:6px 0 14px;font-size:15px}
+#sort,.criteria{display:flex;flex-wrap:wrap;gap:8px}
+.criteria{margin-top:16px;gap:10px}
+.criteria label{display:grid;gap:4px;flex:1 1 145px;min-width:0;font-size:14px}
+.criteria select{width:100%;padding:6px 9px}
+.chart li{display:grid;grid-template-columns:minmax(150px,1fr) minmax(100px,2fr) minmax(70px,auto);column-gap:18px}
+.chart svg{display:block;width:100%;max-height:34px}
+.chart span{text-align:right;font-variant-numeric:tabular-nums}
+.chart small{font-variant-numeric:tabular-nums}
+@media(max-width:610px){
+ #stars{padding:14px}
+ .criteria label{flex-basis:100%}
+ #sort button{flex:1 1 auto}
+ .chart li{grid-template-columns:1fr auto;gap:3px}
+ .chart svg{grid-row:2;grid-column:1/-1}
+}
+@media print{
+ #stars{display:none}
+ .chart svg{print-color-adjust:exact}
+}

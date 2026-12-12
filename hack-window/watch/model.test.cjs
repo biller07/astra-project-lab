@@ -46,3 +46,46 @@ test('two independent synthetic rankings, no fabricated search values',()=>{
  }
  assert.throws(()=>M.ranking('bad'))
 })
+test('cumulative order and signed movement answer different questions',()=>{
+ const totals=M.stars(),rise=M.stars(1,'desc'),fall=M.stars(1,'asc')
+ assert.deepEqual(totals.rows.map(r=>r.stars),[88,72,63,48,29,21,17])
+ assert.deepEqual(rise.rows.map(r=>r.delta),[9,3,3,0,-2,-6,null])
+ assert.deepEqual(fall.rows.map(r=>r.delta),[-6,-2,0,3,3,9,null])
+ for(const doc of [rise,fall]){
+  assert.deepEqual(doc.rows.filter(r=>r.delta===3).map(r=>r.stars),[63,48])
+  assert.equal(doc.rows.at(-1).priorStars,null)
+  assert.equal(doc.rows.at(-1).stars,72)
+ }
+ assert.deepEqual(totals.summary,{intervalSeconds:3600,cached:false,up:3,down:2,zero:1,unpaired:1})
+ assert.deepEqual(M.stars(),totals)
+})
+test('cutoffs include ties, missing is unpaired, cache retains original time',()=>{
+ const a=M.stars(1,'desc','moved',6),b=M.stars(2,'desc','moved',6)
+ assert.deepEqual(a.rows.map(r=>r.delta),[9,-6])
+ assert.deepEqual(b.rows,a.rows)
+ assert.equal(b.asof,a.asof);assert.notEqual(b.attempted,b.asof);assert(b.summary.cached)
+ assert.equal(M.stars(1,'source','up',10).rows.length,0)
+ assert.deepEqual(M.stars(1,'desc','zero').rows.map(r=>r.delta),[0])
+ assert.deepEqual(M.stars(1,'asc','unpaired').rows.map(r=>r.delta),[null])
+ assert.equal(M.stars(0,'asc','unpaired').rows.length,6)
+ assert.equal(M.stars(0,'desc','up',1).rows.length,0)
+ assert.throws(()=>M.stars(1,'desc','up',-1))
+ assert.throws(()=>M.stars(1,'invalid'))
+ assert.throws(()=>M.stars(1,'desc','other'))
+})
+test('all synthetic controls agree with direct before and after arithmetic',()=>{
+ for(const phase of [0,1,2])for(const order of ['source','desc','asc'])
+ for(const dir of ['all','up','down','moved','zero','unpaired'])for(const n of [1,3,4,6,9,10]){
+  const d=M.stars(phase,order,dir,n)
+  assert.equal(d.kind,'合成')
+  const raw=M.stars(phase)
+  const qualified=raw.rows.filter(r=>{
+   if(dir==='all')return true
+   if(r.priorStars===null)return dir==='unpaired'
+   const value=r.stars-r.priorStars
+   return {up:value>=n,down:value<=-n,moved:Math.abs(value)>=n,zero:value===0,unpaired:false}[dir]
+  })
+  assert.deepEqual(d.rows.map(r=>r.label).sort(),qualified.map(r=>r.label).sort())
+  assert(d.rows.every(r=>r.url.startsWith('https://example.invalid/')&&r.delta===(r.priorStars===null?null:r.stars-r.priorStars)))
+ }
+})

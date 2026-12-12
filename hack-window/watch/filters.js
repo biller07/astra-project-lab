@@ -1,6 +1,6 @@
 'use strict'
 const WatchFilters=(()=>{
- const format='local-watch/1'
+ const format='local-watch/1',starFormat='local-watch/2'
  const limit=24
  const fail=msg=>{throw new Error(msg)}
  const normalize=s=>s.trim().normalize('NFC')
@@ -16,15 +16,59 @@ const WatchFilters=(()=>{
   if(text.length>n)fail('条件文字过长。')
   return text
  }
+ const names={up:'上升',down:'下降',moved:'增减',zero:'持平',unpaired:'无对照'}
+ function starCondition(raw){
+  shape(raw,['direction','minimum'])
+  const {direction,minimum}=raw
+  if(typeof direction!=='string'||!Object.hasOwn(names,direction)||!Number.isSafeInteger(minimum)||
+    (['zero','unpaired'].includes(direction)?minimum!==0:minimum<1||minimum>999999999))
+   fail('星数变化条件无效。')
+  return {direction,minimum}
+ }
+ function starDelta(row,prior=true){
+  return prior&&['same','changed'].includes(row.status)&&Number.isSafeInteger(row.delta)?row.delta:null
+ }
+ function starMatch(row,condition,prior){
+  const d=starDelta(row,prior),{direction,minimum}=condition
+  if(direction==='unpaired')return d===null
+  if(d===null)return false
+  if(direction==='zero')return d===0
+  if(direction==='up')return d>=minimum
+  if(direction==='down')return d<=-minimum
+  return direction==='moved'&&Math.abs(d)>=minimum
+ }
+ function starOrder(list,order,prior){
+  if(!['source','desc','asc'].includes(order))fail('未知的排序方式。')
+  const rows=list.slice()
+  if(order==='source'||!prior)return rows
+  return rows.sort((a,b)=>{
+   const x=starDelta(a),y=starDelta(b)
+   if(x===null||y===null)return Number(x===null)-Number(y===null)
+   return order==='desc'?y-x:x-y
+  })
+ }
+ function starSummary(s){
+  const prior=!!s.previous
+  const seconds=(Date.parse(s.asof)-Date.parse(s.previous))/1000
+  const out={intervalSeconds:prior&&Number.isSafeInteger(seconds)&&seconds>0?seconds:null,
+   cached:!!s.error,up:0,down:0,zero:0,unpaired:0}
+  for(const row of s.rows||[]){
+   const d=starDelta(row,prior)
+   out[d===null?'unpaired':d>0?'up':d<0?'down':'zero']++
+  }
+  return out
+ }
  function rule(raw){
-  shape(raw,['source','dimension','place','keyword','recent'])
+  const hasStar=raw!=null&&Object.hasOwn(raw,'star')
+  shape(raw,['source','dimension','place','keyword','recent',...(hasStar?['star']:[])])
   const {source,recent}=raw
   if(!['repos','bids'].includes(source)||typeof recent!=='boolean')fail('来源或变化范围无效。')
   const place=field(raw.place,32),dimension=field(raw.dimension,32),keyword=field(raw.keyword,90)
   if(source==='repos'&&place)fail('仓库不可指定城市。')
-  return {source,dimension,place,keyword,recent}
+  if(hasStar&&source!=='repos')fail('星数条件只用于仓库。')
+  return {source,dimension,place,keyword,recent,...(hasStar?{star:starCondition(raw.star)}:{})}
  }
- function signature(q){return JSON.stringify([q.source,fold(q.dimension),fold(q.place),fold(q.keyword),q.recent])}
+ function signature(q){return JSON.stringify([q.source,fold(q.dimension),fold(q.place),fold(q.keyword),q.recent,q.star?.direction,q.star?.minimum])}
  function merge(existing,incoming){
   if(!Array.isArray(incoming)||incoming.length>limit)fail('最多保存 24 组条件。')
   const out=new Map()
@@ -40,28 +84,33 @@ const WatchFilters=(()=>{
   let body
   try{body=JSON.parse(text.replace(/^\ufeff/,''))}catch{fail('无法读取 JSON。')}
   shape(body,['format','rules'])
-  if(body.format!==format)fail('请使用信息观察台导出的关注条件。')
+  if(![format,starFormat].includes(body.format)||!Array.isArray(body.rules)||
+     (body.format===format&&body.rules.some(q=>q&&Object.hasOwn(q,'star'))))fail('请使用信息观察台导出的关注条件。')
   return merge([],body.rules)
  }
- const exportText=items=>JSON.stringify({format,rules:merge([],items)},null,2)
+ function exportText(items){
+  const rules=merge([],items)
+  return JSON.stringify({format:rules.some(q=>q.star)?starFormat:format,rules},null,2)
+ }
  const changed=r=>r.status==='new'||r.status==='missing'||r.status==='changed'||!!r.delta
- function matches(row,q){
+ function matches(row,q,prior=true){
   const dim=q.source==='bids'?row.area:row.language
   const hay=fold(row.label+' '+(dim||''))
   return (!q.dimension||fold(dim||'')===fold(q.dimension))&&
    (!q.place||hay.includes(fold(q.place)))&&(!q.keyword||hay.includes(fold(q.keyword)))&&
-   (!q.recent||changed(row))
+   (!q.recent||(prior&&changed(row)))&&(!q.star||starMatch(row,q.star,prior))
  }
  function report(state,q){
   const s=state[q.source]
   if(!s?.asof||!Array.isArray(s.rows))return null
-  const rows=s.rows.filter(r=>matches(r,q))
+  const rows=s.rows.filter(r=>matches(r,q,!!s.previous))
   return {asof:s.asof,error:!!s.error,baseline:!s.previous,hits:rows.length,
    changes:s.previous?rows.filter(changed).length:null}
  }
  function describe(q){
   return [q.source==='bids'?'公告':'GitHub',q.dimension||(q.source==='bids'?'全国':'全部语言'),
-   q.place?'地区含「'+q.place+'」':'',q.keyword?'关键词「'+q.keyword+'」':'',q.recent?'只看变化':''].filter(Boolean).join(' · ')
+   q.place?'地区含「'+q.place+'」':'',q.keyword?'关键词「'+q.keyword+'」':'',q.recent?'只看变化':'',
+   q.star?'Star '+names[q.star.direction]+(q.star.minimum?'至少 '+q.star.minimum+' 颗':''):''].filter(Boolean).join(' · ')
  }
  // Only the current sample participates. A matching link carries each reason once.
  function digest(state,items,onlyChanges=false){
@@ -84,7 +133,7 @@ const WatchFilters=(()=>{
     seen.add(entry.url)
     const isChange=hasPrior&&changed(entry)
     if(onlyChanges&&!isChange)continue
-    const reasons=active.filter(q=>(!q.recent||hasPrior)&&matches(entry,q)).map(describe)
+    const reasons=active.filter(q=>matches(entry,q,hasPrior)).map(describe)
     if(!reasons.length)continue
     const row={source,observedAt:s.asof,label:entry.label,url:entry.url,
      status:hasPrior?entry.status:'baseline',reasons}
@@ -92,7 +141,7 @@ const WatchFilters=(()=>{
      row.area=entry.area||null;row.published=entry.published||null
     }else{
      row.language=entry.language||null;row.stars=entry.stars
-     row.starDelta=hasPrior&&Number.isSafeInteger(entry.delta)?entry.delta:null
+     row.starDelta=starDelta(entry,hasPrior)
     }
     rows.push(row)
     group.unique++;group.hits+=reasons.length
@@ -104,6 +153,6 @@ const WatchFilters=(()=>{
    scope:'仅本次成功样本。按来源和原链接去重，未收录仅上次可见的条目。首次采样的变化未知。Star 不代表搜索量。',
    groups,unique:rows.length,hits:groups.reduce((n,g)=>n+g.hits,0),rows}
  }
- return {rule,signature,merge,parse,exportText,changed,matches,report,describe,digest,limit}
+ return {rule,signature,merge,parse,exportText,changed,matches,report,describe,digest,limit,starOrder,starSummary,starDelta}
 })()
 if(typeof module!=='undefined')module.exports=WatchFilters

@@ -8,7 +8,7 @@
   return node
  }
  const app=WatchLesson,body=$('report')
- let scene='watch',phase=1,doc
+ let scene=location.hash==='#stars'?'stars':'watch',phase=1,order='source',doc
  const boxes=app.choices.map((name,i)=>{
   const label=put($('rules'),'label',''),box=put(label,'input','')
   box.type='checkbox';box.checked=i<3;box.autocomplete='off'
@@ -60,6 +60,50 @@
   }
   $('save').disabled=$('print').disabled=!choice.length
  }
+ function bar(root,value,absolute){
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
+  svg.setAttribute('viewBox','0 0 240 18');svg.setAttribute('aria-hidden','true')
+  const rect=(x,y,w,h,color)=>{
+   const r=document.createElementNS(svg.namespaceURI,'rect')
+   for(const [key,v] of Object.entries({x,y,width:w,height:h,rx:1,fill:color}))r.setAttribute(key,String(v))
+   svg.append(r)
+  }
+  const origin=absolute?1:120
+  rect(1,8,238,2,'#c7d5c9')
+  if(value!==null){
+   const length=Math.abs(value)*(absolute?2.38:11.9)
+   if(value!==0)rect(value<0?origin-length:origin,4,length,10,value<0?'#b34e25':'#196554')
+   else rect(origin-3,6,6,6,'#173c36')
+   rect(origin-1,0,2,18,'#173c36')
+  }
+  root.append(svg)
+ }
+ function stars(){
+  const phase=Number($('starTime').value),direction=$('starDirection').value
+  $('threshold').hidden=!['up','down','moved'].includes(direction)
+  doc=app.stars(phase,order,direction,Number($('starMin').value))
+  const {up,down,zero,unpaired,cached}=doc.summary
+  const absolute=order==='source'
+  for(const b of $('sort').children)b.setAttribute('aria-pressed',String(order===b.dataset.order))
+  const scope=$('starDirection').selectedOptions[0].textContent+($('threshold').hidden?'':'至少 '+doc.filter.minimum+' 颗')
+  const sort=absolute?'累计 Star 从多到少':order==='desc'?'增量从大到小':'增量从小到大'
+  $('total').textContent=sort+' · '+doc.rows.length+' / '+doc.sampleSize+' 个仓库'
+  $('meaning').textContent='合成示例 · '+scope+'。'+(cached?'11:00 刷新失败，沿用缓存。':'')+
+   (phase===0?'09:00 首份样本，暂无对照。':'09:00 → 10:00，全部样本中上升 '+up+'，下降 '+down+'，持平 '+zero+'，无对照 '+unpaired+'。')
+  put(body,'p',absolute?'横条按累计 Star 绘制，范围为 0 到 100。':'中线代表 0，左右分别表示下降和上升，范围为 −10 到 +10。持平用点表示，无对照保留空线。相同增量沿用原顺序。')
+  if(!doc.rows.length)put(body,'strong',phase===0?'等第二次成功采样后才能计算增量。':'本次没有符合条件的仓库。')
+  const list=put(body,'ol','');list.className='chart'
+  for(const r of doc.rows){
+   const li=put(list,'li',''),info=put(li,'div','')
+   put(info,'b',r.label)
+   put(info,'small',r.language+' · '+(r.priorStars===null?'':r.priorStars+' → ')+r.stars+' ★')
+   const status=r.delta===null?'无对照':r.delta===0?'持平':signed(r.delta)+' ★'
+   bar(li,absolute?r.stars:r.delta,absolute)
+   put(li,'span',absolute?r.stars+' ★':status)
+  }
+  if(phase>0&&direction==='all')put(body,'p','vase 累计 88 颗，较上次少 2 颗。wave 从 12 颗增至 21 颗，本次增加 9 颗。paper 首次进入样本，72 颗是累计值。')
+  $('save').disabled=$('print').disabled=!doc.rows.length
+ }
  function ranks(){
   const all=app.ranking(scene),movement=$('movement').value
   const rows=all.rows.filter(x=>!movement||x.status===movement)
@@ -77,16 +121,20 @@
  }
  function draw(){
   body.replaceChildren()
-  $('watch').hidden=scene!=='watch';$('rank').hidden=scene==='watch'
+  $('watch').hidden=scene!=='watch';$('rank').hidden=!['douyin','zhihu'].includes(scene)
+  $('stars').hidden=scene!=='stars'
   for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-pressed',String(scene===b.dataset.scene))
   for(const [i,b] of [...$('clock').children].entries())b.setAttribute('aria-pressed',String(i===phase))
   if(scene==='watch')combined()
+  else if(scene==='stars')stars()
   else ranks()
  }
  for(const b of document.querySelectorAll('nav button'))b.onclick=()=>{
   scene=b.dataset.scene;$('movement').value='';draw()
  }
  for(const [i,b] of [...$('clock').children].entries())b.onclick=()=>{phase=i;draw()}
+ for(const b of $('sort').children)b.onclick=()=>{order=b.dataset.order;draw()}
+ for(const id of ['starTime','starDirection','starMin'])$(id).onchange=draw
  $('change').checked=false
  $('change').onchange=$('movement').onchange=draw
  $('save').onclick=()=>{

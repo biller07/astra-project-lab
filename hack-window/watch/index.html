@@ -16,9 +16,10 @@
 <header><a href="../index.html">← Hack Window</a><b>合成练习　/　北京时间</b></header>
 <main>
 <h1>两次快照之间，<br><em>发生了什么？</em></h1>
-<p class="intro">一条公告同时符合两个条件，该算几条？一个话题从榜单上消失，又能说明什么？用虚构样本试一遍，页面不会向平台取数。</p>
+<p class="intro">一条公告同时符合两个条件，该算几条？累计星数最多的仓库，这次也涨得最多吗？用虚构样本试一遍，页面不会向平台取数。</p>
 <nav aria-label="练习类型">
 <button data-scene="watch" aria-pressed="true">公告与 GitHub</button>
+<button data-scene="stars" aria-pressed="false">Star 增量</button>
 <button data-scene="douyin" aria-pressed="false">抖音榜</button>
 <button data-scene="zhihu" aria-pressed="false">知乎榜</button>
 </nav>
@@ -31,6 +32,20 @@
 <p id="explain"></p>
 <fieldset><legend>选取示例条件</legend><div id="rules"></div></fieldset>
 <label class="change"><input id="change" type="checkbox" autocomplete="off">只看发生变化的条目</label>
+</section>
+<section id="stars" hidden>
+<h2>累计最多，这次也涨得最多吗？</h2>
+<p>先看累计 Star，再切到「本次增量」。比较同一批虚构仓库的顺序。新进入样本的仓库没有上一份记录，不能把累计星数当作本次新增。</p>
+<div id="sort" role="group" aria-label="星数排序">
+<button data-order="source" aria-pressed="true">累计 Star</button>
+<button data-order="desc" aria-pressed="false">本次增量 ↓</button>
+<button data-order="asc" aria-pressed="false">本次增量 ↑</button>
+</div>
+<div class="criteria">
+<label>采样时刻<select id="starTime" autocomplete="off"><option value="0">09:00 首次采样</option><option value="1" selected>10:00 再次采样</option><option value="2">11:00 刷新失败</option></select></label>
+<label>变化方向<select id="starDirection" autocomplete="off"><option value="all">全部仓库</option><option value="up">只看上升</option><option value="down">只看下降</option><option value="moved">上升或下降</option><option value="zero">持平</option><option value="unpaired">无对照</option></select></label>
+<label id="threshold" hidden>至少变化几颗<select id="starMin" autocomplete="off"><option>1</option><option>3</option><option>4</option><option>6</option><option>9</option><option>10</option></select></label>
+</div>
 </section>
 <section id="rank" hidden>
 <p>比较 09:00 和 10:00 两份同平台的合成榜单。按同名标题配对。改标题、换样本范围也会造成新见或未见。</p>
