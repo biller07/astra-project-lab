@@ -1,12 +1,12 @@
 # Astra Project Lab · 十个可复现实验
 
-[在线体验](https://biller07.github.io/astra-project-lab/) · [38 秒路线短片](showcase/v6/routes.mp4) · [逐轮试跑](showcase/v6/routes.html) · [先猜再验证 · 3 题](showcase/v3/v3-replay.html#predict) · [30 秒短片](showcase/v3/v3-replay.mp4) · [逐帧对比](showcase/v3/v3-replay.html) · [首版短片](showcase/build-notes.mp4) · [本地入口](index.html) · [English](#english)
+[在线体验](https://biller07.github.io/astra-project-lab/) · [38 秒桥座短片](showcase/v8/bridge.mp4) · [三维核对](showcase/v8/bridge.html) · [38 秒路线短片](showcase/v6/routes.mp4) · [逐轮试跑](showcase/v6/routes.html) · [先猜再验证 · 3 题](showcase/v3/v3-replay.html#predict) · [30 秒短片](showcase/v3/v3-replay.mp4) · [逐帧对比](showcase/v3/v3-replay.html) · [首版短片](showcase/build-notes.mp4) · [本地入口](index.html) · [English](#english)
 
 一次重试会不会重复写入？两份大小一样的文件，如何找出改动？最短的路线一定代价最低吗？这里把五组问题做成十个可以自己验证的项目。
 
-![加权网格中一条跨越七格沙地的路线](showcase/v6/cover.png)
+[![左桥座的五边形开口与轮廓](showcase/v8/cover.png)](https://biller07.github.io/astra-project-lab/showcase/v8/bridge.html)
 
-**快速开始**　下载解压本仓库，在桌面浏览器打开根目录的 `index.html`。八个独立工具可以离线打开。ClipLoom 和 Pocket Peony 各有自己的仓库和发布包，点对应链接前往 GitHub。三支短片分别为 38 秒、30 秒和 28 秒，均为无声 MP4，自带中文解说文字。
+**快速开始**　下载解压本仓库，在桌面浏览器打开根目录的 `index.html`。八个独立工具可以离线打开。ClipLoom 和 Pocket Peony 各有自己的仓库和发布包，点对应链接前往 GitHub。四支短片分别为 38 秒、38 秒、30 秒和 28 秒，均为无声 MP4，自带中文解说文字。
 
 | 项目 | 动手试一遍 | 可以检查的结果 |
 |---|---|---|
@@ -20,6 +20,12 @@
 | 08 [Queue Clinic](queue-clinic/) | 让第一个确认丢失，步进到重试 | 观察写入次数、重投和确认时间 |
 | 09 [Trace Studio](trace-studio/) | 导入两版样本，导出 SVG 回放 | 排除失败项，检查同名用例是否配对 |
 | 10 [Route Race](route-race/) | 在加权网格下比较三种路径搜索 | 同时观察步数、总代价与访问节点 |
+
+## 1.6.0 怎样验证修复真的生效了？
+
+- [转了轴，为什么桥座仍缺面？](showcase/v8/bridge.html) 点「三维核对」，选「左桥座」和「前端」。同一姿态下，原版和仅转轴版都能看穿。切成三角面再导入后，桥座封闭。选「全桥」核对三次保存的 Model I/O 导入结果，开口边依次为 20、20、0。[实验条件与复验](showcase/v8/README.md) · [字幕](showcase/v8/bridge.zh-Hans.vtt)
+- [两届赛事共用网址](hack-window/index.html)。展开「跨届对照」，检查撤回第七届时第八届的报名截止日期。去掉公告里的届次，观察为什么两届都要复核。样本均为合成公告。
+- [写入中断面试题](queue-clinic/commit.html)。预测三种策略最后各提交几次，再看第一次中断留下什么。还可用 [SQLite 临时数据库](queue-clinic/README.md#用-sqlite-复核中断现场)重做九组实验，核对网页中的推演。
 
 ## 1.5.0 同一个例子，换一种检查方法
 
@@ -60,7 +66,7 @@
 
 ## 验证及演示数据
 
-用支持 IANA 时区的 Python 3.10+ 及 Node.js 22+，运行 `python3 -B check.py` 检查八个目录的离线测试、网页引用和跨项目数据。运行 `node --test showcase/v3/*.test.cjs showcase/v6/*.test.cjs` 检查视频和交互版。另装 Playwright 和桌面 Chrome 后可运行 `node gallery-smoke.cjs`，测试三种视口、筛选、短片播放、OBJ 下载及跨页面回放。各项目的使用说明列出具体测试边界。
+用支持 IANA 时区的 Python 3.10+ 及 Node.js 22+，运行 `python3 -B check.py` 检查八个目录的离线测试、网页引用和跨项目数据。运行 `node --test showcase/v3/*.test.cjs showcase/v6/*.test.cjs showcase/v8/*.test.cjs` 检查视频和交互版。另装 Playwright 和桌面 Chrome 后可运行 `node gallery-smoke.cjs`，测试三种视口、筛选、短片播放、OBJ 下载及跨页面回放。各项目的使用说明列出具体测试边界。
 
 要单独复核两组工具的衔接，运行 `node --test integration.test.cjs`。测试会重新生成队列模拟日志并逐字节对照面试题，还会从 Route Race 生成 4 种地图预设与 4 个种子组合的回放，交给 Trace Studio 独立复算。另测不可达和手工编辑的地图。预设可能忽略种子，16 组输入不代表 16 张不同地图。另有 108 份预先固定的地图，逐一在两端核对六次搜索的路径代价、步数、访问和扩展节点数。队列排错题还会将三组模拟提交与当前内容交给 Receipt Lens 核对。测试只使用本地合成数据。
 
@@ -70,6 +76,6 @@
 
 ## English
 
-Ten small projects, five pairs of engineering questions. Download and extract this repository, then open `index.html`. Eight browser demos work locally. The two separately released projects are linked above. Try [three prediction questions](showcase/v3/v3-replay.html#predict) before watching the 30-second comparison. Explore [108 weighted maps](showcase/v6/routes.html) or [compare receipt coverage with two directories](receipt-lens/index.html#parts). Switch to 静读 for 11 stills with captions. Try the Y-up triangle export in [Arch Studio](arch-studio/index.html) and step through six synthetic notices in [Hack Window](hack-window/index.html). All three silent films include Chinese captions. The code and fixtures are intended for reproducible practice. Results on the fixed examples are not predictions of real-world performance.
+Ten small projects, five pairs of engineering questions. Download and extract this repository, then open `index.html`. Eight browser demos work locally. The two separately released projects are linked above. Try [three prediction questions](showcase/v3/v3-replay.html#predict) before watching the 30-second comparison. Explore [108 weighted maps](showcase/v6/routes.html) or [compare receipt coverage with two directories](receipt-lens/index.html#parts). Switch to 静读 for 11 stills with captions. Try the Y-up triangle export in [Arch Studio](arch-studio/index.html) and step through six synthetic notices in [Hack Window](hack-window/index.html). Compare [three captured 3D imports](showcase/v8/bridge.html), or [predict a consumer crash](queue-clinic/commit.html) and check the results against temporary SQLite databases. All four silent films include Chinese captions. The code and fixtures are intended for reproducible practice. Results on the fixed examples are not predictions of real-world performance.
 
 MIT for original code. See individual license and source notes for details.

@@ -1,0 +1,20 @@
+[
+  {
+    "id": "N81",
+    "url": "https://events.example/lantern",
+    "issued": "2026-12-13T12:15:00+11:00",
+    "stage": "registration",
+    "action": "withdraw",
+    "deadline": null,
+    "edition": "R07"
+  },
+  {
+    "id": "N82",
+    "url": "https://events.example/lantern",
+    "issued": "2026-12-13T12:30:00+11:00",
+    "stage": "registration",
+    "action": "extend",
+    "deadline": "2027-01-08T22:00Z",
+    "edition": "R08"
+  }
+]

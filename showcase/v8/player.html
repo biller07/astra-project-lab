@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>转了轴，为什么桥座仍缺面？</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f1e8;color:#12263b;font:16px/1.55 "PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+main{width:min(1160px,100% - 36px);margin:auto;padding:16px 0 48px}
+h1,h2,p{margin:0}h1{font-size:clamp(18px,2.4vw,25px)}h2{font-size:21px;margin:16px 0 8px}p{margin:8px 0}
+.flex,header,nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header{justify-content:space-between;margin-bottom:12px}
+button,summary,select,input{font:inherit;cursor:pointer;min-height:44px}
+button,select{padding:7px 13px;border-radius:8px;border:1px solid #aab7bb;background:#fffcf6;font-weight:600;color:#12263b}
+button:hover{border-color:#006851}
+button[aria-pressed=true],button[aria-current=true]{background:#122e43;color:#f4fcff;border-color:#122e43}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #b63a27;outline-offset:2px}
+[hidden]{display:none!important}
+canvas{display:block;width:100%;height:auto}
+#film{border:1px solid #ccd0ce;border-radius:14px}
+#play{color:white;background:#00755f;border:none;min-width:84px}
+nav button{flex:1;font-size:15px;padding:6px;white-space:nowrap}
+#controls{padding:10px 0 12px}
+input{flex:1;min-width:110px;accent-color:#00755f}
+output{font:15px Menlo,Consolas,monospace}
+#caption{font-size:18px;font-weight:650}
+section{border-top:1px solid #bac4c4;margin-top:24px}
+.hint,small{font-size:15px;color:#4e6270}
+summary{font-weight:700;margin-top:12px;display:list-item;padding-top:9px}
+pre{font:13px/1.5 Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+#views{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr));margin:16px 0}
+article{background:#10283b;color:#e9f4ff;border-radius:12px;overflow:hidden;padding:14px}
+article header{margin:0;gap:4px}
+article b{font-size:19px}
+article small{color:#bbd4e6}
+article p{font-size:16px;font-weight:650;margin:4px 0 0}
+#views canvas{margin-bottom:6px}
+.ok{color:#65eac7}.bad{color:#ff9c89}
+#code{display:grid;grid-template-columns:max-content 1fr;gap:8px}
+dd{margin:0}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+td,th{text-align:right;border-bottom:1px solid #c8d0ce;padding:9px 5px}
+th:first-child{text-align:left}
+#details{display:grid;grid-template-columns:1fr 1fr;gap:26px}
+#details p{margin:6px 0}
+#timeline button{margin-right:8px;font:14px Menlo,monospace}
+#timeline p{border-bottom:1px solid #cdd4d2;padding-bottom:8px}
+@media(min-width:851px){#caption{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}}
+@media(max-width:850px){
+  main{width:calc(100% - 20px);padding:10px 0 32px}
+  #views,#details{grid-template-columns:1fr;gap:10px}
+  #views{max-width:510px;margin-inline:auto}
+  #controls{gap:6px}#scrub{flex-basis:100%;margin:0}
+  #clock{margin-left:auto}#play{min-width:63px}
+  #caption{font-size:16px;min-height:3.1em}
+  button,select{font-size:14px;padding:7px 10px}
+  nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+  nav button{padding:4px 0;font-size:14px}
+  td,th{padding:8px 2px;font-size:14px}
+  h2{font-size:19px}#angle{width:100%}
+  #dial{width:100%}
+}
+</style>
+<main>
+  <header>
+    <h1>转了轴，为什么桥座仍缺面？</h1>
+    <div class="flex">
+      <button id="watch" aria-pressed="true">38 秒讲解</button>
+      <button id="study" aria-pressed="false">三维核对</button>
+      <button id="quiet" aria-pressed="false">静读</button>
+    </div>
+  </header>
+  <div id="movie">
+    <canvas width="1280" height="720" id="film" role="img" aria-describedby="caption"></canvas>
+    <p id="caption"></p>
+    <div class="flex" id="controls">
+      <input type="range" min="0" step="1" value="0" id="scrub" aria-label="讲解进度">
+      <button id="prev">上一段</button><button id="play">播放</button><button id="next">下一段</button>
+      <output id="clock" aria-live="off"></output>
+    </div>
+    <nav id="nav" aria-label="讲解章节"></nav>
+    <p class="hint">选“静读”可逐段查看原片画面。按左右键切换段落，聚焦进度条后可逐帧查看。系统偏好减少动态效果时默认静读。</p>
+  </div>
+  <div id="lab" hidden>
+    <div class="flex" role="group" aria-label="观察目标">
+      <button id="left">左桥座</button><button id="right">右桥座</button><button id="world">全桥</button>
+      <button id="marks" aria-pressed="true">标注</button>
+    </div>
+    <div class="flex" id="dial">
+      <label for="angle">相机方位</label>
+      <input type="range" min="-180" max="180" value="-25" step="1" id="angle">
+      <output id="degree" for="angle"></output>
+      <button id="front">前端</button><button id="rear">后端</button><button id="reset">斜视</button>
+    </div>
+    <p id="legend"></p>
+    <div id="views"></div>
+    <p class="hint">三幅图使用同一视角和比例。全桥视图的场景上方固定为 +Y。单件近景按桥座对齐相机，原版前端朝 −Y，另两版前端朝 +Z。标注只改变画面，不增加面或改变顶点。配色用于分辨构件。</p>
+    <details>
+      <summary>查看当前桥座的开口边和端面索引</summary>
+      <p>以下为保存的导入网格中从 0 开始的顶点编号。边的两个编号顺序不影响计数。</p>
+      <pre id="indices"></pre>
+    </details>
+  </div>
+  <section>
+    <h2>同一姿态，分开核对方向和端面</h2>
+    <p>Arch Studio 0.5.0 · 跨度 12 m，矢高 4 m，13 块拱石，拆解 45%。表中统计每个版本的全部 19 个构件。</p>
+    <table aria-label="全桥导入结果">
+      <thead><tr><th>输入</th><th>桥身向上</th><th>夹角</th><th>三角形</th><th>开口边</th></tr></thead>
+      <tbody id="metrics"></tbody>
+    </table>
+    <div id="details">
+      <div><h2>为什么多了 12 个三角形？</h2>
+        <p>原版 OBJ 的 116 个多边形已经封闭。仅转轴使用 (x, z, −y)，保留所有面索引。两次导入都少了左右桥座前后共 4 个五边形端面。每圈 5 条边只属于一个三角形，共 20 条开口边。</p>
+        <p>Y 向上三角面版在导出前沿凸面顶点顺序切分。每个端面变成 3 个三角形，4 × 3 = 12。其他构件没有增加三角形。四边形的内部对角线可能不同。</p>
+      </div>
+      <div><h2>测量适用于哪里？</h2>
+        <p>只复验 macOS 26.5 的 Model I/O 保存结果，MDLAsset 设置 preserveTopology 为 NO。场景向上取自 assetUp。桥身方向从两底座中心的中点指向拱顶石中心，用顶点均值计算各中心。</p>
+        <p id="scale"></p>
+        <p>这是合成几何的导入实验。其他导入器、设置和模型需分别验证，不能据此判断结构安全。</p>
+      </div>
+    </div>
+    <details><summary>逐段讲解文字</summary><div id="timeline"></div></details>
+    <details><summary>来源与 MIT 许可</summary><pre id="src"></pre><pre>/*LICENSE*/</pre></details>
+  </section>
+</main>
+<script>
+/*LIB*/
+</script>
+<script>
+'use strict'
+const input=/*INPUT*/
+const $=id=>document.getElementById(id)
+const models=BridgeAudit.inspect(input), F=BridgeFilm
+const ctx=$('film').getContext('2d',{alpha:false,willReadFrequently:true})
+const pref=matchMedia('(prefers-reduced-motion:reduce)')
+let reading=pref.matches, n=0, playing=false, token, chapter=0
+let side='left', marks=true, angle=-25
+const pad=i=>String(i).padStart(2,'0')
+const pressed=(id,on)=>$(id).setAttribute('aria-pressed',String(on))
+const clock=s=>'00:'+pad(Math.floor(s))
+function labels(){
+  pressed('quiet',reading)
+  $('watch').textContent=reading?'10 段讲解':'38 秒讲解'
+  $('play').textContent=reading?(chapter===F.cues.length-1?'回开头':'下一段'):playing?'暂停':n===F.frames-1?'重播':'播放'
+  $('next').hidden=reading
+}
+function show(frame){
+  const s=F.draw(ctx,models,frame)
+  n=s.n;chapter=s.i
+  $('caption').textContent=s.caption
+  $('film').setAttribute('aria-label',s.name+' · '+s.caption)
+  $('scrub').max=reading?F.cues.length-1:F.frames-1
+  $('scrub').value=reading?chapter:n
+  const time=clock(n===F.frames-1?38:n/F.fps)
+  $('clock').textContent=reading?(chapter+1)+' / 10 段':time+' / 00:38'
+  $('scrub').setAttribute('aria-valuetext',reading?'第 '+(chapter+1)+' 段，'+s.name:time+'，第 '+(n+1)+' 帧')
+  ;[...$('nav').children].forEach((b,i)=>b.setAttribute('aria-current',String(i===chapter)))
+  labels()
+}
+function pause(){playing=false;cancelAnimationFrame(token);labels()}
+function seek(i){pause();show(i)}
+function jump(i){i=Math.max(0,Math.min(i,9));seek(reading?F.stills[i]:F.cues[i][0])}
+function toggle(){
+  if(reading){jump((chapter+1)%10);return}
+  if(playing){pause();return}
+  if(n===F.frames-1)show(0)
+  playing=true;labels()
+  const start=performance.now(),base=n
+  function tick(now){
+    const next=base+Math.floor(Math.max(0,now-start)*F.fps/1000)
+    if(next!==n)show(next)
+    if(next>=F.frames)pause()
+    else token=requestAnimationFrame(tick)
+  }
+  token=requestAnimationFrame(tick)
+}
+function motion(flag){
+  pause()
+  if(flag&&document.activeElement===$('next'))$('play').focus()
+  reading=flag
+  show(n)
+}
+function mode(lab){
+  pause()
+  pressed('study',lab);pressed('watch',!lab)
+  $('movie').hidden=lab;$('lab').hidden=!lab;$('quiet').hidden=lab
+  if(lab)inspect()
+}
+$('watch').onclick=()=>mode(false)
+$('study').onclick=()=>mode(true)
+$('scrub').oninput=e=>seek(reading?F.stills[+e.target.value]:+e.target.value)
+$('play').onclick=toggle
+$('prev').onclick=()=>jump(chapter-1)
+$('next').onclick=()=>jump(chapter+1)
+$('quiet').onclick=()=>motion(!reading)
+pref.addEventListener('change',e=>motion(e.matches))
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
+document.addEventListener('keydown',e=>{
+  if($('movie').hidden||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.target.matches('input,summary'))return
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();jump(chapter+(e.key==='ArrowRight'?1:-1))}
+  if(e.code==='Space'&&!e.target.closest('button')){e.preventDefault();toggle()}
+})
+F.cues.forEach(([start,text,name],i)=>{
+  const b=document.createElement('button')
+  b.textContent=name
+  b.onclick=()=>jump(i)
+  $('nav').append(b)
+  const p=document.createElement('p'),a=document.createElement('button')
+  a.textContent=clock(start/F.fps)+(start%F.fps?'.5':'')
+  a.onclick=()=>{mode(false);jump(i);$('play').focus();$('film').scrollIntoView({block:'start'})}
+  p.append(a,text);$('timeline').append(p)
+})
+for(const [i,m] of models.entries()){
+  const article=document.createElement('article')
+  article.innerHTML='<header><b>'+F.names[i]+'</b><small>桥身 '+m.up+' · 夹角 '+m.angle+'°</small></header>'+
+    '<canvas role="img" width="600" height="404"></canvas><p></p><small></small>'
+  $('views').append(article)
+  const row=document.createElement('tr')
+  row.innerHTML='<th>'+F.names[i]+'</th>'+[m.up,m.angle+'°',m.triangles,m.open].map(v=>'<td>'+v+'</td>').join('')
+  $('metrics').append(row)
+}
+function inspect(){
+  const whole=side==='world'
+  for(const id of ['left','right','world'])pressed(id,id===side)
+  pressed('marks',marks)
+  $('marks').hidden=whole
+  $('angle').value=angle;$('degree').textContent=angle+'°'
+  $('front').textContent=whole?'正视':'前端'
+  $('rear').textContent=whole?'背视':'后端'
+  $('legend').textContent=whole?'固定 +Y 场景。金色为两个桥座，蓝色为拱顶石。':!marks?'仅显示导入三角形，标注已隐藏。':
+    angle%180===0?'前后轮廓在正投影中重合。红线为开口边，绿色为端面三角形。':
+    '红色实线标出近端开口，虚线透视远端开口。绿色显示端面的真实三角形。'
+  let info=[]
+  for(const [i,m] of models.entries()){
+    const card=$('views').children[i],canvas=card.querySelector('canvas'),c=canvas.getContext('2d')
+    c.fillStyle='#10283b';c.fillRect(0,0,600,404)
+    const view=BridgeScene.render(c,m,0,0,600,404,{mode:whole?'world':'seat',side:whole?'left':side,
+      az:angle,el:whole?18:(angle%180===0?0:13),mark:marks,zoom:whole?.94:(angle%180===0?2.06:1.07)})
+    const seat=view.seat
+    const story=whole?'全桥 '+m.triangles+' 个三角形 · '+m.open+' 条开口边':
+      '单座 '+seat.triangles.length+' 个三角形 · '+seat.boundary.length+' 条开口边'
+    const part=whole?'全桥':side==='left'?'左桥座':'右桥座'
+    const text=card.querySelector('p')
+    text.className=m.open?'bad':'ok';text.textContent=story
+    card.lastElementChild.textContent=whole?'场景向上 +Y':part+' · 前后端面各 '+seat.caps[0].triangles.length+' 个三角形'
+    canvas.setAttribute('aria-label',F.names[i]+'，'+part+'，'+story)
+    info.push(F.names[i]+'  '+seat.name)
+    for(const [j,cap] of seat.caps.entries()){
+      const prefix=j?'后端':'前端'
+      info.push(prefix+'   '+(cap.triangles.length?'三角形 '+cap.triangles.map(t=>t.join('·')).join('  '):
+        '开口边 '+BridgeAudit.segments(cap.polygon).map(e=>e.join('–')).join('  ')))
+    }
+    info.push('')
+  }
+  $('indices').textContent=info.join('\n')
+  $('indices').closest('details').hidden=whole
+}
+for(const id of ['left','right','world'])$(id).onclick=()=>{side=id;inspect()}
+$('angle').oninput=e=>{angle=Number(e.target.value);inspect()}
+$('marks').onclick=()=>{marks=!marks;inspect()}
+for(const [key,value] of Object.entries({front:0,rear:180,reset:-25}))$(key).onclick=()=>{angle=value;inspect()}
+$('scale').textContent='按 1 单位 = 1 m 读取，拱顶石沿桥厚方向为 '+models[2].depth.toFixed(2)+' m。转轴后中心 Y 为 '+models[2].height.toFixed(6)+' m。'
+$('src').textContent='Astra Project Lab 1.5.0 · Arch Studio 0.5.0\n'+input.revision+'\n'+JSON.stringify(input.hashes,null,2)
+show(reading?F.stills[0]:0)
+document.fonts.ready.then(()=>{if(!playing)show(n)})
+</script>
+</html>

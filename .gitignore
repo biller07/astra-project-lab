@@ -17,3 +17,4 @@ test-results/
 *.tmp
 showcase/v3/.build/
 showcase/v6/.build/
+showcase/v8/.build/

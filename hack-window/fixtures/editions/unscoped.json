@@ -1,0 +1,10 @@
+[
+  {
+    "id": "N81",
+    "url": "https://events.example/lantern",
+    "issued": "2026-12-13T12:15:00+11:00",
+    "stage": "registration",
+    "action": "withdraw",
+    "deadline": null
+  }
+]

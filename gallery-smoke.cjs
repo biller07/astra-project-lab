@@ -114,6 +114,28 @@ async function exercise(p,name){
    }
    await times.first().press('Enter')
    assert.equal(await p.innerText('#count'),'3')
+   await p.locator('#editions summary').press('Enter')
+   for(const [i,expected] of [/2027-01-07 09:00/,/待核实/,/2027-01-09 09:00/].entries()){
+    await p.locator('#edition-options button').nth(i).press('Enter')
+    assert.match(await p.innerText('#edition-cards article:first-child'),i===1?/待核实/:/N81/)
+    assert.match(await p.innerText('#edition-cards article:last-child'),expected)
+    assert.equal(await p.innerText('#count'),'3')
+   }
+   break
+  }
+  case 'queue-clinic': {
+   await p.locator('#commit-link').press('Enter')
+   await p.locator('[data-fault="between"]').press('Enter')
+   for(const [name,value] of [['early',0],['late',2],['atomic',1]]){
+    await p.locator('input[name="'+name+'"][value="'+value+'"]').press('Space')
+   }
+   await p.locator('#reveal').press('Enter')
+   await p.locator('#cut').press('Enter')
+   const writes=()=>p.locator('.lane dl > div:first-child dd').allTextContents()
+   assert.deepEqual(await writes(),['0 次','1 次 · W1','0 次'])
+   await p.locator('#end').press('Enter')
+   assert.deepEqual(await writes(),['0 次','2 次 · W1、W2','1 次 · W1'])
+   assert(await p.isVisible('#conclusion'))
    break
   }
   case 'deadline-lab': {
@@ -187,6 +209,9 @@ async function exercise(p,name){
    })
    await p.waitForFunction(()=>{const v=document.querySelector('video');return !v.seeking&&v.readyState>=2})
    assert.equal(await p.locator('video').evaluate(v=>Math.round(v.currentTime)),17)
+   assert.equal(await p.getAttribute('video','src'),'showcase/v8/bridge.mp4')
+   const bridge=await p.locator('#bridge').evaluate(el=>el.href)
+   const routeFilm=await p.locator('#routeFilm').evaluate(el=>el.href)
    const old=await p.locator('#originalFilm').evaluate(el=>el.href)
    const comparison=await p.locator('#comparisonFilm').evaluate(el=>el.href)
    const routes=await p.locator('#routes').evaluate(el=>el.href)
@@ -203,6 +228,14 @@ async function exercise(p,name){
    await p.goto(comparison)
    await p.waitForFunction(()=>Math.abs(document.querySelector('video')?.duration-30)<.1)
    await p.emulateMedia({reducedMotion:'no-preference'})
+   await p.goto(routeFilm)
+   await p.waitForFunction(()=>Math.abs(document.querySelector('video')?.duration-38)<.1)
+   await p.goto(bridge)
+   await p.locator('#study').press('Enter')
+   await p.locator('#world').press('Enter')
+   assert.deepEqual(await p.locator('article p').allTextContents(),[
+    '全桥 224 个三角形 · 20 条开口边','全桥 224 个三角形 · 20 条开口边','全桥 236 个三角形 · 0 条开口边'])
+   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
    await p.goto(routes)
    assert.equal(await p.getAttribute('#scrub','max'),'911')
    await p.locator('#explore').press('Enter')
@@ -227,7 +260,7 @@ async function exercise(p,name){
     assert.equal(await p.locator('tbody .beforeOnly').count(),2)
    }
    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
-   console.log(width,'OK: three films, weighted map player and two different directory checks')
+   console.log(width,'OK: four films, bridge geometry, weighted map player and two different directory checks')
    await p.goto(standalone)
    await p.locator('#scrub').press('End')
    assert.equal(await p.inputValue('#scrub'),'719')
@@ -245,7 +278,7 @@ async function exercise(p,name){
     if(errors.length)console.log(name,errors)
    }
    assert.deepEqual(errors,[])
-   console.log(width,'OK: gallery, eight apps, receipt evidence, OBJ, deadlines, interview and replay transfer')
+   console.log(width,'OK: gallery, eight apps, receipt evidence, OBJ, editions, consumer crash, deadlines, interview and replay transfer')
    await p.close()
   }
  } finally{await browser.close()}

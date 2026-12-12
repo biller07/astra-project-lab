@@ -19,8 +19,8 @@ p{margin:0;color:#476057}section p{max-width:26em;margin-right:12px}
 figure{margin:0;min-width:0}figcaption{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:10px;font-size:13px}video{width:100%;display:block;border-radius:9px;aspect-ratio:16/9;background:#102e2b}
 .tag{color:#a33e22;font-weight:700}
 .links{flex-wrap:wrap;margin-top:20px;font-size:14px;font-weight:600}
-#routes{padding:9px 16px;background:#173c35;color:white;border-radius:24px;text-decoration:none}
-#routes:hover{background:#a33e22}
+#bridge{padding:9px 16px;background:#173c35;color:white;border-radius:24px;text-decoration:none}
+#bridge:hover{background:#a33e22}
 nav{flex-wrap:wrap;gap:7px;border-top:1px solid #bdc8bd;padding:22px 0}
 button{font:inherit;font-size:14px;cursor:pointer;border-radius:99px;color:#294438;background:transparent;border:1px solid #abbdb3;padding:7px 17px}
 button[aria-pressed=true]{color:#fff;background:#173c35;border-color:#173c35}
@@ -35,17 +35,17 @@ footer{border-top:1px solid #bcc6b8;border-bottom:0;color:#536456;margin:18px 0 
 @media(max-width:420px){.row{grid-template-columns:26px 1fr auto;gap:6px;padding-inline:0}.row strong{font-size:16px}header a{font-size:13px}}
 </style>
 <main>
-<header><strong>Astra Project Lab</strong><small>FIELD NOTES &nbsp; / &nbsp; VOL. 06</small><a href="README.md">使用说明 ↗</a></header>
+<header><strong>Astra Project Lab</strong><small>FIELD NOTES &nbsp; / &nbsp; VOL. 08</small><a href="README.md">使用说明 ↗</a></header>
 <section>
 <div>
-<div class="tag">10 PROJECTS &nbsp; / &nbsp; v1.5.0</div>
-<h1>多走六步，<br>能省下<em>多少？</em></h1>
-<p>每走一格花 1 点，踩到沙地再付 4 点。打开逐轮试跑，在窄屏上切到 A*，数数它少踩了几格沙地。点「静读」可以按自己的节奏看完 11 段讲解。</p>
-<div class="links"><a id="routes" href="showcase/v6/routes.html">逐轮试跑 · 108 张图</a><a href="#catalog">全部项目 ↓</a><a id="parts" href="receipt-lens/index.html#parts">分 P 对照</a><a id="predict" href="showcase/v3/v3-replay.html#predict">先猜再验证 · 3 题</a><a id="replay" href="showcase/v3/v3-replay.html">逐帧对比 →</a></div>
+<div class="tag">10 PROJECTS &nbsp; / &nbsp; v1.6.0</div>
+<h1>桥身转正了，<br>桥座为何<em>还缺面？</em></h1>
+<p>把三座桥都停在拆解 45% 的位置。打开「三维核对」，从正面看左桥座，再换到背面。哪一版能挡住你的视线？</p>
+<div class="links"><a id="bridge" href="showcase/v8/bridge.html">三维核对 · 同步旋转</a><a href="#catalog">全部项目 ↓</a><a id="routes" href="showcase/v6/routes.html">逐轮试跑 · 108 张图</a><a id="parts" href="receipt-lens/index.html#parts">分 P 对照</a><a id="predict" href="showcase/v3/v3-replay.html#predict">先猜再验证 · 3 题</a><a id="replay" href="showcase/v3/v3-replay.html">逐帧对比 →</a></div>
 </div>
 <figure>
-<video aria-label="步数最少，代价就最低吗？38 秒，中文字幕，无声" controls playsinline preload="metadata" poster="showcase/v6/cover.png" src="showcase/v6/routes.mp4"></video>
-<figcaption><a href="showcase/v6/routes.mp4" download>下载短片 · 38 秒</a><a href="showcase/v6/routes.zh-Hans.vtt" download>中文字幕</a><a id="comparisonFilm" href="showcase/v3/v3-replay.mp4">前后对照 · 30 秒</a><a id="originalFilm" href="showcase/build-notes.mp4">首版短片 · 28 秒</a></figcaption>
+<video aria-label="转了轴，为什么桥座仍缺面？38 秒，中文字幕，无声" controls playsinline preload="metadata" poster="showcase/v8/cover.png" src="showcase/v8/bridge.mp4"></video>
+<figcaption><a href="showcase/v8/bridge.mp4" download>下载桥座短片 · 38 秒</a><a href="showcase/v8/bridge.zh-Hans.vtt" download>中文字幕</a><a id="routeFilm" href="showcase/v6/routes.mp4">寻路 · 38 秒</a><a href="showcase/v6/routes.zh-Hans.vtt" download>寻路字幕</a><a id="comparisonFilm" href="showcase/v3/v3-replay.mp4">前后对照 · 30 秒</a><a id="originalFilm" href="showcase/build-notes.mp4">首版短片 · 28 秒</a></figcaption>
 </figure>
 </section>
 <nav id="catalog" aria-label="筛选方向"></nav><div id="list"></div>
@@ -56,12 +56,12 @@ const names=['全部','归档','3D 文旅','赛事数据','面试与系统','可
 const records=[
 ['ClipLoom','抖音与 B 站本地归档','Mac 离线示例中，只查 P2 显示一致，其他两项都完好吗？','https://github.com/biller07/cliploom/releases/latest'],
 ['Receipt Lens','只读归档体检','两次清单少了两个分 P，怎样核实文件还在不在？','receipt-lens'],
-['Pocket Peony','双语牡丹瓷展台','转动一朵瓷花，拆开六层花瓣，辨别工艺资料和艺术设定。','https://github.com/biller07/pocket-peony/releases/latest'],
+['Pocket Peony','双语牡丹瓷展台','转动瓷花，拆开六层花瓣，保存带模型参数的观赏卡。','https://github.com/biller07/pocket-peony/releases/latest'],
 ['Arch Studio','参数化拱桥','在 45% 示例下导出三角面，核对桥座端面和向上轴。','arch-studio'],
-['Hack Window','线上赛事筛选','重放六份模拟公告，看看延期、撤回和缺时区如何改变候选。','hack-window'],
+['Hack Window','线上赛事筛选','两届共用一个网址，上一届的撤回会误伤下一届吗？','hack-window'],
 ['Deadline Lab','截止时间评测','复盘两次误报，找出更正公告中失效的时间。','deadline-lab'],
 ['Interview Replay','技术面试复盘','查业务回执与文件摘要，分清重复提交和内容变化。','interview-replay'],
-['Queue Clinic','消息队列故障演练','模拟确认丢失，比较直接重试与幂等处理的结果。','queue-clinic'],
+['Queue Clinic','消息队列故障演练','写入中断后，三种策略都收到确认，业务各提交了几次？','queue-clinic'],
 ['Trace Studio','基准测试回放','导入路线实验，逐步重放同一张地图的六次搜索。','trace-studio'],
 ['Route Race','加权网格寻路','进入种子对照，找出步数更少、代价却更高的路线。','route-race']
 ]

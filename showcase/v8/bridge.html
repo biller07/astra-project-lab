@@ -1,0 +1,730 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>转了轴，为什么桥座仍缺面？</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f1e8;color:#12263b;font:16px/1.55 "PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+main{width:min(1160px,100% - 36px);margin:auto;padding:16px 0 48px}
+h1,h2,p{margin:0}h1{font-size:clamp(18px,2.4vw,25px)}h2{font-size:21px;margin:16px 0 8px}p{margin:8px 0}
+.flex,header,nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header{justify-content:space-between;margin-bottom:12px}
+button,summary,select,input{font:inherit;cursor:pointer;min-height:44px}
+button,select{padding:7px 13px;border-radius:8px;border:1px solid #aab7bb;background:#fffcf6;font-weight:600;color:#12263b}
+button:hover{border-color:#006851}
+button[aria-pressed=true],button[aria-current=true]{background:#122e43;color:#f4fcff;border-color:#122e43}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #b63a27;outline-offset:2px}
+[hidden]{display:none!important}
+canvas{display:block;width:100%;height:auto}
+#film{border:1px solid #ccd0ce;border-radius:14px}
+#play{color:white;background:#00755f;border:none;min-width:84px}
+nav button{flex:1;font-size:15px;padding:6px;white-space:nowrap}
+#controls{padding:10px 0 12px}
+input{flex:1;min-width:110px;accent-color:#00755f}
+output{font:15px Menlo,Consolas,monospace}
+#caption{font-size:18px;font-weight:650}
+section{border-top:1px solid #bac4c4;margin-top:24px}
+.hint,small{font-size:15px;color:#4e6270}
+summary{font-weight:700;margin-top:12px;display:list-item;padding-top:9px}
+pre{font:13px/1.5 Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+#views{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr));margin:16px 0}
+article{background:#10283b;color:#e9f4ff;border-radius:12px;overflow:hidden;padding:14px}
+article header{margin:0;gap:4px}
+article b{font-size:19px}
+article small{color:#bbd4e6}
+article p{font-size:16px;font-weight:650;margin:4px 0 0}
+#views canvas{margin-bottom:6px}
+.ok{color:#65eac7}.bad{color:#ff9c89}
+#code{display:grid;grid-template-columns:max-content 1fr;gap:8px}
+dd{margin:0}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+td,th{text-align:right;border-bottom:1px solid #c8d0ce;padding:9px 5px}
+th:first-child{text-align:left}
+#details{display:grid;grid-template-columns:1fr 1fr;gap:26px}
+#details p{margin:6px 0}
+#timeline button{margin-right:8px;font:14px Menlo,monospace}
+#timeline p{border-bottom:1px solid #cdd4d2;padding-bottom:8px}
+@media(min-width:851px){#caption{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}}
+@media(max-width:850px){
+  main{width:calc(100% - 20px);padding:10px 0 32px}
+  #views,#details{grid-template-columns:1fr;gap:10px}
+  #views{max-width:510px;margin-inline:auto}
+  #controls{gap:6px}#scrub{flex-basis:100%;margin:0}
+  #clock{margin-left:auto}#play{min-width:63px}
+  #caption{font-size:16px;min-height:3.1em}
+  button,select{font-size:14px;padding:7px 10px}
+  nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+  nav button{padding:4px 0;font-size:14px}
+  td,th{padding:8px 2px;font-size:14px}
+  h2{font-size:19px}#angle{width:100%}
+  #dial{width:100%}
+}
+</style>
+<main>
+  <header>
+    <h1>转了轴，为什么桥座仍缺面？</h1>
+    <div class="flex">
+      <button id="watch" aria-pressed="true">38 秒讲解</button>
+      <button id="study" aria-pressed="false">三维核对</button>
+      <button id="quiet" aria-pressed="false">静读</button>
+    </div>
+  </header>
+  <div id="movie">
+    <canvas width="1280" height="720" id="film" role="img" aria-describedby="caption"></canvas>
+    <p id="caption"></p>
+    <div class="flex" id="controls">
+      <input type="range" min="0" step="1" value="0" id="scrub" aria-label="讲解进度">
+      <button id="prev">上一段</button><button id="play">播放</button><button id="next">下一段</button>
+      <output id="clock" aria-live="off"></output>
+    </div>
+    <nav id="nav" aria-label="讲解章节"></nav>
+    <p class="hint">选“静读”可逐段查看原片画面。按左右键切换段落，聚焦进度条后可逐帧查看。系统偏好减少动态效果时默认静读。</p>
+  </div>
+  <div id="lab" hidden>
+    <div class="flex" role="group" aria-label="观察目标">
+      <button id="left">左桥座</button><button id="right">右桥座</button><button id="world">全桥</button>
+      <button id="marks" aria-pressed="true">标注</button>
+    </div>
+    <div class="flex" id="dial">
+      <label for="angle">相机方位</label>
+      <input type="range" min="-180" max="180" value="-25" step="1" id="angle">
+      <output id="degree" for="angle"></output>
+      <button id="front">前端</button><button id="rear">后端</button><button id="reset">斜视</button>
+    </div>
+    <p id="legend"></p>
+    <div id="views"></div>
+    <p class="hint">三幅图使用同一视角和比例。全桥视图的场景上方固定为 +Y。单件近景按桥座对齐相机，原版前端朝 −Y，另两版前端朝 +Z。标注只改变画面，不增加面或改变顶点。配色用于分辨构件。</p>
+    <details>
+      <summary>查看当前桥座的开口边和端面索引</summary>
+      <p>以下为保存的导入网格中从 0 开始的顶点编号。边的两个编号顺序不影响计数。</p>
+      <pre id="indices"></pre>
+    </details>
+  </div>
+  <section>
+    <h2>同一姿态，分开核对方向和端面</h2>
+    <p>Arch Studio 0.5.0 · 跨度 12 m，矢高 4 m，13 块拱石，拆解 45%。表中统计每个版本的全部 19 个构件。</p>
+    <table aria-label="全桥导入结果">
+      <thead><tr><th>输入</th><th>桥身向上</th><th>夹角</th><th>三角形</th><th>开口边</th></tr></thead>
+      <tbody id="metrics"></tbody>
+    </table>
+    <div id="details">
+      <div><h2>为什么多了 12 个三角形？</h2>
+        <p>原版 OBJ 的 116 个多边形已经封闭。仅转轴使用 (x, z, −y)，保留所有面索引。两次导入都少了左右桥座前后共 4 个五边形端面。每圈 5 条边只属于一个三角形，共 20 条开口边。</p>
+        <p>Y 向上三角面版在导出前沿凸面顶点顺序切分。每个端面变成 3 个三角形，4 × 3 = 12。其他构件没有增加三角形。四边形的内部对角线可能不同。</p>
+      </div>
+      <div><h2>测量适用于哪里？</h2>
+        <p>只复验 macOS 26.5 的 Model I/O 保存结果，MDLAsset 设置 preserveTopology 为 NO。场景向上取自 assetUp。桥身方向从两底座中心的中点指向拱顶石中心，用顶点均值计算各中心。</p>
+        <p id="scale"></p>
+        <p>这是合成几何的导入实验。其他导入器、设置和模型需分别验证，不能据此判断结构安全。</p>
+      </div>
+    </div>
+    <details><summary>逐段讲解文字</summary><div id="timeline"></div></details>
+    <details><summary>来源与 MIT 许可</summary><pre id="src"></pre><pre>MIT License
+
+Copyright (c) 2026 Astra Project Lab contributors
+Copyright (c) 2026 Arch Studio contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+</pre></details>
+  </section>
+</main>
+<script>
+(function(root,factory){
+  const api=factory()
+  if(typeof module==='object'&&module.exports)module.exports=api
+  else root.BridgeAudit=api
+})(globalThis,function(){
+  'use strict'
+  function check(ok,msg){if(!ok)throw Error(msg)}
+  const sub=(a,b)=>a.map((v,i)=>v-b[i])
+  const dot=(a,b)=>a.reduce((sum,v,i)=>sum+v*b[i],0)
+  const cross=([a,b,c],[x,y,z])=>[b*z-c*y,c*x-a*z,a*y-b*x]
+  const distance=(a,b)=>Math.hypot(...sub(a,b))
+  const mean=points=>[0,1,2].map(j=>points.reduce((sum,p)=>sum+p[j],0)/points.length)
+  const rotate=([x,y,z])=>[x,z,-y]
+  const edgeKey=(a,b)=>a<b?a+':'+b:b+':'+a
+  const triKey=t=>[...t].sort((a,b)=>a-b).join(':')
+  function segments(face){return face.map((v,i)=>[v,face[(i+1)%face.length]])}
+  function edges(faces){
+    const used=new Map()
+    for(const face of faces)for(const [a,b] of segments(face)){
+      const id=edgeKey(a,b)
+      const old=used.get(id)
+      if(!old)used.set(id,{a,b,n:1})
+      else{
+        check(old.n===1&&a===old.b&&b===old.a,'edge incidence / winding')
+        old.n++
+      }
+    }
+    return [...used.values()]
+  }
+  const normal=(points,face)=>cross(sub(points[face[1]],points[face[0]]),sub(points[face[2]],points[face[0]]))
+  function inspect(data){
+    const {source,runs,pose}=data
+    check(pose.span===12&&pose.rise===4&&pose.count===13&&pose.explode===0.45,'pose')
+    check(runs.map(r=>r.key).join(',')==='z,y,ty','case order')
+    check(source.points.length===156&&source.groups.length===19,'source size')
+    check(source.groups.flatMap(g=>g.faces).length===116,'source polygons')
+    for(const g of source.groups)check(edges(g.faces).every(e=>e.n===2),'source open')
+    return runs.map(({key,assetUp,points,groups})=>{
+      check(distance(assetUp,[0,1,0])===0&&assetUp.length===3,'scene up')
+      check(points.length===156&&groups.length===19,'import size')
+      check(points.every(p=>p.length===3&&p.every(Number.isFinite)),'position')
+      const expected=key==='z'?source.points:source.points.map(rotate)
+      let error=0
+      const consumed=new Set()
+      const pieces=source.groups.map(({name,faces})=>{
+        const {indices}=groups.find(g=>g.name===name)||{}
+        check(indices&&indices.length%3===0,'indices '+name)
+        const ids=[...new Set(indices)]
+        const vertices=[...new Set(faces.flat())]
+        check(ids.length===vertices.length,'vertex count '+name)
+        const remap=new Map()
+        for(const v of vertices){
+          const matches=ids.filter(i=>Number.isInteger(i)&&points[i]&&distance(points[i],expected[v])<=2e-6)
+          check(matches.length===1&&!consumed.has(matches[0]),'position '+name)
+          const id=matches[0]
+          consumed.add(id)
+          remap.set(v,id)
+          error=Math.max(error,distance(points[id],expected[v]))
+        }
+        const triangles=[]
+        for(let i=0;i<indices.length;i+=3)triangles.push(indices.slice(i,i+3))
+        check(new Set(triangles.map(triKey)).size===triangles.length,'duplicate face')
+        const importedEdges=edges(triangles)
+        const boundary=importedEdges.filter(e=>e.n===1)
+        const caps=[]
+        let assigned=0
+        for(const face of faces){
+          const polygon=face.map(i=>remap.get(i))
+          const member=triangles.filter(t=>t.every(i=>polygon.includes(i)))
+          assigned+=member.length
+          const cap=polygon.length===5
+          const missing=cap&&key!=='ty'
+          check(member.length===(missing?0:face.length-2),'coverage '+name)
+          if(cap)caps.push({polygon,triangles:member})
+          if(missing)continue
+          const perimeter=segments(polygon).map(e=>edgeKey(...e)).sort()
+          const rim=edges(member).filter(e=>e.n===1).map(e=>edgeKey(e.a,e.b)).sort()
+          check(perimeter.join()===rim.join(),'perimeter '+name)
+          const n=normal(points,polygon)
+          for(const t of member)check(dot(normal(points,t),n)>0,'orientation '+name)
+          if(key==='ty')for(let j=1;j<polygon.length-1;j++){
+            check(member.some(t=>triKey(t)===triKey([polygon[0],polygon[j],polygon[j+1]])),'fan '+name)
+          }
+        }
+        check(assigned===triangles.length,'unmatched face '+name)
+        const holes=caps.filter(c=>c.triangles.length===0).flatMap(c=>segments(c.polygon).map(e=>edgeKey(...e)))
+        check(holes.sort().join()===boundary.map(e=>edgeKey(e.a,e.b)).sort().join(),'opening '+name)
+        const seat=name.endsWith('_seat')
+        check(caps.length===(seat?2:0),'caps '+name)
+        if(seat)for(const [i,cap] of caps.entries()){
+          const expectedNormal=key==='z'?[0,-1,0]:[0,0,1]
+          check(dot(normal(points,cap.polygon),expectedNormal)*(i===0?1:-1)>0,'end orientation')
+        }
+        return {name,ids,center:mean(ids.map(i=>points[i])),triangles,edges:importedEdges,boundary,caps}
+      })
+      const piece=name=>pieces.find(g=>g.name===name)
+      const crown=piece('keystone')
+      const vector=sub(crown.center,mean([piece('left_base').center,piece('right_base').center]))
+      const angle=Math.acos(dot(vector,assetUp)/Math.hypot(...vector))*180/Math.PI
+      const up=distance(vector.map(x=>x/Math.hypot(...vector)),[0,0,1])<1e-6?'+Z':'+Y'
+      check(Math.abs(angle-(key==='z'?90:0))<1e-6&&up===(key==='z'?'+Z':'+Y'),'up direction')
+      const axis=up==='+Y'?1:2
+      const thickness=crown.ids.map(i=>points[i][3-axis])
+      const depth=Math.max(...thickness)-Math.min(...thickness)
+      check(Math.abs(depth-3.12)<2e-6&&Math.abs(crown.center[axis]-5.946806)<2e-6,'scale')
+      const triangles=pieces.reduce((n,g)=>n+g.triangles.length,0)
+      const open=pieces.reduce((n,g)=>n+g.boundary.length,0)
+      check(triangles===(key==='ty'?236:224)&&open===(key==='ty'?0:20)&&consumed.size===156,'totals')
+      return {key,up,angle,points,pieces,triangles,open,depth,height:crown.center[axis],error}
+    })
+  }
+  return {inspect,rotate,mean,dot,cross,sub,distance,segments,normal}
+})
+
+;
+// Dependency-free orthographic triangle rasterizer. Faces compete for depth per sample.
+(function(root,factory){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./mesh.js'))
+  else root.BridgeScene=factory(root.BridgeAudit)
+})(globalThis,function(M){
+  'use strict'
+  const rad=Math.PI/180
+  function projection(model,{width,height,side='left',az=-24,el=13,mode='seat',zoom=1,turn=0}){
+    const seat=model.pieces.find(p=>p.name===side+'_seat')
+    const single=mode==='seat'
+    // In close-ups the CAMERA follows the part. The model's stored positions never change.
+    const local=p=>single&&model.up==='+Z'?M.rotate(p):p
+    const center=single?local(seat.center):[0,2.1,0]
+    const a=az*rad, b=el*rad, s=Math.sin(a), c=Math.cos(a)
+    const right=[c,0,-s], top=[-s*Math.sin(b),Math.cos(b),-c*Math.sin(b)]
+    const eye=M.cross(right,top)
+    const scale=(single?Math.min(width/4.65,height/3.48):Math.min(width/19.6,height/11.5))*zoom
+    const project=p=>{
+      let [x,y,z]=local(p)
+      if(turn){
+        const t=turn*rad
+        ;[y,z]=[y*Math.cos(t)-z*Math.sin(t),y*Math.sin(t)+z*Math.cos(t)]
+      }
+      const q=M.sub([x,y,z],center)
+      return [width/2+scale*M.dot(q,right),height/2-scale*M.dot(q,top),scale*M.dot(q,eye)]
+    }
+    return {points:model.points.map(project),pieces:single?[seat]:model.pieces,seat,scale,project}
+  }
+
+  // There is no back-face culling. The inside of an open component stays visible.
+  const targets=new Map()
+  function surface(ctx,w,h){
+    const id=w+'x'+h
+    if(!targets.has(id)){
+      const layer=ctx.canvas.ownerDocument.createElement('canvas')
+      layer.width=w;layer.height=h
+      const pen=layer.getContext('2d')
+      const rgba=pen.createImageData(w,h)
+      targets.set(id,{layer,pen,rgba,depth:new Float32Array(w*h),colors:new Uint32Array(rgba.data.buffer)})
+    }
+    const t=targets.get(id)
+    t.depth.fill(-Infinity); t.colors.fill(0)
+    return t
+  }
+  function fill(t,p,q,r,color){
+    const [x,y,z]=p,dx=q[0]-x,dy=q[1]-y,dz=q[2]-z
+    const ux=r[0]-x,uy=r[1]-y,uz=r[2]-z
+    const det=dx*uy-dy*ux
+    if(Math.abs(det)<1e-7)return
+    const {depth,colors,layer:{width:w,height:h}}=t
+    const start=Math.max(0,Math.floor(Math.min(x,q[0],r[0])))
+    const end=Math.min(w-1,Math.ceil(Math.max(x,q[0],r[0])))
+    const ymin=Math.max(0,Math.floor(Math.min(y,q[1],r[1])))
+    const ymax=Math.min(h-1,Math.ceil(Math.max(y,q[1],r[1])))
+    for(let j=ymin;j<=ymax;j++){
+      const yy=j+.5-y
+      for(let i=start;i<=end;i++){
+        const xx=i+.5-x, a=(xx*uy-yy*ux)/det, b=(yy*dx-xx*dy)/det
+        if(a< -1e-7||b< -1e-7||a+b>1.0000001)continue
+        const k=j*w+i,v=z+a*dz+b*uz
+        if(v>depth[k]){depth[k]=v;colors[k]=color}
+      }
+    }
+  }
+  const shades=[[74,224,188],[36,180,160],[103,242,213]]
+  function pigment(rgb,factor){
+    const [r,g,b]=rgb.map(v=>Math.round(Math.min(255,v*factor)))
+    return (255<<24)|(b<<16)|(g<<8)|r
+  }
+  function paint(t,view,options){
+    const {points,pieces}=view
+    const {mode='seat',mark=true}=options
+    for(const piece of pieces){
+      const isSeat=piece.caps.length>0
+      for(const tri of piece.triangles){
+        const n=M.normal(points,tri), mag=Math.hypot(...n)
+        const inside=n[2]>0
+        const light=(-n[0]*.38+n[1]*.63-n[2]*.66)/mag
+        const cap=piece.caps.find(c=>c.triangles.includes(tri))
+        let color=isSeat?[248,191,103]:piece.name==='keystone'?[110,207,255]:[170,196,212]
+        let gain=inside?.32-.16*light:.57+.42*light
+        if(mode==='seat'&&cap&&mark){color=shades[cap.triangles.indexOf(tri)];gain=.97}
+        fill(t,points[tri[0]],points[tri[1]],points[tri[2]],pigment(color,gain))
+      }
+    }
+  }
+  function outline(ctx,points,ids,stroke,width,dash=false){
+    ctx.beginPath()
+    ids.forEach((i,k)=>ctx[k?'lineTo':'moveTo'](points[i][0],points[i][1]))
+    ctx.closePath()
+    ctx.lineJoin='round';ctx.lineWidth=width;ctx.strokeStyle=stroke
+    if(dash)ctx.setLineDash([8,6])
+    ctx.stroke()
+    ctx.setLineDash([])
+  }
+  function render(ctx,model,x,y,width,height,options={}){
+    const view=projection(model,{...options,width,height})
+    const {mode='seat',mark=true}=options
+    const k=options.samples||2
+    const t=surface(ctx,width*k,height*k)
+    paint(t,{...view,points:view.points.map(p=>p.map(v=>v*k))},options)
+    t.pen.putImageData(t.rgba,0,0)
+    ctx.save()
+    ctx.translate(x,y);ctx.beginPath();ctx.rect(0,0,width,height);ctx.clip()
+    ctx.drawImage(t.layer,0,0,width,height)
+    if(mark&&mode==='seat'){
+      const ends=view.seat.caps.map(cap=>({...cap,front:M.normal(view.points,cap.polygon)[2]<0}))
+      const w=Math.max(2,Math.min(4,width/155))
+      for(const cap of ends.sort((a,b)=>Number(a.front)-Number(b.front))){
+        if(!cap.triangles.length){
+          // The measured perimeter is the set of edges incident on one triangle.
+          outline(ctx,view.points,cap.polygon,'#241b20',w+2.5,!cap.front)
+          outline(ctx,view.points,cap.polygon,cap.front?'#ff7059':'#ffc6ac',w,!cap.front)
+          if(cap.front)for(const i of cap.polygon){
+            const [u,v]=view.points[i]
+            ctx.beginPath();ctx.arc(u,v,w*1.26,0,Math.PI*2);ctx.fillStyle='#fff4da';ctx.fill()
+          }
+        }else if(cap.front){
+          for(const tri of cap.triangles)outline(ctx,view.points,tri,'#134f56',w*.75)
+          outline(ctx,view.points,cap.polygon,'#9affdf',w*.85)
+        }
+      }
+    }
+    ctx.restore()
+    return view
+  }
+  return {projection,render}
+})
+
+;
+(function(root,factory){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./scene.js'))
+  else root.BridgeFilm=factory(root.BridgeScene)
+})(globalThis,function(Scene){
+  'use strict'
+  const fps=24,frames=912
+  const title='转了轴，为什么桥座仍缺面？'
+  const names=['原版','仅转轴','三角面版']
+  const script=[
+    [0,'问题','同一座合成拱桥，三个版本都停在 45% 拆解位置。'],
+    [4,'原版','场景向上是 +Y，原版桥身沿 +Z，两个方向相差 90°。'],
+    [8,'仅转轴','绕 X 轴转 −90°，桥身就朝上了。开口边仍有 20 条。'],
+    [12,'定位','看金色的桥座。原文件封闭，导入后前后端面都缺了。'],
+    [15,'端面','左桥座的五个侧面还在，前后两个五边形端面却都没了。'],
+    [19,'开口边','只连着一个三角形的边就是开口边。四圈，每圈五条。'],
+    [23,'切分','导出前，把每个五边形切成三个三角形，再用同样设置导入。'],
+    [27,'对照','四个端面补齐，导入结果多了 12 个三角形。'],
+    [31,'核对','转轴解决朝向问题。预先切分端面，这次导入才保住了面。'],
+    [34.5,'边界','结论限于本次 Model I/O 设置，其他导入器要单独核对。']
+  ]
+  const cues=script.map(([s,name,text])=>[s*fps,text,name])
+  const stills=[70,150,271,328,431,507,626,710,793,887]
+  const clamp=v=>Math.max(0,Math.min(1,v))
+  const smooth=v=>{v=clamp(v);return v*v*(3-2*v)}
+  function state(n){
+    n=Math.max(0,Math.min(frames-1,Math.floor(n)))
+    const i=cues.findLastIndex(([start])=>n>=start)
+    const t=(n-cues[i][0])/fps
+    const turn=i===2?-90*smooth(t/1.7):0
+    return {n,i,t,turn,caption:cues[i][1],name:cues[i][2]}
+  }
+  const paper='#f4f1e8',ink='#12263b',dim='#4e6270',light='#e9f4ff',muted='#adc0d0'
+  const panel='#10283b',coral='#ff7862',amber='#f2bd68',green='#65eac7',rust='#b63a27',teal='#00755f'
+  const font='"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif'
+  const mono='Menlo,Consolas,monospace'
+  function label(c,s,x,y,size,color=ink,weight=600,align='left',face=font){
+    c.font=weight+' '+size+'px '+face
+    c.textAlign=align;c.textBaseline='middle';c.fillStyle=color
+    const width=c.measureText(String(s)).width
+    const start=align==='left'?x:align==='right'?x-width:x-width/2
+    if(start<0||start+width>1280)throw Error('label overflow '+s)
+    c.fillText(String(s),x,y)
+  }
+  function box(c,x,y,w,h,col,r=0){
+    c.fillStyle=col
+    if(!r){c.fillRect(x,y,w,h);return}
+    c.beginPath();c.roundRect(x,y,w,h,r);c.fill()
+  }
+  function line(c,x,y,u,v,col,width=1){
+    c.strokeStyle=col;c.lineWidth=width;c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()
+  }
+  function circle(c,x,y,r,col){
+    c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=col;c.fill()
+  }
+  function grid(c,x,y,w,h){
+    box(c,x,y,w,h,panel,16)
+    for(let i=x+16;i<x+w-8;i+=23)for(let j=y+16;j<y+h-8;j+=23)box(c,i,j,1.4,1.4,'#32536a')
+  }
+  function mast(c,s){
+    box(c,0,0,1280,720,paper)
+    c.lineCap='round'
+    for(let i=0;i<7;i++){
+      c.save();c.translate(64,59);c.rotate((i-3)*.415);box(c,-4,-25,8,12,i===3?rust:ink,1);c.restore()
+    }
+    label(c,'ARCH STUDIO',105,45,23,ink,800)
+    label(c,'/   OBJ 导入实验',297,45,21,dim)
+    label(c,'12 m 跨度    ·    4 m 矢高    ·    13 块拱石    ·    拆解 45%',1240,45,20,dim,600,'right')
+    line(c,38,82,1242,82,'#c4caca')
+  }
+  function footer(c,s){
+    label(c,s.caption,640,615,30,ink,680,'center')
+    line(c,38,658,1242,658,'#c4caca')
+    label(c,'macOS 26.5   /   Model I/O   ·   preserveTopology: NO',40,685,17,dim,500,'left',mono)
+    label(c,String(s.i+1).padStart(2,'0')+' / 10    '+s.name,1240,685,20,ink,700,'right')
+    box(c,0,714,1280*(s.n+1)/frames,6,teal)
+  }
+  function note(c,s,x,y,color=amber){
+    circle(c,x+5,y,5,color);label(c,s,x+22,y,19,light,550)
+  }
+  function cover(c,models,s){
+    label(c,'三维网格检查    ·    Model I/O',45,158,22,teal,700)
+    label(c,'转了轴，',39,258,65,ink,800)
+    label(c,'为什么桥座',39,348,65,ink,800)
+    label(c,'仍缺面？',39,438,65,rust,800)
+    label(c,'原版     →     仅转轴     →     三角面版',45,528,23,dim)
+    grid(c,547,106,695,459)
+    Scene.render(c,models[1],547,106,695,459,{az:-20-14*smooth(s.t/4),el:13,zoom:1.15})
+    note(c,'仅转轴  /  左桥座',572,139)
+    note(c,'实线为前端开口，虚线透视后端',572,531,coral)
+  }
+  function rows(c,items){
+    items.forEach(([key,val,col],i)=>{
+      const y=341+i*72
+      line(c,828,y-30,1238,y-30,'#c5cdce')
+      label(c,key,828,y+4,22,dim,550)
+      label(c,val,1238,y+4,29,col||ink,750,'right')
+    })
+  }
+  function headings(c,tag,a,b,items,good=false){
+    label(c,tag,828,138,21,good?teal:rust,700)
+    label(c,a,824,199,39,ink,780)
+    label(c,b,824,253,39,good?teal:ink,780)
+    rows(c,items)
+  }
+  function bridge(c,models,s){
+    const turning=s.i===2&&s.t<1.7
+    const model=s.i===1||turning?models[0]:models[1]
+    const start=s.i===1
+    grid(c,38,106,754,459)
+    const opts={mode:'world',az:-15,el:18,turn:turning?s.turn:0,zoom:.94}
+    const view=Scene.render(c,model,38,106,754,459,opts)
+    note(c,turning?'转轴过程示意':(start?'原版  /  +Z':'仅转轴  /  +Y'),63,139)
+    const [x,y]=view.project(view.seat.center)
+    if(s.i===3){
+      const u=x+38,v=y+106
+      c.beginPath();c.arc(u,v,56,0,Math.PI*2);c.strokeStyle=coral;c.lineWidth=3;c.stroke()
+      line(c,u+34,v+44,u+109,v+99,coral,2)
+      label(c,'左桥座',u+120,v+101,21,light)
+    }else{
+      const [ox,oy]=view.project([0,0,0])
+      for(const [p,text,col] of [[[0,1.8,0],'+Y',green],[[0,0,1.8],'+Z',amber]]){
+        const q=Scene.projection(model,{width:754,height:459,...opts,turn:0}).project(p)
+        const dx=q[0]-ox,dy=q[1]-oy,d=Math.hypot(dx,dy)
+        const u=698+43*dx/d,v=194+43*dy/d
+        line(c,698,194,u,v,col,3);circle(c,u,v,4,col)
+        label(c,text,u+19*dx/d,v+18*dy/d,18,col,700,'center',mono)
+      }
+      note(c,'金色为桥座   ·   蓝色为拱顶石',63,177)
+    }
+    if(s.i===3)headings(c,'02   /   找到缺口','原文件封闭','导入后有缺口',[
+      ['原文件','116 个多边形'],['桥座','左、右各 1 件'],['缺失端面','共 4 个',rust]])
+    else headings(c,start?'01   /   原版':'02   /   仅转轴',start?'场景朝上是 +Y':'坐标转为 +Y',start?'桥身却朝 +Z':'仍留下开口',[
+      ['方向夹角',turning?'转动示意':model.angle+'°',start?rust:teal],
+      ['导入三角形',model.triangles+' 个'],['开口边',model.open+' 条',rust]])
+  }
+  function seat(c,models,s){
+    const fixed=s.i===6,m=models[fixed?2:1]
+    const left=m.pieces.find(g=>g.name==='left_seat')
+    const front=fixed?1:s.i===5?smooth(s.t/2.55):0
+    const az=s.i===4?-12-23*smooth(s.t/4):-35*(1-front)
+    const zoom=1.16+1.05*smooth((front-.45)/.55)
+    grid(c,38,106,754,459)
+    const view=Scene.render(c,m,38,106,754,459,{az,el:13*(1-front),zoom})
+    note(c,front===1?'左桥座  /  正视前端':'左桥座  /  单件观察',63,139)
+    note(c,fixed?'绿色为实测端面上的三个三角形':front===1?'沿厚度方向看，前后两圈开口重合':'实线为前端开口，虚线透视后端',63,531,fixed?green:coral)
+    if(fixed){
+      left.caps[0].triangles.forEach((tri,i)=>{
+        if(s.t<.38*i)return
+        const avg=k=>tri.reduce((n,v)=>n+view.points[v][k],0)/3
+        const x=38+avg(0),y=106+avg(1)
+        circle(c,x,y,13,panel)
+        label(c,i+1,x,y+1,17,light,700,'center',mono)
+      })
+      headings(c,'03   /   Y 向上三角面版','沿对角线切分','每个端面 3 片',[
+        ['单座侧面','10 个三角形'],['前、后端面','各 3 个'],['单座合计',left.triangles.length+' 个',teal]],true)
+    }else if(s.i===5){
+      headings(c,'02   /   仅转轴','两个桥座','各缺前后两面',[
+        ['单个开口','5 条边'],['两座共计','2 × 2 圈'],['开口边','4 × 5 = '+m.open,rust]])
+    }else headings(c,'02   /   仅转轴','侧面还在','端面去哪了？',[
+      ['单座侧面',left.triangles.length+' 个三角形'],['前、后端面','各 0 个',rust],['单座开口边',left.boundary.length+' 条',rust]])
+  }
+  function pair(c,models,s){
+    for(const [i,m] of models.slice(1).entries()){
+      const x=38+i*610
+      grid(c,x,106,594,459)
+      Scene.render(c,m,x,106,594,459,{az:-25+13*smooth(s.t/4),el:13,zoom:1.12})
+      note(c,names[i+1]+'  /  左桥座',x+24,141,i?green:coral)
+      label(c,'全桥    '+m.triangles+' 个三角形     '+m.open+' 条开口边',x+297,524,24,i?green:coral,700,'center')
+    }
+  }
+  function results(c,models,s){
+    label(c,'同姿态导入，分开检查朝向与封闭性',40,148,39,ink,800)
+    grid(c,38,201,1204,289)
+    const x=[76,430,695,966,1189]
+    ;['输入','桥身向上','方向夹角','三角形','开口边'].forEach((v,i)=>label(c,v,x[i],239,22,muted,600,i?'right':'left'))
+    models.forEach((r,j)=>{
+      const y=304+j*68
+      line(c,76,y-35,1190,y-35,'#385264')
+      ;[names[j],r.up,r.angle+'°',r.triangles,r.open].forEach((v,i)=>
+        label(c,v,x[i],y,29,i===4?(r.open?coral:green):i===2?(r.angle?amber:green):light,720,i?'right':'left'))
+    })
+    label(c,s.i===9?'仅限本次 MDLAsset 读回   ·   未验证其他软件':'桥身方向取底座中点指向拱顶石中心，场景向上为 +Y。',640,542,24,dim,600,'center')
+  }
+  function draw(c,models,n){
+    const s=state(n)
+    mast(c,s)
+    if(!s.i)cover(c,models,s)
+    else if(s.i<4)bridge(c,models,s)
+    else if(s.i<7)seat(c,models,s)
+    else if(s.i===7)pair(c,models,s)
+    else results(c,models,s)
+    footer(c,s)
+    return s
+  }
+  return {fps,frames,title,names,cues,stills,state,draw}
+})
+
+</script>
+<script>
+'use strict'
+const input={"revision":"8307dd2335f2e59a4159c6c0414033ba0fb55dbb","pose":{"span":12,"rise":4,"count":13,"explode":0.45},"experiment":{"os":"macOS 26.5","reader":"Model I/O · MDLAsset","preserveTopology":false},"hashes":{"geometry.js":"abef384e34960351ddaafb1ccb53e51c646619068c29cda72851a29edacd8ac3","z-45.obj":"15b66630f67122f617b330ff1b0f21753a19a7646353404b5964f6f972279859","y-45.obj":"c7111265c1eae610e29d4763c129e8ba4f33727112e22102f548822ed7adf0cc","ty-45.obj":"3145d7d17e7c61d2c9cc4222536899a450461823029b4dfe4d3adafbdd930eaa","control":"3180fd2c0c42b8435073d61db21dcdf7b6255914438147e30790bb6144886774","export":"c57bd728f609aedb54f8abc557e4ae946130ce2dde02343adeeb0154ceb1cd88"},"source":{"points":[[-6.330875590124029,-1.56,0.126128947388617],[-5.783096697670061,-1.56,1.1649543166926075],[-6.739332399608903,-1.56,1.7856098430013074],[-7.383183282431721,-1.56,0.5645904858501556],[-6.330875590124029,1.56,0.126128947388617],[-5.783096697670061,1.56,1.1649543166926075],[-6.739332399608903,1.56,1.7856098430013074],[-7.383183282431721,1.56,0.5645904858501556],[-5.746301757287454,-1.56,1.2216437912129063],[-5.020539157174292,-1.56,2.1449468352914183],[-5.849487264631749,-1.56,2.927535510869273],[-6.7025374592262965,-1.56,1.8422993175216063],[-5.746301757287454,1.56,1.2216437912129063],[-5.020539157174292,1.56,2.1449468352914183],[-5.849487264631749,1.56,2.927535510869273],[-6.7025374592262965,1.56,1.8422993175216063],[-4.974144172450241,-1.56,2.1940901924376512],[-4.094089845597318,-1.56,2.9717303693286845],[-4.7686899634221085,-1.56,3.890705168238197],[-5.803092279907698,-1.56,2.976678868015506],[-4.974144172450241,1.56,2.1940901924376512],[-4.094089845597318,1.56,2.9717303693286845],[-4.7686899634221085,1.56,3.890705168238197],[-5.803092279907698,1.56,2.976678868015506],[-4.039609346341801,-1.56,3.0117233607148863],[-3.0339920124663013,-1.56,3.618315184544385],[-3.5322223209652353,-1.56,4.643676857171687],[-4.714209464166592,-1.56,3.9306981596243986],[-4.039609346341801,1.56,3.0117233607148863],[-3.0339920124663013,1.56,3.618315184544385],[-3.5322223209652353,1.56,4.643676857171687],[-4.714209464166592,1.56,3.9306981596243986],[-2.9732044741045365,-1.56,3.6478522686771186],[-1.874851764008483,-1.56,4.063593999986737],[-2.1804479048905705,-1.56,5.1618703762591105],[-3.4714347826034704,-1.56,4.67321394130442],[-2.9732044741045365,1.56,3.6478522686771186],[-1.874851764008483,1.56,4.063593999986737],[-2.1804479048905705,1.56,5.1618703762591105],[-3.4714347826034704,1.56,4.67321394130442],[-1.809741550571879,-1.56,4.081710960697272],[-0.654508372521896,-1.56,4.293031019518488],[-0.7574943867921403,-1.56,5.428369683030274],[-2.1153376914539668,-1.56,5.179987336969646],[-1.809741550571879,1.56,4.081710960697272],[-0.654508372521896,1.56,4.293031019518488],[-0.7574943867921403,1.56,5.428369683030274],[-2.1153376914539668,1.56,5.179987336969646],[-0.5872009585584108,-1.56,5.379136442083325],[0.5872009585584108,-1.56,5.379136442083325],[0.6901869728286552,-1.56,6.514475105595111],[-0.6901869728286552,-1.56,6.514475105595111],[-0.5872009585584108,1.56,5.379136442083325],[0.5872009585584108,1.56,5.379136442083325],[0.6901869728286552,1.56,6.514475105595111],[-0.6901869728286552,1.56,6.514475105595111],[0.654508372521896,-1.56,4.293031019518488],[1.8097415505718792,-1.56,4.081710960697272],[2.1153376914539668,-1.56,5.179987336969646],[0.7574943867921403,-1.56,5.428369683030274],[0.654508372521896,1.56,4.293031019518488],[1.8097415505718792,1.56,4.081710960697272],[2.1153376914539668,1.56,5.179987336969646],[0.7574943867921403,1.56,5.428369683030274],[1.874851764008483,-1.56,4.063593999986737],[2.9732044741045365,-1.56,3.6478522686771186],[3.4714347826034704,-1.56,4.67321394130442],[2.1804479048905705,-1.56,5.1618703762591105],[1.874851764008483,1.56,4.063593999986737],[2.9732044741045365,1.56,3.6478522686771186],[3.4714347826034704,1.56,4.67321394130442],[2.1804479048905705,1.56,5.1618703762591105],[3.0339920124663013,-1.56,3.618315184544385],[4.039609346341801,-1.56,3.0117233607148863],[4.714209464166592,-1.56,3.9306981596243986],[3.5322223209652353,-1.56,4.643676857171687],[3.0339920124663013,1.56,3.618315184544385],[4.039609346341801,1.56,3.0117233607148863],[4.714209464166592,1.56,3.9306981596243986],[3.5322223209652353,1.56,4.643676857171687],[4.094089845597318,-1.56,2.9717303693286845],[4.974144172450241,-1.56,2.1940901924376512],[5.803092279907698,-1.56,2.976678868015506],[4.7686899634221085,-1.56,3.890705168238197],[4.094089845597318,1.56,2.9717303693286845],[4.974144172450241,1.56,2.1940901924376512],[5.803092279907698,1.56,2.976678868015506],[4.7686899634221085,1.56,3.890705168238197],[5.020539157174292,-1.56,2.1449468352914183],[5.746301757287454,-1.56,1.2216437912129063],[6.7025374592262965,-1.56,1.8422993175216063],[5.849487264631749,-1.56,2.927535510869273],[5.020539157174292,1.56,2.1449468352914183],[5.746301757287454,1.56,1.2216437912129063],[6.7025374592262965,1.56,1.8422993175216063],[5.849487264631749,1.56,2.927535510869273],[5.783096697670061,-1.56,1.1649543166926075],[6.330875590124029,-1.56,0.126128947388617],[7.383183282431721,-1.56,0.5645904858501556],[6.739332399608903,-1.56,1.7856098430013074],[5.783096697670061,1.56,1.1649543166926075],[6.330875590124029,1.56,0.126128947388617],[7.383183282431721,1.56,0.5645904858501556],[6.739332399608903,1.56,1.7856098430013074],[-6.36665076923077,-1.8479999999999999,0.08562605769230772],[-7.4189584615384625,-1.8479999999999999,0.5240875961538463],[-8.09465076923077,-1.8479999999999999,0.5240875961538463],[-8.09465076923077,-1.8479999999999999,-0.2983739423076923],[-6.36665076923077,-1.8479999999999999,-0.2983739423076923],[-6.36665076923077,1.8479999999999999,0.08562605769230772],[-7.4189584615384625,1.8479999999999999,0.5240875961538463],[-8.09465076923077,1.8479999999999999,0.5240875961538463],[-8.09465076923077,1.8479999999999999,-0.2983739423076923],[-6.36665076923077,1.8479999999999999,-0.2983739423076923],[-6.3109125,-1.7039999999999997,-0.3463875],[-7.9189125,-1.7039999999999997,-0.3463875],[-7.9189125,-1.7039999999999997,-1.3423875],[-6.3109125,-1.7039999999999997,-1.3423875],[-6.3109125,1.7039999999999997,-0.3463875],[-7.9189125,1.7039999999999997,-0.3463875],[-7.9189125,1.7039999999999997,-1.3423875],[-6.3109125,1.7039999999999997,-1.3423875],[-6.003056249999999,-1.992,-1.3800000000000001],[-8.39105625,-1.992,-1.3800000000000001],[-8.39105625,-1.992,-1.7999999999999998],[-6.003056249999999,-1.992,-1.7999999999999998],[-6.003056249999999,1.992,-1.3800000000000001],[-8.39105625,1.992,-1.3800000000000001],[-8.39105625,1.992,-1.7999999999999998],[-6.003056249999999,1.992,-1.7999999999999998],[6.36665076923077,-1.8479999999999999,-0.2983739423076923],[8.09465076923077,-1.8479999999999999,-0.2983739423076923],[8.09465076923077,-1.8479999999999999,0.5240875961538463],[7.4189584615384625,-1.8479999999999999,0.5240875961538463],[6.36665076923077,-1.8479999999999999,0.08562605769230772],[6.36665076923077,1.8479999999999999,-0.2983739423076923],[8.09465076923077,1.8479999999999999,-0.2983739423076923],[8.09465076923077,1.8479999999999999,0.5240875961538463],[7.4189584615384625,1.8479999999999999,0.5240875961538463],[6.36665076923077,1.8479999999999999,0.08562605769230772],[6.3109125,-1.7039999999999997,-1.3423875],[7.9189125,-1.7039999999999997,-1.3423875],[7.9189125,-1.7039999999999997,-0.3463875],[6.3109125,-1.7039999999999997,-0.3463875],[6.3109125,1.7039999999999997,-1.3423875],[7.9189125,1.7039999999999997,-1.3423875],[7.9189125,1.7039999999999997,-0.3463875],[6.3109125,1.7039999999999997,-0.3463875],[6.003056249999999,-1.992,-1.7999999999999998],[8.39105625,-1.992,-1.7999999999999998],[8.39105625,-1.992,-1.3800000000000001],[6.003056249999999,-1.992,-1.3800000000000001],[6.003056249999999,1.992,-1.7999999999999998],[8.39105625,1.992,-1.7999999999999998],[8.39105625,1.992,-1.3800000000000001],[6.003056249999999,1.992,-1.3800000000000001]],"groups":[{"name":"stone_01","faces":[[0,1,2,3],[7,6,5,4],[0,4,5,1],[1,5,6,2],[2,6,7,3],[3,7,4,0]]},{"name":"stone_02","faces":[[8,9,10,11],[15,14,13,12],[8,12,13,9],[9,13,14,10],[10,14,15,11],[11,15,12,8]]},{"name":"stone_03","faces":[[16,17,18,19],[23,22,21,20],[16,20,21,17],[17,21,22,18],[18,22,23,19],[19,23,20,16]]},{"name":"stone_04","faces":[[24,25,26,27],[31,30,29,28],[24,28,29,25],[25,29,30,26],[26,30,31,27],[27,31,28,24]]},{"name":"stone_05","faces":[[32,33,34,35],[39,38,37,36],[32,36,37,33],[33,37,38,34],[34,38,39,35],[35,39,36,32]]},{"name":"stone_06","faces":[[40,41,42,43],[47,46,45,44],[40,44,45,41],[41,45,46,42],[42,46,47,43],[43,47,44,40]]},{"name":"keystone","faces":[[48,49,50,51],[55,54,53,52],[48,52,53,49],[49,53,54,50],[50,54,55,51],[51,55,52,48]]},{"name":"stone_08","faces":[[56,57,58,59],[63,62,61,60],[56,60,61,57],[57,61,62,58],[58,62,63,59],[59,63,60,56]]},{"name":"stone_09","faces":[[64,65,66,67],[71,70,69,68],[64,68,69,65],[65,69,70,66],[66,70,71,67],[67,71,68,64]]},{"name":"stone_10","faces":[[72,73,74,75],[79,78,77,76],[72,76,77,73],[73,77,78,74],[74,78,79,75],[75,79,76,72]]},{"name":"stone_11","faces":[[80,81,82,83],[87,86,85,84],[80,84,85,81],[81,85,86,82],[82,86,87,83],[83,87,84,80]]},{"name":"stone_12","faces":[[88,89,90,91],[95,94,93,92],[88,92,93,89],[89,93,94,90],[90,94,95,91],[91,95,92,88]]},{"name":"stone_13","faces":[[96,97,98,99],[103,102,101,100],[96,100,101,97],[97,101,102,98],[98,102,103,99],[99,103,100,96]]},{"name":"left_seat","faces":[[104,105,106,107,108],[113,112,111,110,109],[104,109,110,105],[105,110,111,106],[106,111,112,107],[107,112,113,108],[108,113,109,104]]},{"name":"left_pier","faces":[[114,115,116,117],[121,120,119,118],[114,118,119,115],[115,119,120,116],[116,120,121,117],[117,121,118,114]]},{"name":"left_base","faces":[[122,123,124,125],[129,128,127,126],[122,126,127,123],[123,127,128,124],[124,128,129,125],[125,129,126,122]]},{"name":"right_seat","faces":[[130,131,132,133,134],[139,138,137,136,135],[130,135,136,131],[131,136,137,132],[132,137,138,133],[133,138,139,134],[134,139,135,130]]},{"name":"right_pier","faces":[[140,141,142,143],[147,146,145,144],[140,144,145,141],[141,145,146,142],[142,146,147,143],[143,147,144,140]]},{"name":"right_base","faces":[[148,149,150,151],[155,154,153,152],[148,152,153,149],[149,153,154,150],[150,154,155,151],[151,155,152,148]]}]},"runs":[{"key":"z","assetUp":[0,1,0],"points":[[-6.330875396728516,-1.559999942779541,0.1261289417743683],[-5.783096790313721,-1.559999942779541,1.1649543046951294],[-6.73933219909668,-1.559999942779541,1.7856098413467407],[-7.383183479309082,-1.559999942779541,0.5645905137062073],[-7.383183479309082,1.559999942779541,0.5645905137062073],[-6.73933219909668,1.559999942779541,1.7856098413467407],[-5.783096790313721,1.559999942779541,1.1649543046951294],[-6.330875396728516,1.559999942779541,0.1261289417743683],[-5.746301651000977,-1.559999942779541,1.2216438055038452],[-5.020539283752441,-1.559999942779541,2.144946813583374],[-5.8494873046875,-1.559999942779541,2.9275355339050293],[-6.702537536621094,-1.559999942779541,1.8422993421554565],[-6.702537536621094,1.559999942779541,1.8422993421554565],[-5.8494873046875,1.559999942779541,2.9275355339050293],[-5.020539283752441,1.559999942779541,2.144946813583374],[-5.746301651000977,1.559999942779541,1.2216438055038452],[-4.974143981933594,-1.559999942779541,2.1940901279449463],[-4.094089984893799,-1.559999942779541,2.9717304706573486],[-4.76869010925293,-1.559999942779541,3.890705108642578],[-5.8030924797058105,-1.559999942779541,2.9766788482666016],[-5.8030924797058105,1.559999942779541,2.9766788482666016],[-4.76869010925293,1.559999942779541,3.890705108642578],[-4.094089984893799,1.559999942779541,2.9717304706573486],[-4.974143981933594,1.559999942779541,2.1940901279449463],[-4.039609432220459,-1.559999942779541,3.011723279953003],[-3.033992052078247,-1.559999942779541,3.6183152198791504],[-3.532222270965576,-1.559999942779541,4.6436767578125],[-4.71420955657959,-1.559999942779541,3.9306981563568115],[-4.71420955657959,1.559999942779541,3.9306981563568115],[-3.532222270965576,1.559999942779541,4.6436767578125],[-3.033992052078247,1.559999942779541,3.6183152198791504],[-4.039609432220459,1.559999942779541,3.011723279953003],[-2.9732043743133545,-1.559999942779541,3.6478521823883057],[-1.8748518228530884,-1.559999942779541,4.063593864440918],[-2.180447816848755,-1.559999942779541,5.16187047958374],[-3.4714348316192627,-1.559999942779541,4.673213958740234],[-3.4714348316192627,1.559999942779541,4.673213958740234],[-2.180447816848755,1.559999942779541,5.16187047958374],[-1.8748518228530884,1.559999942779541,4.063593864440918],[-2.9732043743133545,1.559999942779541,3.6478521823883057],[-1.809741497039795,-1.559999942779541,4.0817108154296875],[-0.6545083522796631,-1.559999942779541,4.293031215667725],[-0.7574943900108337,-1.559999942779541,5.428369522094727],[-2.115337610244751,-1.559999942779541,5.17998743057251],[-2.115337610244751,1.559999942779541,5.17998743057251],[-0.7574943900108337,1.559999942779541,5.428369522094727],[-0.6545083522796631,1.559999942779541,4.293031215667725],[-1.809741497039795,1.559999942779541,4.0817108154296875],[-0.587200939655304,-1.559999942779541,5.379136562347412],[0.587200939655304,-1.559999942779541,5.379136562347412],[0.6901869773864746,-1.559999942779541,6.514474868774414],[-0.6901869773864746,-1.559999942779541,6.514474868774414],[-0.6901869773864746,1.559999942779541,6.514474868774414],[0.6901869773864746,1.559999942779541,6.514474868774414],[0.587200939655304,1.559999942779541,5.379136562347412],[-0.587200939655304,1.559999942779541,5.379136562347412],[0.6545083522796631,-1.559999942779541,4.293031215667725],[1.809741497039795,-1.559999942779541,4.0817108154296875],[2.115337610244751,-1.559999942779541,5.17998743057251],[0.7574943900108337,-1.559999942779541,5.428369522094727],[0.7574943900108337,1.559999942779541,5.428369522094727],[2.115337610244751,1.559999942779541,5.17998743057251],[1.809741497039795,1.559999942779541,4.0817108154296875],[0.6545083522796631,1.559999942779541,4.293031215667725],[1.8748518228530884,-1.559999942779541,4.063593864440918],[2.9732043743133545,-1.559999942779541,3.6478521823883057],[3.4714348316192627,-1.559999942779541,4.673213958740234],[2.180447816848755,-1.559999942779541,5.16187047958374],[2.180447816848755,1.559999942779541,5.16187047958374],[3.4714348316192627,1.559999942779541,4.673213958740234],[2.9732043743133545,1.559999942779541,3.6478521823883057],[1.8748518228530884,1.559999942779541,4.063593864440918],[3.033992052078247,-1.559999942779541,3.6183152198791504],[4.039609432220459,-1.559999942779541,3.011723279953003],[4.71420955657959,-1.559999942779541,3.9306981563568115],[3.532222270965576,-1.559999942779541,4.6436767578125],[3.532222270965576,1.559999942779541,4.6436767578125],[4.71420955657959,1.559999942779541,3.9306981563568115],[4.039609432220459,1.559999942779541,3.011723279953003],[3.033992052078247,1.559999942779541,3.6183152198791504],[4.094089984893799,-1.559999942779541,2.9717304706573486],[4.974143981933594,-1.559999942779541,2.1940901279449463],[5.8030924797058105,-1.559999942779541,2.9766788482666016],[4.76869010925293,-1.559999942779541,3.890705108642578],[4.76869010925293,1.559999942779541,3.890705108642578],[5.8030924797058105,1.559999942779541,2.9766788482666016],[4.974143981933594,1.559999942779541,2.1940901279449463],[4.094089984893799,1.559999942779541,2.9717304706573486],[5.020539283752441,-1.559999942779541,2.144946813583374],[5.746301651000977,-1.559999942779541,1.2216438055038452],[6.702537536621094,-1.559999942779541,1.8422993421554565],[5.8494873046875,-1.559999942779541,2.9275355339050293],[5.8494873046875,1.559999942779541,2.9275355339050293],[6.702537536621094,1.559999942779541,1.8422993421554565],[5.746301651000977,1.559999942779541,1.2216438055038452],[5.020539283752441,1.559999942779541,2.144946813583374],[5.783096790313721,-1.559999942779541,1.1649543046951294],[6.330875396728516,-1.559999942779541,0.1261289417743683],[7.383183479309082,-1.559999942779541,0.5645905137062073],[6.73933219909668,-1.559999942779541,1.7856098413467407],[6.73933219909668,1.559999942779541,1.7856098413467407],[7.383183479309082,1.559999942779541,0.5645905137062073],[6.330875396728516,1.559999942779541,0.1261289417743683],[5.783096790313721,1.559999942779541,1.1649543046951294],[-6.366650581359863,-1.8480000495910645,0.08562605828046799],[-7.41895866394043,-1.8480000495910645,0.5240876078605652],[-8.094651222229004,-1.8480000495910645,0.5240876078605652],[-8.094651222229004,-1.8480000495910645,-0.2983739376068115],[-6.366650581359863,-1.8480000495910645,-0.2983739376068115],[-6.366650581359863,1.8480000495910645,-0.2983739376068115],[-8.094651222229004,1.8480000495910645,-0.2983739376068115],[-8.094651222229004,1.8480000495910645,0.5240876078605652],[-7.41895866394043,1.8480000495910645,0.5240876078605652],[-6.366650581359863,1.8480000495910645,0.08562605828046799],[-6.310912609100342,-1.7039999961853027,-0.34638750553131104],[-7.918912410736084,-1.7039999961853027,-0.34638750553131104],[-7.918912410736084,-1.7039999961853027,-1.3423875570297241],[-6.310912609100342,-1.7039999961853027,-1.3423875570297241],[-6.310912609100342,1.7039999961853027,-1.3423875570297241],[-7.918912410736084,1.7039999961853027,-1.3423875570297241],[-7.918912410736084,1.7039999961853027,-0.34638750553131104],[-6.310912609100342,1.7039999961853027,-0.34638750553131104],[-6.003056049346924,-1.9919999837875366,-1.3799999952316284],[-8.391056060791016,-1.9919999837875366,-1.3799999952316284],[-8.391056060791016,-1.9919999837875366,-1.7999999523162842],[-6.003056049346924,-1.9919999837875366,-1.7999999523162842],[-6.003056049346924,1.9919999837875366,-1.7999999523162842],[-8.391056060791016,1.9919999837875366,-1.7999999523162842],[-8.391056060791016,1.9919999837875366,-1.3799999952316284],[-6.003056049346924,1.9919999837875366,-1.3799999952316284],[6.366650581359863,-1.8480000495910645,-0.2983739376068115],[8.094651222229004,-1.8480000495910645,-0.2983739376068115],[8.094651222229004,-1.8480000495910645,0.5240876078605652],[7.41895866394043,-1.8480000495910645,0.5240876078605652],[6.366650581359863,-1.8480000495910645,0.08562605828046799],[6.366650581359863,1.8480000495910645,0.08562605828046799],[7.41895866394043,1.8480000495910645,0.5240876078605652],[8.094651222229004,1.8480000495910645,0.5240876078605652],[8.094651222229004,1.8480000495910645,-0.2983739376068115],[6.366650581359863,1.8480000495910645,-0.2983739376068115],[6.310912609100342,-1.7039999961853027,-1.3423875570297241],[7.918912410736084,-1.7039999961853027,-1.3423875570297241],[7.918912410736084,-1.7039999961853027,-0.34638750553131104],[6.310912609100342,-1.7039999961853027,-0.34638750553131104],[6.310912609100342,1.7039999961853027,-0.34638750553131104],[7.918912410736084,1.7039999961853027,-0.34638750553131104],[7.918912410736084,1.7039999961853027,-1.3423875570297241],[6.310912609100342,1.7039999961853027,-1.3423875570297241],[6.003056049346924,-1.9919999837875366,-1.7999999523162842],[8.391056060791016,-1.9919999837875366,-1.7999999523162842],[8.391056060791016,-1.9919999837875366,-1.3799999952316284],[6.003056049346924,-1.9919999837875366,-1.3799999952316284],[6.003056049346924,1.9919999837875366,-1.3799999952316284],[8.391056060791016,1.9919999837875366,-1.3799999952316284],[8.391056060791016,1.9919999837875366,-1.7999999523162842],[6.003056049346924,1.9919999837875366,-1.7999999523162842]],"groups":[{"name":"stone_01","indices":[0,1,3,1,2,3,4,5,6,4,6,7,0,7,6,0,6,1,1,6,5,1,5,2,2,5,4,2,4,3,3,4,7,3,7,0]},{"name":"stone_02","indices":[8,9,11,9,10,11,12,13,14,12,14,15,8,15,14,8,14,9,9,14,13,9,13,10,10,13,12,10,12,11,11,12,15,11,15,8]},{"name":"stone_03","indices":[16,17,19,17,18,19,20,21,22,20,22,23,16,23,22,16,22,17,17,22,21,17,21,18,18,21,20,18,20,19,19,20,23,19,23,16]},{"name":"stone_04","indices":[24,25,27,25,26,27,28,29,30,28,30,31,24,31,30,24,30,25,25,30,29,25,29,26,26,29,28,26,28,27,27,28,31,27,31,24]},{"name":"stone_05","indices":[32,33,34,32,34,35,36,37,38,36,38,39,32,39,38,32,38,33,33,38,37,33,37,34,34,37,36,34,36,35,35,36,39,35,39,32]},{"name":"stone_06","indices":[40,41,43,41,42,43,44,45,46,44,46,47,40,47,46,40,46,41,41,46,45,41,45,42,42,45,44,42,44,43,43,44,47,43,47,40]},{"name":"keystone","indices":[48,49,50,48,50,51,52,53,54,52,54,55,48,55,54,48,54,49,49,54,53,49,53,50,50,53,52,50,52,51,51,52,55,51,55,48]},{"name":"stone_08","indices":[56,57,58,56,58,59,60,61,63,61,62,63,56,63,62,56,62,57,57,62,61,57,61,58,58,61,60,58,60,59,59,60,63,59,63,56]},{"name":"stone_09","indices":[64,65,66,64,66,67,68,69,70,68,70,71,64,71,70,64,70,65,65,70,69,65,69,66,66,69,68,66,68,67,67,68,71,67,71,64]},{"name":"stone_10","indices":[72,73,74,72,74,75,76,77,79,77,78,79,72,79,78,72,78,73,73,78,77,73,77,74,74,77,76,74,76,75,75,76,79,75,79,72]},{"name":"stone_11","indices":[80,81,82,80,82,83,84,85,87,85,86,87,80,87,86,80,86,81,81,86,85,81,85,82,82,85,84,82,84,83,83,84,87,83,87,80]},{"name":"stone_12","indices":[88,89,90,88,90,91,92,93,95,93,94,95,88,95,94,88,94,89,89,94,93,89,93,90,90,93,92,90,92,91,91,92,95,91,95,88]},{"name":"stone_13","indices":[96,97,98,96,98,99,100,101,103,101,102,103,96,103,102,96,102,97,97,102,101,97,101,98,98,101,100,98,100,99,99,100,103,99,103,96]},{"name":"left_seat","indices":[104,113,112,104,112,105,105,112,111,105,111,106,106,111,110,106,110,107,107,110,109,107,109,108,108,109,113,108,113,104]},{"name":"left_pier","indices":[114,115,116,114,116,117,118,119,120,118,120,121,114,121,120,114,120,115,115,120,119,115,119,116,116,119,118,116,118,117,117,118,121,117,121,114]},{"name":"left_base","indices":[122,123,124,122,124,125,126,127,128,126,128,129,122,129,128,122,128,123,123,128,127,123,127,124,124,127,126,124,126,125,125,126,129,125,129,122]},{"name":"right_seat","indices":[130,139,138,130,138,131,131,138,137,131,137,132,132,137,136,132,136,133,133,136,135,133,135,134,134,135,139,134,139,130]},{"name":"right_pier","indices":[140,141,142,140,142,143,144,145,146,144,146,147,140,147,146,140,146,141,141,146,145,141,145,142,142,145,144,142,144,143,143,144,147,143,147,140]},{"name":"right_base","indices":[148,149,150,148,150,151,152,153,154,152,154,155,148,155,154,148,154,149,149,154,153,149,153,150,150,153,152,150,152,151,151,152,155,151,155,148]}]},{"key":"y","assetUp":[0,1,0],"points":[[-6.330875396728516,0.1261289417743683,1.559999942779541],[-5.783096790313721,1.1649543046951294,1.559999942779541],[-6.73933219909668,1.7856098413467407,1.559999942779541],[-7.383183479309082,0.5645905137062073,1.559999942779541],[-7.383183479309082,0.5645905137062073,-1.559999942779541],[-6.73933219909668,1.7856098413467407,-1.559999942779541],[-5.783096790313721,1.1649543046951294,-1.559999942779541],[-6.330875396728516,0.1261289417743683,-1.559999942779541],[-5.746301651000977,1.2216438055038452,1.559999942779541],[-5.020539283752441,2.144946813583374,1.559999942779541],[-5.8494873046875,2.9275355339050293,1.559999942779541],[-6.702537536621094,1.8422993421554565,1.559999942779541],[-6.702537536621094,1.8422993421554565,-1.559999942779541],[-5.8494873046875,2.9275355339050293,-1.559999942779541],[-5.020539283752441,2.144946813583374,-1.559999942779541],[-5.746301651000977,1.2216438055038452,-1.559999942779541],[-4.974143981933594,2.1940901279449463,1.559999942779541],[-4.094089984893799,2.9717304706573486,1.559999942779541],[-4.76869010925293,3.890705108642578,1.559999942779541],[-5.8030924797058105,2.9766788482666016,1.559999942779541],[-5.8030924797058105,2.9766788482666016,-1.559999942779541],[-4.76869010925293,3.890705108642578,-1.559999942779541],[-4.094089984893799,2.9717304706573486,-1.559999942779541],[-4.974143981933594,2.1940901279449463,-1.559999942779541],[-4.039609432220459,3.011723279953003,1.559999942779541],[-3.033992052078247,3.6183152198791504,1.559999942779541],[-3.532222270965576,4.6436767578125,1.559999942779541],[-4.71420955657959,3.9306981563568115,1.559999942779541],[-4.71420955657959,3.9306981563568115,-1.559999942779541],[-3.532222270965576,4.6436767578125,-1.559999942779541],[-3.033992052078247,3.6183152198791504,-1.559999942779541],[-4.039609432220459,3.011723279953003,-1.559999942779541],[-2.9732043743133545,3.6478521823883057,1.559999942779541],[-1.8748518228530884,4.063593864440918,1.559999942779541],[-2.180447816848755,5.16187047958374,1.559999942779541],[-3.4714348316192627,4.673213958740234,1.559999942779541],[-3.4714348316192627,4.673213958740234,-1.559999942779541],[-2.180447816848755,5.16187047958374,-1.559999942779541],[-1.8748518228530884,4.063593864440918,-1.559999942779541],[-2.9732043743133545,3.6478521823883057,-1.559999942779541],[-1.809741497039795,4.0817108154296875,1.559999942779541],[-0.6545083522796631,4.293031215667725,1.559999942779541],[-0.7574943900108337,5.428369522094727,1.559999942779541],[-2.115337610244751,5.17998743057251,1.559999942779541],[-2.115337610244751,5.17998743057251,-1.559999942779541],[-0.7574943900108337,5.428369522094727,-1.559999942779541],[-0.6545083522796631,4.293031215667725,-1.559999942779541],[-1.809741497039795,4.0817108154296875,-1.559999942779541],[-0.587200939655304,5.379136562347412,1.559999942779541],[0.587200939655304,5.379136562347412,1.559999942779541],[0.6901869773864746,6.514474868774414,1.559999942779541],[-0.6901869773864746,6.514474868774414,1.559999942779541],[-0.6901869773864746,6.514474868774414,-1.559999942779541],[0.6901869773864746,6.514474868774414,-1.559999942779541],[0.587200939655304,5.379136562347412,-1.559999942779541],[-0.587200939655304,5.379136562347412,-1.559999942779541],[0.6545083522796631,4.293031215667725,1.559999942779541],[1.809741497039795,4.0817108154296875,1.559999942779541],[2.115337610244751,5.17998743057251,1.559999942779541],[0.7574943900108337,5.428369522094727,1.559999942779541],[0.7574943900108337,5.428369522094727,-1.559999942779541],[2.115337610244751,5.17998743057251,-1.559999942779541],[1.809741497039795,4.0817108154296875,-1.559999942779541],[0.6545083522796631,4.293031215667725,-1.559999942779541],[1.8748518228530884,4.063593864440918,1.559999942779541],[2.9732043743133545,3.6478521823883057,1.559999942779541],[3.4714348316192627,4.673213958740234,1.559999942779541],[2.180447816848755,5.16187047958374,1.559999942779541],[2.180447816848755,5.16187047958374,-1.559999942779541],[3.4714348316192627,4.673213958740234,-1.559999942779541],[2.9732043743133545,3.6478521823883057,-1.559999942779541],[1.8748518228530884,4.063593864440918,-1.559999942779541],[3.033992052078247,3.6183152198791504,1.559999942779541],[4.039609432220459,3.011723279953003,1.559999942779541],[4.71420955657959,3.9306981563568115,1.559999942779541],[3.532222270965576,4.6436767578125,1.559999942779541],[3.532222270965576,4.6436767578125,-1.559999942779541],[4.71420955657959,3.9306981563568115,-1.559999942779541],[4.039609432220459,3.011723279953003,-1.559999942779541],[3.033992052078247,3.6183152198791504,-1.559999942779541],[4.094089984893799,2.9717304706573486,1.559999942779541],[4.974143981933594,2.1940901279449463,1.559999942779541],[5.8030924797058105,2.9766788482666016,1.559999942779541],[4.76869010925293,3.890705108642578,1.559999942779541],[4.76869010925293,3.890705108642578,-1.559999942779541],[5.8030924797058105,2.9766788482666016,-1.559999942779541],[4.974143981933594,2.1940901279449463,-1.559999942779541],[4.094089984893799,2.9717304706573486,-1.559999942779541],[5.020539283752441,2.144946813583374,1.559999942779541],[5.746301651000977,1.2216438055038452,1.559999942779541],[6.702537536621094,1.8422993421554565,1.559999942779541],[5.8494873046875,2.9275355339050293,1.559999942779541],[5.8494873046875,2.9275355339050293,-1.559999942779541],[6.702537536621094,1.8422993421554565,-1.559999942779541],[5.746301651000977,1.2216438055038452,-1.559999942779541],[5.020539283752441,2.144946813583374,-1.559999942779541],[5.783096790313721,1.1649543046951294,1.559999942779541],[6.330875396728516,0.1261289417743683,1.559999942779541],[7.383183479309082,0.5645905137062073,1.559999942779541],[6.73933219909668,1.7856098413467407,1.559999942779541],[6.73933219909668,1.7856098413467407,-1.559999942779541],[7.383183479309082,0.5645905137062073,-1.559999942779541],[6.330875396728516,0.1261289417743683,-1.559999942779541],[5.783096790313721,1.1649543046951294,-1.559999942779541],[-6.366650581359863,0.08562605828046799,1.8480000495910645],[-7.41895866394043,0.5240876078605652,1.8480000495910645],[-8.094651222229004,0.5240876078605652,1.8480000495910645],[-8.094651222229004,-0.2983739376068115,1.8480000495910645],[-6.366650581359863,-0.2983739376068115,1.8480000495910645],[-6.366650581359863,-0.2983739376068115,-1.8480000495910645],[-8.094651222229004,-0.2983739376068115,-1.8480000495910645],[-8.094651222229004,0.5240876078605652,-1.8480000495910645],[-7.41895866394043,0.5240876078605652,-1.8480000495910645],[-6.366650581359863,0.08562605828046799,-1.8480000495910645],[-6.310912609100342,-0.34638750553131104,1.7039999961853027],[-7.918912410736084,-0.34638750553131104,1.7039999961853027],[-7.918912410736084,-1.3423875570297241,1.7039999961853027],[-6.310912609100342,-1.3423875570297241,1.7039999961853027],[-6.310912609100342,-1.3423875570297241,-1.7039999961853027],[-7.918912410736084,-1.3423875570297241,-1.7039999961853027],[-7.918912410736084,-0.34638750553131104,-1.7039999961853027],[-6.310912609100342,-0.34638750553131104,-1.7039999961853027],[-6.003056049346924,-1.3799999952316284,1.9919999837875366],[-8.391056060791016,-1.3799999952316284,1.9919999837875366],[-8.391056060791016,-1.7999999523162842,1.9919999837875366],[-6.003056049346924,-1.7999999523162842,1.9919999837875366],[-6.003056049346924,-1.7999999523162842,-1.9919999837875366],[-8.391056060791016,-1.7999999523162842,-1.9919999837875366],[-8.391056060791016,-1.3799999952316284,-1.9919999837875366],[-6.003056049346924,-1.3799999952316284,-1.9919999837875366],[6.366650581359863,-0.2983739376068115,1.8480000495910645],[8.094651222229004,-0.2983739376068115,1.8480000495910645],[8.094651222229004,0.5240876078605652,1.8480000495910645],[7.41895866394043,0.5240876078605652,1.8480000495910645],[6.366650581359863,0.08562605828046799,1.8480000495910645],[6.366650581359863,0.08562605828046799,-1.8480000495910645],[7.41895866394043,0.5240876078605652,-1.8480000495910645],[8.094651222229004,0.5240876078605652,-1.8480000495910645],[8.094651222229004,-0.2983739376068115,-1.8480000495910645],[6.366650581359863,-0.2983739376068115,-1.8480000495910645],[6.310912609100342,-1.3423875570297241,1.7039999961853027],[7.918912410736084,-1.3423875570297241,1.7039999961853027],[7.918912410736084,-0.34638750553131104,1.7039999961853027],[6.310912609100342,-0.34638750553131104,1.7039999961853027],[6.310912609100342,-0.34638750553131104,-1.7039999961853027],[7.918912410736084,-0.34638750553131104,-1.7039999961853027],[7.918912410736084,-1.3423875570297241,-1.7039999961853027],[6.310912609100342,-1.3423875570297241,-1.7039999961853027],[6.003056049346924,-1.7999999523162842,1.9919999837875366],[8.391056060791016,-1.7999999523162842,1.9919999837875366],[8.391056060791016,-1.3799999952316284,1.9919999837875366],[6.003056049346924,-1.3799999952316284,1.9919999837875366],[6.003056049346924,-1.3799999952316284,-1.9919999837875366],[8.391056060791016,-1.3799999952316284,-1.9919999837875366],[8.391056060791016,-1.7999999523162842,-1.9919999837875366],[6.003056049346924,-1.7999999523162842,-1.9919999837875366]],"groups":[{"name":"stone_01","indices":[0,1,3,1,2,3,4,5,6,4,6,7,0,7,6,0,6,1,1,6,5,1,5,2,2,5,4,2,4,3,3,4,7,3,7,0]},{"name":"stone_02","indices":[8,9,11,9,10,11,12,13,14,12,14,15,8,15,14,8,14,9,9,14,13,9,13,10,10,13,12,10,12,11,11,12,15,11,15,8]},{"name":"stone_03","indices":[16,17,19,17,18,19,20,21,22,20,22,23,16,23,22,16,22,17,17,22,21,17,21,18,18,21,20,18,20,19,19,20,23,19,23,16]},{"name":"stone_04","indices":[24,25,27,25,26,27,28,29,30,28,30,31,24,31,30,24,30,25,25,30,29,25,29,26,26,29,28,26,28,27,27,28,31,27,31,24]},{"name":"stone_05","indices":[32,33,34,32,34,35,36,37,38,36,38,39,32,39,38,32,38,33,33,38,37,33,37,34,34,37,36,34,36,35,35,36,39,35,39,32]},{"name":"stone_06","indices":[40,41,43,41,42,43,44,45,46,44,46,47,40,47,46,40,46,41,41,46,45,41,45,42,42,45,44,42,44,43,43,44,47,43,47,40]},{"name":"keystone","indices":[48,49,50,48,50,51,52,53,54,52,54,55,48,55,54,48,54,49,49,54,53,49,53,50,50,53,52,50,52,51,51,52,55,51,55,48]},{"name":"stone_08","indices":[56,57,58,56,58,59,60,61,63,61,62,63,56,63,62,56,62,57,57,62,61,57,61,58,58,61,60,58,60,59,59,60,63,59,63,56]},{"name":"stone_09","indices":[64,65,67,65,66,67,68,69,71,69,70,71,64,71,70,64,70,65,65,70,69,65,69,66,66,69,68,66,68,67,67,68,71,67,71,64]},{"name":"stone_10","indices":[72,73,74,72,74,75,76,77,79,77,78,79,72,79,78,72,78,73,73,78,77,73,77,74,74,77,76,74,76,75,75,76,79,75,79,72]},{"name":"stone_11","indices":[80,81,82,80,82,83,84,85,87,85,86,87,80,87,86,80,86,81,81,86,85,81,85,82,82,85,84,82,84,83,83,84,87,83,87,80]},{"name":"stone_12","indices":[88,89,90,88,90,91,92,93,95,93,94,95,88,95,94,88,94,89,89,94,93,89,93,90,90,93,92,90,92,91,91,92,95,91,95,88]},{"name":"stone_13","indices":[96,97,98,96,98,99,100,101,103,101,102,103,96,103,102,96,102,97,97,102,101,97,101,98,98,101,100,98,100,99,99,100,103,99,103,96]},{"name":"left_seat","indices":[104,113,112,104,112,105,105,112,111,105,111,106,106,111,110,106,110,107,107,110,109,107,109,108,108,109,113,108,113,104]},{"name":"left_pier","indices":[114,115,116,114,116,117,118,119,120,118,120,121,114,121,120,114,120,115,115,120,119,115,119,116,116,119,118,116,118,117,117,118,121,117,121,114]},{"name":"left_base","indices":[122,123,124,122,124,125,126,127,128,126,128,129,122,129,128,122,128,123,123,128,127,123,127,124,124,127,126,124,126,125,125,126,129,125,129,122]},{"name":"right_seat","indices":[130,139,138,130,138,131,131,138,137,131,137,132,132,137,136,132,136,133,133,136,135,133,135,134,134,135,139,134,139,130]},{"name":"right_pier","indices":[140,141,142,140,142,143,144,145,146,144,146,147,140,147,146,140,146,141,141,146,145,141,145,142,142,145,144,142,144,143,143,144,147,143,147,140]},{"name":"right_base","indices":[148,149,150,148,150,151,152,153,154,152,154,155,148,155,154,148,154,149,149,154,153,149,153,150,150,153,152,150,152,151,151,152,155,151,155,148]}]},{"key":"ty","assetUp":[0,1,0],"points":[[-6.330875396728516,0.1261289417743683,1.559999942779541],[-5.783096790313721,1.1649543046951294,1.559999942779541],[-6.73933219909668,1.7856098413467407,1.559999942779541],[-7.383183479309082,0.5645905137062073,1.559999942779541],[-7.383183479309082,0.5645905137062073,-1.559999942779541],[-6.73933219909668,1.7856098413467407,-1.559999942779541],[-5.783096790313721,1.1649543046951294,-1.559999942779541],[-6.330875396728516,0.1261289417743683,-1.559999942779541],[-5.746301651000977,1.2216438055038452,1.559999942779541],[-5.020539283752441,2.144946813583374,1.559999942779541],[-5.8494873046875,2.9275355339050293,1.559999942779541],[-6.702537536621094,1.8422993421554565,1.559999942779541],[-6.702537536621094,1.8422993421554565,-1.559999942779541],[-5.8494873046875,2.9275355339050293,-1.559999942779541],[-5.020539283752441,2.144946813583374,-1.559999942779541],[-5.746301651000977,1.2216438055038452,-1.559999942779541],[-4.974143981933594,2.1940901279449463,1.559999942779541],[-4.094089984893799,2.9717304706573486,1.559999942779541],[-4.76869010925293,3.890705108642578,1.559999942779541],[-5.8030924797058105,2.9766788482666016,1.559999942779541],[-5.8030924797058105,2.9766788482666016,-1.559999942779541],[-4.76869010925293,3.890705108642578,-1.559999942779541],[-4.094089984893799,2.9717304706573486,-1.559999942779541],[-4.974143981933594,2.1940901279449463,-1.559999942779541],[-4.039609432220459,3.011723279953003,1.559999942779541],[-3.033992052078247,3.6183152198791504,1.559999942779541],[-3.532222270965576,4.6436767578125,1.559999942779541],[-4.71420955657959,3.9306981563568115,1.559999942779541],[-4.71420955657959,3.9306981563568115,-1.559999942779541],[-3.532222270965576,4.6436767578125,-1.559999942779541],[-3.033992052078247,3.6183152198791504,-1.559999942779541],[-4.039609432220459,3.011723279953003,-1.559999942779541],[-2.9732043743133545,3.6478521823883057,1.559999942779541],[-1.8748518228530884,4.063593864440918,1.559999942779541],[-2.180447816848755,5.16187047958374,1.559999942779541],[-3.4714348316192627,4.673213958740234,1.559999942779541],[-3.4714348316192627,4.673213958740234,-1.559999942779541],[-2.180447816848755,5.16187047958374,-1.559999942779541],[-1.8748518228530884,4.063593864440918,-1.559999942779541],[-2.9732043743133545,3.6478521823883057,-1.559999942779541],[-1.809741497039795,4.0817108154296875,1.559999942779541],[-0.6545083522796631,4.293031215667725,1.559999942779541],[-0.7574943900108337,5.428369522094727,1.559999942779541],[-2.115337610244751,5.17998743057251,1.559999942779541],[-2.115337610244751,5.17998743057251,-1.559999942779541],[-0.7574943900108337,5.428369522094727,-1.559999942779541],[-0.6545083522796631,4.293031215667725,-1.559999942779541],[-1.809741497039795,4.0817108154296875,-1.559999942779541],[-0.587200939655304,5.379136562347412,1.559999942779541],[0.587200939655304,5.379136562347412,1.559999942779541],[0.6901869773864746,6.514474868774414,1.559999942779541],[-0.6901869773864746,6.514474868774414,1.559999942779541],[-0.6901869773864746,6.514474868774414,-1.559999942779541],[0.6901869773864746,6.514474868774414,-1.559999942779541],[0.587200939655304,5.379136562347412,-1.559999942779541],[-0.587200939655304,5.379136562347412,-1.559999942779541],[0.6545083522796631,4.293031215667725,1.559999942779541],[1.809741497039795,4.0817108154296875,1.559999942779541],[2.115337610244751,5.17998743057251,1.559999942779541],[0.7574943900108337,5.428369522094727,1.559999942779541],[0.7574943900108337,5.428369522094727,-1.559999942779541],[2.115337610244751,5.17998743057251,-1.559999942779541],[1.809741497039795,4.0817108154296875,-1.559999942779541],[0.6545083522796631,4.293031215667725,-1.559999942779541],[1.8748518228530884,4.063593864440918,1.559999942779541],[2.9732043743133545,3.6478521823883057,1.559999942779541],[3.4714348316192627,4.673213958740234,1.559999942779541],[2.180447816848755,5.16187047958374,1.559999942779541],[2.180447816848755,5.16187047958374,-1.559999942779541],[3.4714348316192627,4.673213958740234,-1.559999942779541],[2.9732043743133545,3.6478521823883057,-1.559999942779541],[1.8748518228530884,4.063593864440918,-1.559999942779541],[3.033992052078247,3.6183152198791504,1.559999942779541],[4.039609432220459,3.011723279953003,1.559999942779541],[4.71420955657959,3.9306981563568115,1.559999942779541],[3.532222270965576,4.6436767578125,1.559999942779541],[3.532222270965576,4.6436767578125,-1.559999942779541],[4.71420955657959,3.9306981563568115,-1.559999942779541],[4.039609432220459,3.011723279953003,-1.559999942779541],[3.033992052078247,3.6183152198791504,-1.559999942779541],[4.094089984893799,2.9717304706573486,1.559999942779541],[4.974143981933594,2.1940901279449463,1.559999942779541],[5.8030924797058105,2.9766788482666016,1.559999942779541],[4.76869010925293,3.890705108642578,1.559999942779541],[4.76869010925293,3.890705108642578,-1.559999942779541],[5.8030924797058105,2.9766788482666016,-1.559999942779541],[4.974143981933594,2.1940901279449463,-1.559999942779541],[4.094089984893799,2.9717304706573486,-1.559999942779541],[5.020539283752441,2.144946813583374,1.559999942779541],[5.746301651000977,1.2216438055038452,1.559999942779541],[6.702537536621094,1.8422993421554565,1.559999942779541],[5.8494873046875,2.9275355339050293,1.559999942779541],[5.8494873046875,2.9275355339050293,-1.559999942779541],[6.702537536621094,1.8422993421554565,-1.559999942779541],[5.746301651000977,1.2216438055038452,-1.559999942779541],[5.020539283752441,2.144946813583374,-1.559999942779541],[5.783096790313721,1.1649543046951294,1.559999942779541],[6.330875396728516,0.1261289417743683,1.559999942779541],[7.383183479309082,0.5645905137062073,1.559999942779541],[6.73933219909668,1.7856098413467407,1.559999942779541],[6.73933219909668,1.7856098413467407,-1.559999942779541],[7.383183479309082,0.5645905137062073,-1.559999942779541],[6.330875396728516,0.1261289417743683,-1.559999942779541],[5.783096790313721,1.1649543046951294,-1.559999942779541],[-6.366650581359863,0.08562605828046799,1.8480000495910645],[-7.41895866394043,0.5240876078605652,1.8480000495910645],[-8.094651222229004,0.5240876078605652,1.8480000495910645],[-8.094651222229004,-0.2983739376068115,1.8480000495910645],[-6.366650581359863,-0.2983739376068115,1.8480000495910645],[-6.366650581359863,-0.2983739376068115,-1.8480000495910645],[-8.094651222229004,-0.2983739376068115,-1.8480000495910645],[-8.094651222229004,0.5240876078605652,-1.8480000495910645],[-7.41895866394043,0.5240876078605652,-1.8480000495910645],[-6.366650581359863,0.08562605828046799,-1.8480000495910645],[-6.310912609100342,-0.34638750553131104,1.7039999961853027],[-7.918912410736084,-0.34638750553131104,1.7039999961853027],[-7.918912410736084,-1.3423875570297241,1.7039999961853027],[-6.310912609100342,-1.3423875570297241,1.7039999961853027],[-6.310912609100342,-1.3423875570297241,-1.7039999961853027],[-7.918912410736084,-1.3423875570297241,-1.7039999961853027],[-7.918912410736084,-0.34638750553131104,-1.7039999961853027],[-6.310912609100342,-0.34638750553131104,-1.7039999961853027],[-6.003056049346924,-1.3799999952316284,1.9919999837875366],[-8.391056060791016,-1.3799999952316284,1.9919999837875366],[-8.391056060791016,-1.7999999523162842,1.9919999837875366],[-6.003056049346924,-1.7999999523162842,1.9919999837875366],[-6.003056049346924,-1.7999999523162842,-1.9919999837875366],[-8.391056060791016,-1.7999999523162842,-1.9919999837875366],[-8.391056060791016,-1.3799999952316284,-1.9919999837875366],[-6.003056049346924,-1.3799999952316284,-1.9919999837875366],[6.366650581359863,-0.2983739376068115,1.8480000495910645],[8.094651222229004,-0.2983739376068115,1.8480000495910645],[8.094651222229004,0.5240876078605652,1.8480000495910645],[7.41895866394043,0.5240876078605652,1.8480000495910645],[6.366650581359863,0.08562605828046799,1.8480000495910645],[6.366650581359863,0.08562605828046799,-1.8480000495910645],[7.41895866394043,0.5240876078605652,-1.8480000495910645],[8.094651222229004,0.5240876078605652,-1.8480000495910645],[8.094651222229004,-0.2983739376068115,-1.8480000495910645],[6.366650581359863,-0.2983739376068115,-1.8480000495910645],[6.310912609100342,-1.3423875570297241,1.7039999961853027],[7.918912410736084,-1.3423875570297241,1.7039999961853027],[7.918912410736084,-0.34638750553131104,1.7039999961853027],[6.310912609100342,-0.34638750553131104,1.7039999961853027],[6.310912609100342,-0.34638750553131104,-1.7039999961853027],[7.918912410736084,-0.34638750553131104,-1.7039999961853027],[7.918912410736084,-1.3423875570297241,-1.7039999961853027],[6.310912609100342,-1.3423875570297241,-1.7039999961853027],[6.003056049346924,-1.7999999523162842,1.9919999837875366],[8.391056060791016,-1.7999999523162842,1.9919999837875366],[8.391056060791016,-1.3799999952316284,1.9919999837875366],[6.003056049346924,-1.3799999952316284,1.9919999837875366],[6.003056049346924,-1.3799999952316284,-1.9919999837875366],[8.391056060791016,-1.3799999952316284,-1.9919999837875366],[8.391056060791016,-1.7999999523162842,-1.9919999837875366],[6.003056049346924,-1.7999999523162842,-1.9919999837875366]],"groups":[{"name":"stone_01","indices":[0,1,2,0,2,3,4,5,6,4,6,7,0,7,6,0,6,1,1,6,5,1,5,2,2,5,4,2,4,3,3,4,7,3,7,0]},{"name":"stone_02","indices":[8,9,10,8,10,11,12,13,14,12,14,15,8,15,14,8,14,9,9,14,13,9,13,10,10,13,12,10,12,11,11,12,15,11,15,8]},{"name":"stone_03","indices":[16,17,18,16,18,19,20,21,22,20,22,23,16,23,22,16,22,17,17,22,21,17,21,18,18,21,20,18,20,19,19,20,23,19,23,16]},{"name":"stone_04","indices":[24,25,26,24,26,27,28,29,30,28,30,31,24,31,30,24,30,25,25,30,29,25,29,26,26,29,28,26,28,27,27,28,31,27,31,24]},{"name":"stone_05","indices":[32,33,34,32,34,35,36,37,38,36,38,39,32,39,38,32,38,33,33,38,37,33,37,34,34,37,36,34,36,35,35,36,39,35,39,32]},{"name":"stone_06","indices":[40,41,42,40,42,43,44,45,46,44,46,47,40,47,46,40,46,41,41,46,45,41,45,42,42,45,44,42,44,43,43,44,47,43,47,40]},{"name":"keystone","indices":[48,49,50,48,50,51,52,53,54,52,54,55,48,55,54,48,54,49,49,54,53,49,53,50,50,53,52,50,52,51,51,52,55,51,55,48]},{"name":"stone_08","indices":[56,57,58,56,58,59,60,61,62,60,62,63,56,63,62,56,62,57,57,62,61,57,61,58,58,61,60,58,60,59,59,60,63,59,63,56]},{"name":"stone_09","indices":[64,65,66,64,66,67,68,69,70,68,70,71,64,71,70,64,70,65,65,70,69,65,69,66,66,69,68,66,68,67,67,68,71,67,71,64]},{"name":"stone_10","indices":[72,73,74,72,74,75,76,77,78,76,78,79,72,79,78,72,78,73,73,78,77,73,77,74,74,77,76,74,76,75,75,76,79,75,79,72]},{"name":"stone_11","indices":[80,81,82,80,82,83,84,85,86,84,86,87,80,87,86,80,86,81,81,86,85,81,85,82,82,85,84,82,84,83,83,84,87,83,87,80]},{"name":"stone_12","indices":[88,89,90,88,90,91,92,93,94,92,94,95,88,95,94,88,94,89,89,94,93,89,93,90,90,93,92,90,92,91,91,92,95,91,95,88]},{"name":"stone_13","indices":[96,97,98,96,98,99,100,101,102,100,102,103,96,103,102,96,102,97,97,102,101,97,101,98,98,101,100,98,100,99,99,100,103,99,103,96]},{"name":"left_seat","indices":[104,105,106,104,106,107,104,107,108,109,110,111,109,111,112,109,112,113,104,113,112,104,112,105,105,112,111,105,111,106,106,111,110,106,110,107,107,110,109,107,109,108,108,109,113,108,113,104]},{"name":"left_pier","indices":[114,115,116,114,116,117,118,119,120,118,120,121,114,121,120,114,120,115,115,120,119,115,119,116,116,119,118,116,118,117,117,118,121,117,121,114]},{"name":"left_base","indices":[122,123,124,122,124,125,126,127,128,126,128,129,122,129,128,122,128,123,123,128,127,123,127,124,124,127,126,124,126,125,125,126,129,125,129,122]},{"name":"right_seat","indices":[130,131,132,130,132,133,130,133,134,135,136,137,135,137,138,135,138,139,130,139,138,130,138,131,131,138,137,131,137,132,132,137,136,132,136,133,133,136,135,133,135,134,134,135,139,134,139,130]},{"name":"right_pier","indices":[140,141,142,140,142,143,144,145,146,144,146,147,140,147,146,140,146,141,141,146,145,141,145,142,142,145,144,142,144,143,143,144,147,143,147,140]},{"name":"right_base","indices":[148,149,150,148,150,151,152,153,154,152,154,155,148,155,154,148,154,149,149,154,153,149,153,150,150,153,152,150,152,151,151,152,155,151,155,148]}]}]}
+const $=id=>document.getElementById(id)
+const models=BridgeAudit.inspect(input), F=BridgeFilm
+const ctx=$('film').getContext('2d',{alpha:false,willReadFrequently:true})
+const pref=matchMedia('(prefers-reduced-motion:reduce)')
+let reading=pref.matches, n=0, playing=false, token, chapter=0
+let side='left', marks=true, angle=-25
+const pad=i=>String(i).padStart(2,'0')
+const pressed=(id,on)=>$(id).setAttribute('aria-pressed',String(on))
+const clock=s=>'00:'+pad(Math.floor(s))
+function labels(){
+  pressed('quiet',reading)
+  $('watch').textContent=reading?'10 段讲解':'38 秒讲解'
+  $('play').textContent=reading?(chapter===F.cues.length-1?'回开头':'下一段'):playing?'暂停':n===F.frames-1?'重播':'播放'
+  $('next').hidden=reading
+}
+function show(frame){
+  const s=F.draw(ctx,models,frame)
+  n=s.n;chapter=s.i
+  $('caption').textContent=s.caption
+  $('film').setAttribute('aria-label',s.name+' · '+s.caption)
+  $('scrub').max=reading?F.cues.length-1:F.frames-1
+  $('scrub').value=reading?chapter:n
+  const time=clock(n===F.frames-1?38:n/F.fps)
+  $('clock').textContent=reading?(chapter+1)+' / 10 段':time+' / 00:38'
+  $('scrub').setAttribute('aria-valuetext',reading?'第 '+(chapter+1)+' 段，'+s.name:time+'，第 '+(n+1)+' 帧')
+  ;[...$('nav').children].forEach((b,i)=>b.setAttribute('aria-current',String(i===chapter)))
+  labels()
+}
+function pause(){playing=false;cancelAnimationFrame(token);labels()}
+function seek(i){pause();show(i)}
+function jump(i){i=Math.max(0,Math.min(i,9));seek(reading?F.stills[i]:F.cues[i][0])}
+function toggle(){
+  if(reading){jump((chapter+1)%10);return}
+  if(playing){pause();return}
+  if(n===F.frames-1)show(0)
+  playing=true;labels()
+  const start=performance.now(),base=n
+  function tick(now){
+    const next=base+Math.floor(Math.max(0,now-start)*F.fps/1000)
+    if(next!==n)show(next)
+    if(next>=F.frames)pause()
+    else token=requestAnimationFrame(tick)
+  }
+  token=requestAnimationFrame(tick)
+}
+function motion(flag){
+  pause()
+  if(flag&&document.activeElement===$('next'))$('play').focus()
+  reading=flag
+  show(n)
+}
+function mode(lab){
+  pause()
+  pressed('study',lab);pressed('watch',!lab)
+  $('movie').hidden=lab;$('lab').hidden=!lab;$('quiet').hidden=lab
+  if(lab)inspect()
+}
+$('watch').onclick=()=>mode(false)
+$('study').onclick=()=>mode(true)
+$('scrub').oninput=e=>seek(reading?F.stills[+e.target.value]:+e.target.value)
+$('play').onclick=toggle
+$('prev').onclick=()=>jump(chapter-1)
+$('next').onclick=()=>jump(chapter+1)
+$('quiet').onclick=()=>motion(!reading)
+pref.addEventListener('change',e=>motion(e.matches))
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
+document.addEventListener('keydown',e=>{
+  if($('movie').hidden||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.target.matches('input,summary'))return
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();jump(chapter+(e.key==='ArrowRight'?1:-1))}
+  if(e.code==='Space'&&!e.target.closest('button')){e.preventDefault();toggle()}
+})
+F.cues.forEach(([start,text,name],i)=>{
+  const b=document.createElement('button')
+  b.textContent=name
+  b.onclick=()=>jump(i)
+  $('nav').append(b)
+  const p=document.createElement('p'),a=document.createElement('button')
+  a.textContent=clock(start/F.fps)+(start%F.fps?'.5':'')
+  a.onclick=()=>{mode(false);jump(i);$('play').focus();$('film').scrollIntoView({block:'start'})}
+  p.append(a,text);$('timeline').append(p)
+})
+for(const [i,m] of models.entries()){
+  const article=document.createElement('article')
+  article.innerHTML='<header><b>'+F.names[i]+'</b><small>桥身 '+m.up+' · 夹角 '+m.angle+'°</small></header>'+
+    '<canvas role="img" width="600" height="404"></canvas><p></p><small></small>'
+  $('views').append(article)
+  const row=document.createElement('tr')
+  row.innerHTML='<th>'+F.names[i]+'</th>'+[m.up,m.angle+'°',m.triangles,m.open].map(v=>'<td>'+v+'</td>').join('')
+  $('metrics').append(row)
+}
+function inspect(){
+  const whole=side==='world'
+  for(const id of ['left','right','world'])pressed(id,id===side)
+  pressed('marks',marks)
+  $('marks').hidden=whole
+  $('angle').value=angle;$('degree').textContent=angle+'°'
+  $('front').textContent=whole?'正视':'前端'
+  $('rear').textContent=whole?'背视':'后端'
+  $('legend').textContent=whole?'固定 +Y 场景。金色为两个桥座，蓝色为拱顶石。':!marks?'仅显示导入三角形，标注已隐藏。':
+    angle%180===0?'前后轮廓在正投影中重合。红线为开口边，绿色为端面三角形。':
+    '红色实线标出近端开口，虚线透视远端开口。绿色显示端面的真实三角形。'
+  let info=[]
+  for(const [i,m] of models.entries()){
+    const card=$('views').children[i],canvas=card.querySelector('canvas'),c=canvas.getContext('2d')
+    c.fillStyle='#10283b';c.fillRect(0,0,600,404)
+    const view=BridgeScene.render(c,m,0,0,600,404,{mode:whole?'world':'seat',side:whole?'left':side,
+      az:angle,el:whole?18:(angle%180===0?0:13),mark:marks,zoom:whole?.94:(angle%180===0?2.06:1.07)})
+    const seat=view.seat
+    const story=whole?'全桥 '+m.triangles+' 个三角形 · '+m.open+' 条开口边':
+      '单座 '+seat.triangles.length+' 个三角形 · '+seat.boundary.length+' 条开口边'
+    const part=whole?'全桥':side==='left'?'左桥座':'右桥座'
+    const text=card.querySelector('p')
+    text.className=m.open?'bad':'ok';text.textContent=story
+    card.lastElementChild.textContent=whole?'场景向上 +Y':part+' · 前后端面各 '+seat.caps[0].triangles.length+' 个三角形'
+    canvas.setAttribute('aria-label',F.names[i]+'，'+part+'，'+story)
+    info.push(F.names[i]+'  '+seat.name)
+    for(const [j,cap] of seat.caps.entries()){
+      const prefix=j?'后端':'前端'
+      info.push(prefix+'   '+(cap.triangles.length?'三角形 '+cap.triangles.map(t=>t.join('·')).join('  '):
+        '开口边 '+BridgeAudit.segments(cap.polygon).map(e=>e.join('–')).join('  ')))
+    }
+    info.push('')
+  }
+  $('indices').textContent=info.join('\n')
+  $('indices').closest('details').hidden=whole
+}
+for(const id of ['left','right','world'])$(id).onclick=()=>{side=id;inspect()}
+$('angle').oninput=e=>{angle=Number(e.target.value);inspect()}
+$('marks').onclick=()=>{marks=!marks;inspect()}
+for(const [key,value] of Object.entries({front:0,rear:180,reset:-25}))$(key).onclick=()=>{angle=value;inspect()}
+$('scale').textContent='按 1 单位 = 1 m 读取，拱顶石沿桥厚方向为 '+models[2].depth.toFixed(2)+' m。转轴后中心 Y 为 '+models[2].height.toFixed(6)+' m。'
+$('src').textContent='Astra Project Lab 1.5.0 · Arch Studio 0.5.0\n'+input.revision+'\n'+JSON.stringify(input.hashes,null,2)
+show(reading?F.stills[0]:0)
+document.fonts.ready.then(()=>{if(!playing)show(n)})
+</script>
+</html>

@@ -79,7 +79,16 @@ def rss_deadline(description):
     return None
 
 
-def parse_rss(text):
+def edition(value):
+    """An explicit blank is unknown. Omission in a legacy feed is handled separately."""
+    if value is None or (isinstance(value, str) and not value.strip()):
+        return None
+    if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,39}", value.strip()):
+        raise ValueError("届次须为 1 至 40 个字母、数字或分隔符")
+    return value.strip()
+
+
+def parse_rss(text, *, with_edition=False):
     if re.search(r"<!DOCTYPE|<!ENTITY", text, re.I):
         raise ValueError("不接受 XML 文档类型或实体声明")
     channel = ET.fromstring(text).find("channel")
@@ -87,11 +96,15 @@ def parse_rss(text):
         raise ValueError("缺少 RSS channel")
     for item in channel.findall("item"):
         desc = item.findtext("description", "")
-        yield (item.findtext("title", ""), item.findtext("link", ""),
+        values = item.findall("edition")
+        if len(values) > 1:
+            raise ValueError("同一条目含多个届次")
+        row = (item.findtext("title", ""), item.findtext("link", ""),
                mode_of(re.split(r"·|\s+-\s+", desc)), rss_deadline(desc))
+        yield row + (edition(values[0].text),) if with_edition and values else row
 
 
-def parse_ics(text):
+def parse_ics(text, *, with_edition=False):
     # This calendar's DTSTART is an all-day deadline. Ignore exclusive DTEND and alarms.
     text = re.sub(r"\r?\n[ \t]", "", text).replace("\r\n", "\n")
     if not (text.startswith("BEGIN:VCALENDAR\n") and text.rstrip().endswith("END:VCALENDAR")):
@@ -103,6 +116,10 @@ def parse_ics(text):
         fields = {}
         for line in event.partition("\nBEGIN:VALARM")[0].splitlines():
             key, _, value = line.partition(":")
+            if key.upper() == "X-EDITION":
+                key = "X-EDITION"
+                if key in fields:
+                    raise ValueError("同一日历事件含多个届次")
             fields[key] = value
         title = fields.get("SUMMARY", "").removeprefix("Deadline: ")
         mode = mode_of(fields.get("DESCRIPTION", "").split(r"\n"))
@@ -112,7 +129,13 @@ def parse_ics(text):
                         if re.fullmatch(r"\d{8}", day) else None)
         except ValueError:
             deadline = None
-        yield title, fields.get("URL", ""), mode, deadline
+        row = (title, fields.get("URL", ""), mode, deadline)
+        yield row + (edition(fields["X-EDITION"]),) if with_edition and "X-EDITION" in fields else row
+
+
+def conflicting_dates(group):
+    dates = {r["deadline"] for r in group if r["deadline"]}
+    return len({d[:10] for d in dates}) > 1 or len({d for d in dates if "T" in d}) > 1
 
 
 def classify(rows, now):
@@ -124,18 +147,21 @@ def classify(rows, now):
             row.update(status="excluded", reason=why)
         elif not key:
             row.update(status="review", reason="缺少有效链接")
+        elif "edition" in row and not row["edition"]:
+            row.update(status="review", reason="来源缺届次，不合并，须人工核对",
+                       source_deadline=row["deadline"], deadline=None)
         else:
-            groups.setdefault(key, []).append(row)
+            groups.setdefault((key, row.get("edition")), []).append(row)
 
     for group in groups.values():
         # Choose the most specific representative but retain all conflicting evidence.
         primary = max(group, key=lambda r: len(r["deadline"] or ""))
-        dates = {r["deadline"] for r in group if r["deadline"]}
         for row in group:
             if row is not primary:
-                row.update(status="merged", reason=f"同一链接，归入 {primary['id']}", merged_into=primary["id"])
+                same = "同一链接、同届" if row.get("edition") else "同一链接"
+                row.update(status="merged", reason=f"{same}，归入 {primary['id']}", merged_into=primary["id"])
         stamp = primary["deadline"]
-        if len({d[:10] for d in dates}) > 1 or len({d for d in dates if "T" in d}) > 1:
+        if conflicting_dates(group):
             primary.update(status="review", reason="不同来源的截止时间冲突")
         elif not stamp:
             primary.update(status="review", reason="未找到可靠截止日期")
@@ -165,8 +191,8 @@ def read_notices(path):
     ids = set()
     for item in items:
         if (not isinstance(item, dict)
-                or item.keys() != {"id", "url", "issued", "stage", "action", "deadline"}
-                or any(not isinstance(v, str) for k, v in item.items() if k != "deadline")
+                or item.keys() - {"edition"} != {"id", "url", "issued", "stage", "action", "deadline"}
+                or any(not isinstance(v, str) for k, v in item.items() if k not in ("deadline", "edition"))
                 or not re.fullmatch(r"N[0-9]{2,6}", item["id"]) or item["id"] in ids
                 or item["stage"] not in STAGES or item["action"] not in ACTIONS
                 or item["issued"].endswith("-00:00")
@@ -176,6 +202,8 @@ def read_notices(path):
                 or (item["action"] == "withdraw" and item["deadline"] is not None)):
             raise ValueError("请检查公告编号、发布时间、阶段、动作和截止字段")
         ids.add(item["id"])
+        if "edition" in item:
+            item["edition"] = edition(item["edition"])
         item["time"] = instant(item.pop("issued"))
         item["key"] = link_key(item.pop("url"))
         if not item["key"]:
@@ -271,6 +299,52 @@ def apply_notices(group, notices, now):
         primary.update(status="keep", reason="报名时限内，参赛资格另核")
 
 
+def route_notices(rows, published, now):
+    """Bind by URL and exact edition. Missing scope is never a wildcard."""
+    titles = {}
+    scoped = {n["key"] for n in published if "edition" in n}
+    for row in rows:
+        key = row["_key"]
+        if key and row["mode"] == "online":
+            titles.setdefault(key, set()).add(row["title"])
+            if "edition" in row or len(titles[key]) > 1:
+                scoped.add(key)
+    for row in rows:
+        if row["_key"] in scoped:
+            row.setdefault("edition", None)
+    groups = classify(rows, now)
+    # Even identical titles may span editions. A URL-only notice cannot safely
+    # resolve incompatible or incomplete dates across several legacy sources.
+    ambiguous = {key for (key, tag), group in groups.items()
+                 if not tag and len(group) > 1 and
+                 (conflicting_dates(group) or any(not r["deadline"] for r in group))}
+    matched, pending, unresolved = {}, {}, []
+    for n in published:
+        key, tag = n["key"], n.get("edition")
+        if key not in titles:
+            raise ValueError("公告未匹配线上活动，请核对链接和届次")
+        if (key, tag) in groups and key not in ambiguous:
+            matched.setdefault((key, tag), []).append(n)
+            continue
+        # A named edition outside the feed cannot affect a different edition.
+        # An unscoped notice could concern any of them. Hold, don't apply it.
+        if not tag:
+            pending.setdefault(key, []).append(n["id"])
+        unresolved.append(dict(id=n["id"], edition=tag, issued=local(n["time"]),
+                               action=n["action"], stage=n["stage"], raw=n["deadline"],
+                               reason="未找到该届线上条目" if tag else "公告缺届次，未应用"))
+    for target, events in matched.items():
+        apply_notices(groups[target], events, now)
+    for (key, _), group in groups.items():
+        if key in pending:
+            for row in group:
+                if row["status"] != "merged":
+                    row.setdefault("source_deadline", row["deadline"])
+                    row.update(status="review", deadline=None,
+                               reason="、".join(pending[key]) + " 公告缺届次，不能判定影响范围")
+    return unresolved
+
+
 def report(directory=FIXTURES, at=REFERENCE, notices=None):
     now = instant(at)
     rows = []
@@ -280,21 +354,19 @@ def report(directory=FIXTURES, at=REFERENCE, notices=None):
         if len(data) > 2_000_000:
             raise ValueError("夹具过大")
         parse = parse_rss if fmt == "RSS" else parse_ics
-        for index, (title, url, mode, deadline) in enumerate(parse(data.decode("utf-8-sig")), 1):
+        for index, item in enumerate(parse(data.decode("utf-8-sig"), with_edition=True), 1):
+            title, url, mode, deadline, *tag = item
             title = "".join(c for c in " ".join(title.split()) if c.isprintable())[:100]
             rows.append(dict(id=f"{prefix}{index:02}", title=title or "未命名", source=source,
                              format=fmt, mode=mode, deadline=deadline, _key=link_key(url)))
-    groups = classify(rows, now)
-    if notices is not None:
-        published = {}
-        for notice in read_notices(notices):
-            if notice["time"] <= now:
-                if notice["key"] not in groups:
-                    raise ValueError("公告未匹配线上活动，请核对链接和届次")
-                published.setdefault(notice["key"], []).append(notice)
-        for key, events in published.items():
-            apply_notices(groups[key], events, now)
-    return {"now": now.astimezone(ZONE).isoformat(), "zone": ZONE.key, "rows": rows}
+            if tag:
+                rows[-1]["edition"] = tag[0]
+    published = [] if notices is None else [n for n in read_notices(notices) if n["time"] <= now]
+    unresolved = route_notices(rows, published, now)
+    result = {"now": local(now), "zone": ZONE.key, "rows": rows}
+    if unresolved:
+        result["unresolved_notices"] = unresolved
+    return result
 
 
 def main():
@@ -313,12 +385,18 @@ def main():
         return
     rows = result["rows"]
     print(f"墨尔本 {result['now']} · {len(rows)} 条原始线索")
+    for n in result.get("unresolved_notices", []):
+        print("未应用", n["id"], n["edition"] or "届次未知", STAGES[n["stage"]],
+              ACTIONS[n["action"]], n["issued"], "·", n["reason"])
     for status, label in LABELS.items():
         selected = [row for row in rows if row["status"] == status]
         print(f"\n{label} {len(selected)}")
         for row in sorted(selected, key=lambda r: r["deadline"] or "9999"):
+            title = row["title"]
+            if "edition" in row:
+                title += " [" + (row["edition"] or "届次未知") + "]"
             if "history" in row:
-                print(row["id"], row["title"], "报名", row["deadline"] or "待核",
+                print(row["id"], title, "报名", row["deadline"] or "待核",
                       "· 交稿", row["submission"] or ("待核" if any(
                           h["stage"] == "submission" for h in row["history"]) else "未提供"),
                       "·", row["reason"])
@@ -328,7 +406,7 @@ def main():
                           ("→ " + h["until"] + " 失效") if h["until"] else "· 最新证据",
                           h.get("problem") or "")
                 continue
-            print(row["id"], row["title"], row["source"], row["format"],
+            print(row["id"], title, row["source"], row["format"],
                   row["deadline"] or "日期未知", "·", row["reason"])
 
 

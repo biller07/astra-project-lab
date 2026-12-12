@@ -1,0 +1,13 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Hack Window//Offline Editions//ZH
+BEGIN:VEVENT
+UID:lantern08.events.example
+DTSTAMP:20261212T000000Z
+DTSTART;VALUE=DATE:20270107
+SUMMARY:Deadline: 灯影地图 · 第八届
+X-EDITION:R08
+DESCRIPTION:Online
+URL:https://events.example/lantern/
+END:VEVENT
+END:VCALENDAR

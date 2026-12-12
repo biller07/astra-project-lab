@@ -4,6 +4,8 @@
 
 **English.** Queue Clinic is a standalone offline simulator for asynchronous delivery failures. Open [index.html](index.html) locally, pick lost acknowledgement, malformed input or duplicate delivery, and play both strategies side by side. The timeline uses synthetic events. Counters describe this model only.
 
+**[进入写入中断面试题](commit.html)**　让同一条 M1 分别走早记、晚记和原子处理。先选三组最终业务提交次数，再看消费者中断后究竟留下了什么。The [crash drill](commit.html) separates business commits, deduplication markers and queue acknowledgements. Predict before replaying.
+
 ![确认丢失场景第六秒，左侧已写入两次，右侧跳过重复写入](preview.png)
 
 ## 直接运行
@@ -13,6 +15,32 @@
 1. 选择 **确认丢失**，点“播放对照”。橙色代表立即重试，绿色代表有限次退避和幂等检查。轨道上的 M1 标记当前或最近一次事件所处的阶段。
 2. 用“上一步”“下一步”或滑杆核对过程。键盘可聚焦滑杆后用方向键逐步查看。也可以展开“逐步记录”直接选行。
 3. 点“看结局”查看最后一个事件。“重置”返回起点。下方七项统计始终是完整观察窗口的结果，上方两侧计数跟随播放进度。
+
+## 写入中断 · 两分钟对照
+
+从首页右上角点“写入中断面试题”，也可以直接打开 [commit.html](commit.html)。新练习按逻辑步骤推进，首页三个场景仍按模拟秒推进。
+
+1. 选择 **两步之间**。三组各自处理同一条合成消息 M1，读到去重标记就跳过写入。比较哪一步先做。暂存内容还没有提交。
+2. 分别预测最终业务提交次数。用 Tab 进入一组，空格或方向键选择，再点“锁定预测，开始回放”。预测只在本次页面中使用。
+3. 点“看中断”，核对各组留下的业务、标记与确认。再用“下一步”走过超时、重投、查标记，直到队列确认。也可播放、暂停或用滑杆方向键逐帧核对。
+4. 到结局后先口述 45 秒，再展开思路。改选 **确认前** 或 **不中断** 做对照，切换时会清空选择。
+
+**口述题**　如果三组最后都收到一次确认，怎样判断漏写或重复写入？请用具体的中断位置、重投时看到的标记和提交编号解释。最后补充一个原子处理无法直接覆盖的外部效果。
+
+首轮预测完成后，可查阅 [故障位置与逐步证据](MODEL.md)。网页只模拟一次中断，未调用真实队列或数据库。
+
+## 用 SQLite 复核中断现场
+
+做完预测后，在本目录用 Python 3.9+ 运行 [sqlite_check.py](sqlite_check.py)。第一条命令独立运行九组实验。第二条再用 Node.js 读取[网页引擎的九份日志](commit-traces.cjs)，核对中断和确认处的提交编号、标记及重投查询结果。
+
+```sh
+python3 -B sqlite_check.py
+node commit-traces.cjs | python3 -B sqlite_check.py --compare
+```
+
+先在输出中找 `late/between`。第一次退出后，`first.writes` 已有 W1，`marked` 仍为 false。重投查不到标记，`retry` 为 miss，`final.writes` 多出 W2。换成 `early/between`，标记留在库里，业务却一行也没写。最后看 `atomic/between`，中断后两者都没留下，重投后只有 W1。
+
+每组使用一个新临时目录和 SQLite 文件，每次处理都启动独立的 Python 子进程。只让实验子进程在预定位置突然退出，再重开数据库读取结果。程序结束时自动清理临时目录。原子组会在提交前用第二个连接确认两行都还不可见。此处只检验顺序消费、单条消息和同库事务。队列投递与确认仍由程序模拟，未测试并发、机器掉电或外部系统。
 
 ## 复现实验
 
@@ -100,18 +128,22 @@
 
 ## 离线复验
 
-从本目录运行，核心测试仅使用 Node.js 内置模块，开发验证使用 Node.js 24。最后一条只在已有 Playwright 与本机 Chrome 时运行。
+从本目录运行，核心测试仅使用 Node.js 内置模块，开发验证使用 Node.js 24。最后两条只在已有 Playwright 与本机 Chrome 时运行。
 
 ```sh
 node --test test.cjs timeline.test.cjs ack-log.test.cjs poison-log.test.cjs receipt-log.test.cjs
+node --test commit.test.cjs
 node -e "const q=require('./engine.js'); for(const s of ['timeout','poison','duplicate']) console.table([q.run(s,false).stats,q.run(s,true).stats])"
 node smoke.cjs
+node commit-smoke.cjs
 ```
 
 [模拟器](engine.js)生成事件与独立计数快照。[时间线](timeline.js)按模拟秒和同秒内的事件顺序对齐。同一秒可以有多步，空档会跳过，播放速度只影响阅读节奏。[浏览器检查](smoke.cjs)核对四档宽度、三种场景的逐帧状态和操作按钮，加 `--preview` 可更新预览图。
 
+[中断模型](commit.js) 独立运行，[单元测试](commit.test.cjs) 核对三种策略与三种中断设置，[页面检查](commit-smoke.cjs) 覆盖预测、焦点、回放、复位及每一帧的三项状态。两套模型无跨项目运行依赖。
+
 ## 边界
 
-原创单消费者串行内存模型，所有时间和故障均为教学设定。假定业务写入与幂等标记一起生效。本版未验证真实服务、并发、持久化、故障重启或死信重放，无法据此保证生产系统恰好执行一次。完整的计数定义和观察窗口见 [模型说明](MODEL.md)。
+原创单消费者串行内存模型，所有时间和故障均为教学设定。首页修正策略假定业务写入与幂等标记一起生效。中断题单独比较拆分写入和共同提交。未验证真实服务、并发、落盘恢复或死信重放，无法据此保证生产系统恰好执行一次。完整的计数定义和观察窗口见 [模型说明](MODEL.md)。
 
 [版本记录](CHANGELOG.md) · [MIT 许可](LICENSE)

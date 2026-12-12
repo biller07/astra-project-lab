@@ -251,3 +251,38 @@ REPLAY.forEach((snapshot, i) => {
   btn.onclick = () => showFrame(i);
 });
 showFrame(0);
+
+// Keep the edition comparison independent of the eleven original feed rows.
+function showEdition(index) {
+  const snapshot = EDITIONS[index];
+  [...$("edition-options").children].forEach((btn, i) => btn.setAttribute("aria-pressed", String(i === index)));
+  const ambiguous = snapshot.unresolved_notices?.[0];
+  const cards = $("edition-cards");
+  cards.replaceChildren();
+  const main = snapshot.rows.filter(r => !r.merged_into).sort((a, b) => a.edition.localeCompare(b.edition));
+  const affected = main.find(r => r.history?.some(h => h.issued === snapshot.now));
+  const notice = ambiguous || affected.history.find(h => h.issued === snapshot.now);
+  $("edition-notice").textContent = "墨尔本 " + timestamp(snapshot.now) + "　·　" + notice.id + " " +
+    (affected?.edition || "届次未知") + " " + stageName[notice.stage] + actionName[notice.action];
+  for (const row of main) {
+    const card = add(cards, "article", "");
+    paint(card, row.status);
+    add(card, "b", groups[row.status][0]);
+    add(card, "strong", row.edition + " · " + row.title);
+    add(card, "p", row.deadline ? "报名截止　" + timestamp(row.deadline) : row.reason);
+    const ids = snapshot.rows.filter(s => s.id === row.id || s.merged_into === row.id).map(s => s.id);
+    const notices = (row.history || []).filter(h => h.issued).map(h => h.id);
+    add(card, "small", "来源 " + ids.join("、") + "　·　" +
+      (notices.length ? "已应用 " + notices.join("、") : "未应用公告"));
+  }
+  $("edition-conclusion").textContent = ambiguous
+    ? "无法确认撤回范围。两届都要复核，不把旧日期当作可报名依据。"
+    : notice.action === "extend" ? "第八届的延期只改第八届。第七届仍保留撤回记录。"
+    : "第七届撤回。第八届的 RSS 与日历仍可相互印证，原截止时间不变。";
+}
+
+["标明第七届", "缺少届次", "第八届延期"].forEach((label, i) => {
+  const button = add($("edition-options"), "button", label);
+  button.onclick = () => showEdition(i);
+});
+showEdition(0);

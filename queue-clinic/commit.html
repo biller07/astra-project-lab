@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Queue Clinic · 写入中断面试题</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="commit.css">
+  <script defer src="commit.js"></script>
+  <script defer src="commit-page.js"></script>
+</head>
+<body>
+<header class="wrap">
+  <a href="index.html" class="brand">← Queue Clinic</a>
+  <span class="offline"><i></i>离线实验 · M1</span>
+</header>
+<main class="wrap">
+  <div class="heading">
+    <p class="eyebrow">ASYNC LAB　/　04　·　面试演练</p>
+    <h1>写入后中断，重投会怎样？</h1>
+    <p>三组各自从空状态处理同一条 M1。每次先查去重标记，命中就跳过业务。队列确认单独发送。</p>
+  </div>
+  <div id="faults" role="group" aria-label="首次处理的中断位置">
+    <button data-fault="between" aria-pressed="true">两步之间</button>
+    <button data-fault="beforeAck" aria-pressed="false">确认前</button>
+    <button data-fault="none" aria-pressed="false">不中断</button>
+  </div>
+  <p id="premise" role="status"></p>
+  <noscript>需要启用本地 JavaScript 才能运行模拟。</noscript>
+
+  <section class="lab" id="predict" aria-labelledby="task">
+    <div class="panel-title">
+      <h2 id="task" tabindex="-1">先预测每组最终提交几次业务</h2>
+      <span>仅本页临时使用</span>
+    </div>
+    <div id="choices"></div>
+    <div class="actions">
+      <p id="hint" role="status"></p>
+      <button class="primary" id="reveal" disabled>锁定预测，开始回放 →</button>
+    </div>
+  </section>
+
+  <section class="lab" id="replay" aria-labelledby="step" hidden>
+    <div class="panel-title">
+      <h2 id="step" tabindex="-1"></h2>
+      <button id="reset">重新预测</button>
+    </div>
+    <div class="dashboard">
+      <div id="readout" aria-live="polite" aria-atomic="true"></div>
+      <div class="player">
+        <div class="buttons">
+          <button id="play">播放</button>
+          <button id="prev">上一步</button>
+          <button id="next">下一步</button>
+          <button id="cut">看中断</button>
+          <button id="end">看结局</button>
+        </div>
+        <div class="slider">
+          <output id="count" for="cursor"></output>
+          <input id="cursor" type="range" min="0" step="1" value="0" autocomplete="off" aria-label="同步回放步骤">
+        </div>
+      </div>
+    </div>
+    <p id="explain"></p>
+    <div id="conclusion" hidden>
+      <h3>45 秒口述练习</h3>
+      <p id="question"></p>
+      <details id="review">
+        <summary>说完再看对照思路</summary>
+        <p id="reason"></p>
+        <p>如果业务效果发生在另一个系统，同一事务能覆盖它吗？先说明提交边界，再说需要对方提供什么去重或核对能力。</p>
+      </details>
+    </div>
+  </section>
+  <details class="notes">
+    <summary>模型边界与操作提示</summary>
+    <p>这是合成消息的串行内存推演。中断只发生在首次处理，已提交的内容在本轮保留，暂存内容丢弃。超时只重投一次，第二次处理不会再中断。原子组假定业务和标记能在同一事务内生效。确认始终在事务外。</p>
+    <p>W1、W2 是每组独立编号的模拟提交。横向对齐的是逻辑步骤，不表示物理时间。实验不检验真实数据库、跨服务写入、并发、故障概率或个人经历。</p>
+    <p>用 Tab 切换控件，方向键选择预测或逐步回看，Home 和 End 可在滑杆上跳到首尾。切换中断位置会清空预测。不联网、不录音、不保存答案。</p>
+  </details>
+</main>
+<footer class="wrap" lang="en">Queue Clinic　/　Replay a consumer crash before acknowledgement. Synthetic input only.</footer>
+</body>
+</html>

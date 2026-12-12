@@ -38,6 +38,16 @@ def replay(base):
     return sorted(frames, key=lambda f: hw.instant(f["now"]))
 
 
+def edition_demo():
+    """Independent counterfactuals. Never splice these rows into the nine checkpoints."""
+    root = hw.FIXTURES / "editions"
+    notices = root / "notices.json"
+    first, second = hw.read_notices(notices)
+    return [hw.report(root, hw.local(n["time"]), path) for n, path in (
+        (first, notices), (first, root / "unscoped.json"), (second, notices)
+    )]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="verify without writing")
@@ -45,13 +55,14 @@ def main():
     base = hw.report()
     payload = json.dumps(base, ensure_ascii=False, indent=2)
     frames = json.dumps(replay(base), ensure_ascii=False, separators=(",", ":"))
+    editions = json.dumps(edition_demo(), ensure_ascii=False, separators=(",", ":"))
     expected = ("// Derived from synthetic fixtures by build_demo.py.\nconst DATA = " + payload
-                + ";\nconst REPLAY = " + frames + ";\n")
+                + ";\nconst REPLAY = " + frames + ";\nconst EDITIONS = " + editions + ";\n")
     target = ROOT / "report.js"
     if args.check:
         if not target.exists() or target.read_text(encoding="utf-8") != expected:
             sys.exit("Report is stale. Run python3 -B build_demo.py")
-        print("OK · report.js matches the offline CLI and notice timeline")
+        print("OK · report.js matches the offline CLI, notice timeline and edition comparison")
     else:
         target.write_text(expected, encoding="utf-8")
         print("Built report.js")
