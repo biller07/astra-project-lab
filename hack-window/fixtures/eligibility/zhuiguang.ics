@@ -1,0 +1,13 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Hack Window//Offline Eligibility//ZH
+BEGIN:VEVENT
+UID:mist.practice.example
+DTSTAMP:20261212T000000Z
+DTSTART;VALUE=DATE:20261217
+SUMMARY:Deadline: 薄雾书签
+X-EDITION:R01
+DESCRIPTION:Online
+URL:https://practice.example/mist/
+END:VEVENT
+END:VCALENDAR

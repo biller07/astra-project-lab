@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="一张旧 PNG，怎样恢复成可转动的牡丹瓷？ Watch a saved peony turn again in this offline film and interactive demo.">
+<title>一张花卡，还能转吗？ · Pocket Peony</title>
+<style>
+*{box-sizing:border-box}
+html{background:#091f21;color:#fff4db;font:17px/1.6 "PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+body{margin:0;background:radial-gradient(ellipse at 75% top,#1f4741,transparent 66%);min-height:100vh}
+main{width:min(1160px,92%);margin:auto;padding:25px 0}
+header,footer,nav{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+header,footer{justify-content:space-between}
+header{letter-spacing:.13em;font:600 17px Georgia,serif;color:#ebca91;padding-bottom:22px;border-bottom:1px solid #76968766}
+h1{font:700 clamp(29px,3.25vw,48px)/1.22 "Songti SC","STSong",Georgia,serif;margin:14px 0}
+h1 span{display:block;color:#ace5d2;font-size:.62em;margin-top:12px;font-weight:500}
+h2{font-size:1.15rem;color:#e9cc98;margin:.6em 0 .3em}
+section{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(270px,1fr);gap:4%;margin:30px 0;align-items:center}
+video{width:100%;height:auto;aspect-ratio:16/9;display:block;border-radius:12px;outline:1px solid #76968780;background:#0b2425}
+p{margin:.5em 0}
+nav{margin-top:20px;gap:9px}
+a{display:inline-flex;align-items:center;color:#ade5d2;min-height:44px;text-underline-offset:4px}
+.primary{justify-content:center;border-radius:8px;background:#f1ce93;color:#123331;font-weight:650;padding:10px 19px;text-decoration:none}
+a:hover{color:#fff}.primary:hover{background:#a7e6d3;color:#143534}
+a:focus-visible,summary:focus-visible,video:focus-visible{outline:3px solid #ffdd93;outline-offset:4px}
+small,p[lang=en],footer,details{color:#c3d7d0;font-size:.92rem;letter-spacing:0}
+small{font-family:system-ui,sans-serif;color:#ebca91}
+aside{background:#133531;border-left:3px solid #eac88a;padding:16px 22px}
+aside p{margin:.25em 0}
+details{margin:18px 0}
+summary{cursor:pointer;min-height:44px;padding:9px 0;color:#eccd95}
+li{margin:.6em 0}
+footer{border-top:1px solid #76968766;padding:8px 0}
+@media(max-width:900px){section{grid-template-columns:1fr;gap:18px;margin:16px 0}main{max-width:720px}header{padding-bottom:14px}h1{margin-top:0}nav{margin:12px 0 2px}}
+@media(max-width:500px){html{font-size:16px}main{padding:16px 0}aside{padding:12px}footer,header{gap:6px}nav a.primary{flex-basis:100%}nav{justify-content:space-between}}
+</style>
+<main>
+  <header><span lang="en">POCKET PEONY</span><small>42 秒 · 无声 · 简体中文字幕</small></header>
+  <section>
+    <video controls playsinline preload="metadata" poster="cover.png" src="peony.mp4" aria-label="牡丹瓷观赏卡演示 / Pocket Peony film" aria-describedby="summary"></video>
+    <div>
+      <h1>一张花卡，还能转吗？<span lang="en">Can a saved peony turn again?</span></h1>
+      <p id="summary">旧版把观赏角度存进 PNG。新版读回同一张卡，先预览，再决定是否换掉眼前这朵花。</p>
+      <p lang="en">A PNG saved in 1.1.0 can restore a 3D view in 1.2.0. Preview it, cancel or apply, then turn the flower. Silent film with Chinese captions.</p>
+      <nav aria-label="观看与下载">
+        <a class="primary" href="peony.html">亲手试一试 · Try it</a>
+        <a href="peony.mp4" download>下载 MP4</a>
+        <a href="peony.zh-Hans.vtt" download>字幕 VTT</a>
+      </nav>
+    </div>
+  </section>
+  <aside>
+    <p>试试「分层」原卡。点「预览原卡」和「应用视角」，再按一次 ←。方位变了，仰角仍为 0.065 弧度，约 3.72°。</p>
+    <p lang="en">In the demo choose 亲手试一试 (Try it), 分层 (Layers), 预览原卡 (Preview), then 应用视角 (Apply). Press ← once. The azimuth changes while the elevation stays at 0.065 radians.</p>
+  </aside>
+  <details lang="en">
+    <summary>English transcript · 42 seconds</summary>
+    <ol>
+      <li>00:00 · If you save a peony card today, can you still turn the flower later?</li>
+      <li>00:04 · The 1.1.0 web app could save a view to a PNG but could not read it back.</li>
+      <li>00:08 · Choose the original card in the 1.2.0 tour to preview it locally.</li>
+      <li>00:12 · Press Escape. The pink flower stays at exactly the same angle.</li>
+      <li>00:16 · Choose the same card again and apply its view. The celadon flower returns.</li>
+      <li>00:20 · Press the left arrow eight times. The petals turn while the elevation stays at 46°.</li>
+      <li>00:25 · Try the separated layers. This card was saved below the tour slider’s lower limit.</li>
+      <li>00:30 · Before the 1.2.0 release, a test caught the left arrow raising the elevation to 4°.</li>
+      <li>00:35 · Press left in the released version. Only the azimuth changes. Elevation stays at 0.065 radians.</li>
+      <li>00:39 · Keep the original PNG to resume viewing from this angle.</li>
+    </ol>
+  </details>
+  <p>画面用原作三维模型重绘。4° 的反例源于发布前测试，1.2.0 正式版已修复。</p>
+  <p lang="en">Rendered from the original 3D model. The 4° view illustrates a pre-release issue fixed before 1.2.0 shipped.</p>
+  <footer><span>Pocket Peony · Astra Project Lab</span><a href="LICENSE">MIT License</a><a href="README.md">使用与重建 · Guide</a></footer>
+</main>
+</html>

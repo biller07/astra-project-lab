@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel>
+  <title>云帆 · 虚构条件练习</title>
+  <item>
+    <title>灯塔拼图</title>
+    <link>https://practice.example/light</link>
+    <edition>R01</edition>
+    <description>Online · Registration closes 13 Dec 2026 04:00:00 GMT</description>
+  </item>
+  <item>
+    <title>木纹剧场</title>
+    <link>https://practice.example/wood</link>
+    <edition>R01</edition>
+    <description>Online · Registration closes 14 Dec 2026 04:00:00 GMT</description>
+  </item>
+  <item>
+    <title>风筝手册</title>
+    <link>https://practice.example/kite</link>
+    <edition>R01</edition>
+    <description>Online · Registration closes 15 Dec 2026 04:00:00 GMT</description>
+  </item>
+</channel></rss>

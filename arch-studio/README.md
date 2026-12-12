@@ -1,10 +1,27 @@
 # 斗拱之外 · Arch Studio
 
-把一座单孔石拱桥拆开，再看看正中的橙色拱顶石如何合拢。打开 [index.html](index.html) 即可离线操作。保留同目录的 CSS 和五个 JS 文件，无需安装、构建、账号或服务器。
+从两侧桥座开始，[逐对装入拱石](pairs.html)，最后补上橙色拱顶石。也可以打开[整桥演示](index.html)旋转、分解和导出模型。两页均可离线使用，保留同目录的 HTML、CSS 和 JS 文件即可，无需安装、构建、账号或服务器。
 
 **Arch Studio** is a small offline 3D classroom tool for exploring a circular masonry arch. Open `index.html`, change the span, rise and number of blocks, then rotate the model. Select 分解 (Explode) and 播放装配 (Play assembly) to see how the keystone fits. 导出 (Export) saves the current SVG view or 3D OBJ parts. For triangle imports choose Z 向上 or Y 向上 to match the destination. Set one unit to one metre and avoid a second axis conversion. Use 45% 示例 for a repeatable checkpoint. Reduced motion switches playback to manual steps. Choose 判断练习 (Practice) for five shuffled samples. Compare measurements, make a choice and press 提交判断 (Submit) to reveal the explanation. Choose OBJ 检查 (Inspect OBJ) to compare the exported mesh with four deliberately damaged copies. The geometry is illustrative and has no engineering validation.
 
-![相同参数和视角下的分解、45% 示例和合拢，橙色为拱顶石](assembly.svg)
+Open [Pair by pair](pairs.html) for a hands-on lesson. Place one mirrored pair at a time, compare the central gap with the inner chord of the keystone, then insert it separately. Change the odd block count to start again. The original studio tab keeps its complete model for export.
+
+## 只剩一块时，缺口有多宽？
+
+1. 在整桥页点 **45% 示例 → 逐对装配**。新标签页带入跨径 12 m、拱高 4 m 和 13 块分段。开始时只有两侧桥台的六件实体，虚线勾出空位。桥台不计入拱圈。
+2. 按三次 **放入**。从左数，先放 01 和 13 号，再放 02 和 12 号，第三对是 03 和 11 号。此时已放 6 块，还剩 7 块。切换正视、轴测，红线的读数都为 7.693 m。
+3. 放完六对后停一下。跨中的缺口只容一块，内缘宽 1.174 m，外缘宽 1.380 m。按 **放入拱顶石** 才会合拢。点 **撤回一步** 可以再看这条接缝。
+4. 改为 7 块或 23 块，分别从头放 3 对或 11 对，再放 1 块。切换分段保留跨径、拱高和观察方向，清空已放的拱石。**从头开始** 保留当前分段。刷新会重新读取打开页面时的参数。
+
+![同一视角下从桥座开始，放三对、放六对、最后合拢的四个状态](pairs.svg)
+
+**读数**　正视图里，红线连接当前两端等高的内缘端点，量的是直线距离。轴测图会缩短投影，读数由三维模型端点计算。临近合拢，红线就是拱顶石的内弦。数值按米显示到小数点后三位，仅供观察几何关系。
+
+**键盘**　用 Tab 或 Shift + Tab 在分段、视角和操作按钮间移动。在原生分段菜单里选择奇数，确认后从桥台开始。Enter 或空格每次放一对，最后一对就位后焦点转到拱顶石按钮。合拢后焦点移至讲解标题，再按 Tab 可撤回。全程无自动播放。
+
+**整桥导出**　主页面的播放在打开附页时暂停。切回原标签页，可继续播放或按原姿态导出整桥。附页只演示构件顺序，调整分段不会回写，不导出缺件模型。单独打开附页时，顶部链接可进入默认整桥示例。
+
+![相同参数和视角下的整桥分解、45% 示例和合拢，橙色为拱顶石](assembly.svg)
 
 ## 导出后，桥座端面还在吗？
 
@@ -131,11 +148,13 @@ node precision.cjs --stdin < arch-12m-13pcs-45pct.obj
 
 ```sh
 node test.cjs
+node pairs-demo.cjs
 node comparison.cjs
 node mesh-demo.cjs
 node test.cjs
 ```
 
+- [pairs.test.cjs](pairs.test.cjs) 遍历 6 组跨径与拱高、9 种奇数分段的每一步，核对左右镜像、接缝、内弦、实际显示的实体与空位、撤回、重来及合拢后的投影。单独运行 `node pairs.test.cjs` 即可。[pairs-demo.cjs](pairs-demo.cjs) 用相同的装配操作重建并覆盖 `pairs.svg`。
 - [mesh.test.cjs](mesh.test.cjs) 检查 540 对三角面导出的封闭性、绕序和旋转还原，以及 540 份原版导出文本及其 2160 份故障副本，另测整件内外翻转、循环移位、缺面、跨对象索引与无效数值。[mesh-demo.cjs](mesh-demo.cjs) 从同一份导出生成并覆盖 `mesh-cases.svg`。
 - [geometry.test.cjs](geometry.test.cjs) 验证圆弧、共享接缝、封闭性、面朝向、刚体位移、采样姿态下的分离关系及 OBJ 回读。
 - [view.test.cjs](view.test.cjs) 检查投影边界、侧视时前后底座遮挡、标签和对比图一致性。[comparison.cjs](comparison.cjs) 按默认参数重建本目录的 `assembly.svg`，会覆盖同名生成文件。
@@ -149,4 +168,4 @@ node test.cjs
 
 这是原创的参数化几何示意。支撑尺寸、构件比例、颜色和装配轨迹为教学设定。未建模道路、临时支架、材料、受力或实际施工次序，不能用于工程设计、结构计算或施工。未做手机真机触控或读屏器验证。
 
-版本 0.5.0 · [变更记录](CHANGELOG.md) · [MIT](LICENSE)
+版本 0.6.0 · [变更记录](CHANGELOG.md) · [MIT](LICENSE)

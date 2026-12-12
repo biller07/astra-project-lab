@@ -212,8 +212,11 @@ dialog .caution{margin-top:16px;color:#873717}
   #diagnose{width:100%;margin-top:8px;min-height:44px}
 }
 
-/* Practice uses a separate dialog. A selected answer has the same style for every case. */
+/* Lesson opens independently. The studio keeps the complete export model. */
 .tools{display:flex;flex-wrap:wrap;gap:8px}
+#pairsLink{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;background:#174843;color:white;text-decoration:none;padding:0 12px;font-size:14px;font-weight:550;border-radius:9px}
+#pairsLink:hover{background:#25625b}
+/* Practice uses a separate dialog. A selected answer has the same style for every case. */
 #practice{padding:0 12px;color:var(--teal);background:#e3f0e9}
 #practice:hover{background:#d7e8df}
 #practiceDialog{width:min(94vw,780px);max-width:94vw;max-height:92svh;overflow:auto;overscroll-behavior:contain}
@@ -252,6 +255,7 @@ dialog .caution{margin-top:16px;color:#873717}
 @media(max-width:700px),(min-width:801px) and (max-width:1040px){
   .lesson{display:block}
   .tools{margin-top:10px;display:grid;grid-template-columns:1fr 1fr}
+  #pairsLink{grid-column:1/-1}
   .tools #diagnose,.tools #practice{margin:0;width:100%;min-height:44px;padding:0 5px}
 }
 @media(max-width:670px){

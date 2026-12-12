@@ -38,6 +38,7 @@
     put('radius',m.radius.toFixed(2)+' m')
     put('angle',(m.halfAngle*360/Math.PI).toFixed(1)+'°')
     put('exportCheck',`按米导入 · 共 ${m.parts.length} 件。拱顶石厚 ${Number(m.depth.toFixed(3))} m。向上轴与导出一致时，无需转轴。`)
+    $('pairsLink').href = 'pairs.html?span='+span+'&rise='+rise+'&count='+count
     for (const [id,[x,y]] of Object.entries(presets)) pressed(id,yaw===x && pitch===y)
     pressed('before',explode===1)
     pressed('after',explode===0)
@@ -171,6 +172,7 @@
   }
   $('reset').addEventListener('click',() => restore(0))
   $('sample').addEventListener('click',() => restore(45))
+  $('pairsLink').addEventListener('click',freezeDisplay)
   $('help').addEventListener('click',() => $('manual').showModal())
   const menu = $('exports')
   // Don't leave a previous axis confirmation on screen over a new choice.

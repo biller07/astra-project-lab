@@ -1,12 +1,12 @@
 # Astra Project Lab · 十个可复现实验
 
-[在线体验](https://biller07.github.io/astra-project-lab/) · [38 秒桥座短片](showcase/v8/bridge.mp4) · [三维核对](showcase/v8/bridge.html) · [38 秒路线短片](showcase/v6/routes.mp4) · [逐轮试跑](showcase/v6/routes.html) · [先猜再验证 · 3 题](showcase/v3/v3-replay.html#predict) · [30 秒短片](showcase/v3/v3-replay.mp4) · [逐帧对比](showcase/v3/v3-replay.html) · [首版短片](showcase/build-notes.mp4) · [本地入口](index.html) · [English](#english)
+[在线体验](https://biller07.github.io/astra-project-lab/) · [42 秒牡丹瓷短片](showcase/v10/peony.mp4) · [读回观赏卡](showcase/v10/peony.html) · [38 秒桥座短片](showcase/v8/bridge.mp4) · [三维核对](showcase/v8/bridge.html) · [38 秒路线短片](showcase/v6/routes.mp4) · [逐轮试跑](showcase/v6/routes.html) · [先猜再验证 · 3 题](showcase/v3/v3-replay.html#predict) · [30 秒短片](showcase/v3/v3-replay.mp4) · [逐帧对比](showcase/v3/v3-replay.html) · [首版短片](showcase/build-notes.mp4) · [本地入口](index.html) · [English](#english)
 
 一次重试会不会重复写入？两份大小一样的文件，如何找出改动？最短的路线一定代价最低吗？这里把五组问题做成十个可以自己验证的项目。
 
-[![左桥座的五边形开口与轮廓](showcase/v8/cover.png)](https://biller07.github.io/astra-project-lab/showcase/v8/bridge.html)
+[![一张花卡，还能转吗？青瓷绿牡丹的六层花瓣](showcase/v10/cover.png)](https://biller07.github.io/astra-project-lab/showcase/v10/peony.html)
 
-**快速开始**　下载解压本仓库，在桌面浏览器打开根目录的 `index.html`。八个独立工具可以离线打开。ClipLoom 和 Pocket Peony 各有自己的仓库和发布包，点对应链接前往 GitHub。四支短片分别为 38 秒、38 秒、30 秒和 28 秒，均为无声 MP4，自带中文解说文字。
+**快速开始**　下载解压本仓库，在桌面浏览器打开根目录的 `index.html`。八个独立工具可以离线打开。ClipLoom 和 Pocket Peony 各有自己的仓库和发布包，点对应链接前往 GitHub。五支短片分别为 42 秒、38 秒、38 秒、30 秒和 28 秒，均为无声 MP4，自带中文解说文字。
 
 | 项目 | 动手试一遍 | 可以检查的结果 |
 |---|---|---|
@@ -20,6 +20,12 @@
 | 08 [Queue Clinic](queue-clinic/) | 让第一个确认丢失，步进到重试 | 观察写入次数、重投和确认时间 |
 | 09 [Trace Studio](trace-studio/) | 导入两版样本，导出 SVG 回放 | 排除失败项，检查同名用例是否配对 |
 | 10 [Route Race](route-race/) | 在加权网格下比较三种路径搜索 | 同时观察步数、总代价与访问节点 |
+
+## 1.8.0 一张花卡，还能转吗？
+
+- [牡丹瓷观赏卡](showcase/v10/peony.html)　点「亲手试一试」，选分层卡，预览后按 Esc。再预览，应用视角后按一次 ←。方位变了，仰角仍是 0.065 弧度。1.1.0 的网页只能保存，1.2.0 能读回原卡。[影片](showcase/v10/peony.mp4)第 30 秒的 4° 重现的是发布前测试发现的问题。画面由几何模型重绘。可下载[中文字幕](showcase/v10/peony.zh-Hans.vtt)或查看[复验与重建步骤](showcase/v10/README.md)。
+- [拱桥逐对装配](arch-studio/pairs.html)　把左右两块拱石一起放入。默认模型放完六对，还剩 1.174 米的内缘缺口。切换视角，观察红线长度和实际读数，最后放入拱顶石。仅作几何示意。
+- [参赛条件练习](hack-window/eligibility.html)　六份合成公告中，原日程与加入延期后各有五场仍在报名时限内。核对是哪两场换了位置，再找出时间、费用与代理要求相互独立的证据。按条款名回看，再按 Tab 和 Enter 返回原引用。练习不连接报名网站。
 
 ## 1.7.0 换个人，能复现吗？
 
@@ -74,7 +80,7 @@
 
 ## 验证及演示数据
 
-用支持 IANA 时区的 Python 3.10+ 及 Node.js 22+，运行 `python3 -B check.py` 检查八个目录的离线测试、网页引用和跨项目数据。运行 `node --test showcase/v3/*.test.cjs showcase/v6/*.test.cjs showcase/v8/*.test.cjs` 检查视频和交互版。另装 Playwright 和桌面 Chrome 后可运行 `node gallery-smoke.cjs`，测试三种视口、筛选、短片播放、OBJ 下载及跨页面回放。各项目的使用说明列出具体测试边界。
+用支持 IANA 时区的 Python 3.10+ 及 Node.js 22+，运行 `python3 -B check.py` 检查八个目录的离线测试、网页引用和跨项目数据。运行 `node --test showcase/v3/*.test.cjs showcase/v6/*.test.cjs showcase/v8/*.test.cjs` 检查早期短片和交互版。新版短片见[独立复验说明](showcase/v10/README.md)。另装 Playwright 和桌面 Chrome 后可运行 `node gallery-smoke.cjs`，测试三种视口、筛选、短片播放、OBJ 下载及跨页面回放。各项目的使用说明列出具体测试边界。
 
 要单独复核两组工具的衔接，运行 `node --test integration.test.cjs`。测试会重新生成队列模拟日志并逐字节对照面试题，还会从 Route Race 生成 4 种地图预设与 4 个种子组合的回放，交给 Trace Studio 独立复算。另测不可达和手工编辑的地图。预设可能忽略种子，16 组输入不代表 16 张不同地图。另有 108 份预先固定的地图，逐一在两端核对六次搜索的路径代价、步数、访问和扩展节点数。队列排错题还会将三组模拟提交与当前内容交给 Receipt Lens 核对。测试只使用本地合成数据。
 
@@ -84,8 +90,10 @@
 
 ## English
 
+[Turn a saved peony](showcase/v10/index.html) with two synthetic cards from Pocket Peony 1.1.0. Compare a cancelled preview with an applied view, then rotate the model. You can also [assemble an arch in pairs](arch-studio/pairs.html) or [check six fictional competition notices](hack-window/eligibility.html) against their original terms.
+
 Try the [bilingual timeout exercise](interview-replay/remote.html#en). Read the local log, choose a retry policy, then compare two remote histories and their receipts.
 
-Ten small projects, five pairs of engineering questions. Download and extract this repository, then open `index.html`. Eight browser demos work locally. The two separately released projects are linked above. Try [three prediction questions](showcase/v3/v3-replay.html#predict) before watching the 30-second comparison. Explore [108 weighted maps](showcase/v6/routes.html) or [compare receipt coverage with two directories](receipt-lens/index.html#parts). Switch to 静读 for 11 stills with captions. Try the Y-up triangle export in [Arch Studio](arch-studio/index.html) and step through six synthetic notices in [Hack Window](hack-window/index.html). Compare [three captured 3D imports](showcase/v8/bridge.html), or [predict a consumer crash](queue-clinic/commit.html) and check the results against temporary SQLite databases. All four silent films include Chinese captions. The code and fixtures are intended for reproducible practice. Results on the fixed examples are not predictions of real-world performance.
+Ten small projects, five pairs of engineering questions. Download and extract this repository, then open `index.html`. Eight browser demos work locally. The two separately released projects are linked above. Try [three prediction questions](showcase/v3/v3-replay.html#predict) before watching the 30-second comparison. Explore [108 weighted maps](showcase/v6/routes.html) or [compare receipt coverage with two directories](receipt-lens/index.html#parts). Switch to 静读 for 11 stills with captions. Try the Y-up triangle export in [Arch Studio](arch-studio/index.html) and step through six synthetic notices in [Hack Window](hack-window/index.html). Compare [three captured 3D imports](showcase/v8/bridge.html), or [predict a consumer crash](queue-clinic/commit.html) and check the results against temporary SQLite databases. All five silent films include Chinese captions. The code and fixtures are intended for reproducible practice. Results on the fixed examples are not predictions of real-world performance.
 
 MIT for original code. See individual license and source notes for details.

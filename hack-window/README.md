@@ -1,8 +1,34 @@
 # Hack Window
 
-Replay synthetic notices against local RSS and calendar entries. Separate editions that share a URL, track registration and submission deadlines independently, and flag notices with no clear target. Runs entirely offline.
+Practice checking eligibility against six fictional contest notices. Compare deadlines with individual entry, attendance, cost, AI, delegation and personal declarations. The original timeline and edition replay remain available offline.
 
 从两份虚构 RSS 和一份专用截止日日历出发，看看一则公告怎样改变筛选结果。候选仅供后续核实。工具不判断本人资格，也没有报名或提交功能。
+
+## 先试一题 · 时间还够，条件也合适吗？
+
+保留整个目录，直接打开 [参赛条件练习](eligibility.html)，或从原筛选页右上角点「条件练习」。无需网络、服务器或开发环境。
+
+1. 假设你希望单人、全程线上、免费参赛，并用生成式 AI 画草图后披露用途。另查能否委托他人报名、是否必须本人作出声明。练习不需要任何个人资料。
+2. 阅读公告摘录。逐项选「是」「否」「未说明」或「有冲突」。最后一项问的是**是否必须本人声明**。选「是」表示仍有本人步骤。
+3. 点「核对六项」，分别查看时限、本人方案和代办边界。点每项下方的条款名即可回到对应依据。例如在折纸海港的代理条件下打开「同版附件 2」，读完点「返回第 5 项」就能回到刚才的引用。使用键盘时按一次 Tab，再按 Enter 即可返回。切换「只看原日程」与「加入延期公告」，比较同一时刻的两个判断。
+4. 核对完六题后查看对照表。点题名可回到该题，「重做本题」只清除该题。选择只存在当前页面内存中，刷新清空，不计算总分。
+
+试试灯塔拼图和薄雾书签。允许使用 AI 能推出允许代理报名吗？允许代交材料能推出允许代签吗？本练习把条款范围和实际委托分开，即使全部条件相符也没有取得授权或完成报名。
+
+### 复验条件练习
+
+在项目目录用 Python 3.9+ 和系统 IANA 时区数据运行。练习的四份日程文件和[结构化条款](fixtures/eligibility/rules.json)均为原创合成输入，与原时间线分开。
+
+```sh
+python3 -B eligibility.py
+python3 -B eligibility.py --demo
+python3 -B eligibility.py --check
+python3 -B -m unittest -v
+```
+
+`--demo` 输出完整的六题 JSON，含逐项判断、条款引用以及同一时刻的两份日程判断。`--check` 只读比对页面数据。调整本地练习后用 `python3 -B eligibility.py --build` 重建 [eligibility-data.js](eligibility-data.js)，不会覆盖旧回放。时间由原筛选程序算出，条款由人工编写并预先标明含义，详见[依据与限制](SOURCES.md)。
+
+如果本机已有 Node.js、Playwright 和 Chrome，可运行 `node eligibility-smoke.cjs`。它使用临时浏览器配置，在四档窗口宽度下逐条核实六题的 36 个选择和 37 条引用。每次都用键盘跳到公告并返回原按钮。还会检查切换日程、重做一题和刷新清空。所有输入来自同一组合成条款。
 
 ## 同一网址，第七届撤回会影响第八届吗？
 

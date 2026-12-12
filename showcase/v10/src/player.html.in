@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>一张花卡，还能转吗？ · Pocket Peony</title>
+<style>
+*{box-sizing:border-box}
+:root{font:16px/1.6 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;background:#081f22;color:#fffae9;--muted:#bed0c9;--line:#719b8d66;--mint:#a6e4cf;--gold:#ecca8d}
+body{margin:0;background:radial-gradient(ellipse at 85% 20%,#153835,transparent 60%);min-height:100vh}
+main{max-width:1128px;padding:16px 28px;margin:auto}
+header,nav,.row,.controls,.group,.meta{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+header,.row,.meta{justify-content:space-between}
+header{margin-bottom:16px}
+h1,h2,p{margin:0}
+h1,h2{font-family:"Songti SC","Noto Serif CJK SC",serif;font-weight:700}
+h1{font-size:clamp(23px,3vw,32px);line-height:1.36;letter-spacing:.02em}
+h2{font-size:24px}
+.kicker{letter-spacing:.17em;font:600 13px Georgia,serif;color:var(--gold);margin-bottom:6px}
+button,a,.action{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:7px 16px;color:inherit;background:#143734;border:1px solid var(--line);font:inherit;font-size:16px;text-decoration:none;cursor:pointer;border-radius:8px}
+button:disabled{opacity:.5;cursor:default}
+button:hover:enabled,a:hover{border-color:var(--gold);background:#28514a}
+button[aria-pressed=true],button[aria-current=step],button.primary{background:var(--mint);color:#0b2c2a;border-color:var(--mint);font-weight:650}
+button.primary{background:var(--gold);border-color:var(--gold)}
+button:hover:enabled:is([aria-current=step],[aria-pressed=true],.primary){background:#fff2d0}
+button:focus-visible,a:focus-visible,canvas:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid #f9db95;outline-offset:3px}
+[hidden]{display:none!important}
+canvas{display:block;max-width:100%;height:auto}
+#film{width:100%;border-radius:10px;outline:1px solid var(--line)}
+.controls{padding:12px 0 10px;flex-wrap:nowrap;gap:12px}
+#scrub{flex:1 1 40%;min-width:48px;accent-color:var(--gold);height:42px;margin:0;cursor:pointer}
+#time{font-variant-numeric:tabular-nums;font-size:15px;white-space:nowrap;color:var(--muted)}
+#chapters{display:grid;grid-template-columns:repeat(10,1fr);gap:6px}
+#chapters button{padding:5px 3px;font-size:15px}
+#caption{display:none}
+.meta,.small,details{color:var(--muted);font-size:15px}
+.meta{margin-top:15px}
+.meta button{font-size:15px;padding:6px 12px}
+#lab{padding:20px 24px;background:#0f302f;border:1px solid var(--line);border-radius:14px}
+#lab .row{margin-bottom:17px}
+.twin{display:grid;grid-template-columns:minmax(0, .83fr) minmax(0,1.17fr);gap:25px}
+.original{border-right:1px solid var(--line);padding-right:24px}
+.original,.live{display:flex;flex-direction:column;align-items:center;min-width:0;text-align:center;gap:10px}
+.original img{width:min(100%,276px);display:block;border:1px solid #f0d79e99;box-shadow:0 8px 20px #041e1a88}
+#model{width:min(100%,368px);background:radial-gradient(#2f5d56,#0b292a);border-radius:50%;border:1px solid #dec38288}
+#status{min-height:50px;display:grid;place-items:center;width:100%;color:#f4d8a8;background:#071d2066;border-radius:8px;padding:7px 12px}
+#angles{color:var(--mint);font-weight:600;font-variant-numeric:tabular-nums}
+#stage{color:var(--gold);font-size:18px}
+#showPreview{min-height:48px}
+.group{justify-content:center}
+#actions{margin:auto 0}
+#download{margin-top:auto}
+#help{max-width:34em}
+#proof{border-top:1px solid var(--line);padding-top:15px;margin-top:18px;color:var(--muted)}
+#proof strong{color:var(--gold)}
+details{margin-top:14px;border-top:1px solid var(--line);padding:10px 2px}
+summary{padding:10px 0;cursor:pointer}
+details p{max-width:64em;margin:.5em 0}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.45 ui-monospace,monospace}
+noscript,#fault{color:#ffd9cb}
+@media(max-width:880px){
+main{padding:14px 18px}
+#chapters{grid-template-columns:repeat(5,minmax(0,1fr))}
+#caption{display:block;min-height:3.5em;padding:10px 0 0;color:#fff1d8}
+#lab{padding:14px}
+.twin{gap:16px}
+.original{padding-right:15px}
+}
+@media(max-width:640px){
+main{padding:12px}
+header{gap:12px;margin-bottom:12px}
+nav{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:8px}
+.controls{gap:7px;flex-wrap:wrap}
+.controls button{padding:6px 11px}
+#scrub{order:4;flex-basis:100%;height:36px}
+#time{margin-left:auto;font-size:14px}
+#chapters button{font-size:14px}
+.twin{grid-template-columns:1fr}
+.original{display:grid;grid-template-columns:92px 1fr;border-right:none;border-bottom:1px solid var(--line);padding:0 0 12px;gap:5px 10px;text-align:left}
+.original img{grid-row:1/4;grid-column:1}
+.original h2,.live h2,h2{font-size:19px}
+#download{padding:6px;font-size:14px}
+#lab{padding:10px}
+#model{width:min(100%,252px)}
+#angles,#shape{font-size:15px}
+#pick{width:100%;gap:6px;flex-wrap:nowrap}
+#pick button{flex:1;padding:6px 2px;font-size:15px}
+.live{gap:9px}
+#actions button{padding:6px 10px}
+.meta{gap:6px}
+#caption{font-size:16px;min-height:3.9em}
+}
+</style>
+<main>
+  <header><div><div class="kicker" lang="en">POCKET PEONY</div><h1>一张花卡，还能转吗？</h1></div>
+    <nav aria-label="观看方式">
+      <button id="watch" aria-pressed="true" aria-controls="screen">看短片 · 42 秒</button>
+      <button id="try" aria-pressed="false" aria-controls="lab">亲手试一试</button>
+    </nav>
+  </header>
+  <noscript>请在支持 JavaScript 的浏览器里打开，或观看配套的中文字幕 MP4。</noscript>
+  <p id="fault" role="alert"></p>
+  <section id="screen" aria-label="短片回放">
+    <canvas id="film" width="1280" height="720" role="img" aria-describedby="caption" aria-label="Pocket Peony 真实花瓣模型重绘"></canvas>
+    <p id="caption"></p>
+    <div class="controls">
+      <button id="play" class="primary">播放</button><button id="restart">从头重播</button>
+      <input id="scrub" type="range" value="0" min="0" max="1007" aria-label="逐帧查看">
+      <output id="time" aria-live="off">00:00 / 00:42</output>
+    </div>
+    <div id="chapters" aria-label="跳至章节并暂停"></div>
+    <div class="meta"><span>三维模型重绘 · 无声中文字幕 · 可拖动进度条</span>
+      <button id="still" aria-pressed="false">仅看关键帧</button>
+    </div>
+  </section>
+  <section id="lab" hidden aria-label="手动对照">
+    <div class="row"><h2>同一张卡，试两种选择</h2>
+      <div id="pick" class="group"><button id="celadon" aria-pressed="true">整花 · 46°</button><button id="low" aria-pressed="false">分层 · 3.72°</button></div>
+    </div>
+    <div class="twin">
+      <div class="original">
+        <h2>1.1.0 · 保存原卡</h2>
+        <img id="sourceCard" alt="青瓷绿观赏卡">
+        <p id="shape" class="small"></p>
+        <a id="download" download>下载原始 PNG</a>
+      </div>
+      <div class="live">
+        <h2>1.2.0 · 读回导览</h2>
+        <strong id="stage"></strong>
+        <canvas id="model" width="800" height="800" aria-label="导览模型"></canvas>
+        <p id="angles"></p>
+        <p id="status" role="status"></p>
+        <div id="actions" class="group">
+          <button id="showPreview" class="primary">预览原卡</button>
+          <button id="cancel" hidden>取消</button><button id="apply" class="primary" hidden>应用视角</button>
+          <button id="left" hidden>← 左转</button><button id="right" hidden>右转 →</button>
+          <button id="reset" hidden>重置</button>
+        </div>
+        <p class="small" id="help"></p>
+      </div>
+    </div>
+    <p id="proof"></p>
+  </section>
+  <details><summary>片中证据、文字稿与 MIT 许可</summary>
+    <p>原作 Pocket Peony 1.1.0（80a9425）与 1.2.0（5da6843）。两张原始 PNG 均由 1.1.0 程序生成。1.2.0 导览的预览、取消、应用与左转均以离线 Chrome 实测。影片采用两版共用的花瓣几何和投影，镜头之间插入平滑转动。界面为讲解重排，没有录制操作系统。</p>
+    <p>本页只用内置合成样卡。预览使用 1.2.0 的原始参数读取器，需要浏览器支持 DecompressionStream。手动操作模拟导览的取消、应用与左右键，每步转 0.14 弧度。切换样卡会重置。重新编码的 PNG 可能丢失视角数据。</p>
+    <p>反例来自 1.2.0 发布前测试。4° 是导览滑块的下限，按这个下限所作的重绘用于说明当时的偏差。1.1.0 网页没有读回功能。1.2.0 正式版水平转动保留完整仰角，主动上下调整时才使用导览范围。</p>
+    <ol id="transcript"></ol>
+    <pre lang="en">@@LICENSE@@</pre>
+  </details>
+</main>
+<script>
+@@FLOWER@@
+@@RECIPE@@
+@@SCORE@@
+@@PAINT@@
+const observations=@@DATA@@
+const cards=@@CARDS@@
+@@PLAYER@@
+</script>
+</html>

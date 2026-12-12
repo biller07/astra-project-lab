@@ -1,0 +1,236 @@
+[
+  {
+    "id": "A01",
+    "title": "灯塔拼图",
+    "edition": "R01",
+    "terms": [
+      {
+        "ref": "简章 1",
+        "text": "开放个人报名，也可以两人组队。初评与决赛均远程完成。",
+        "facts": {
+          "solo": true,
+          "remote": true
+        }
+      },
+      {
+        "ref": "简章 2",
+        "text": "报名、评审及展示全程免费。",
+        "facts": {
+          "free": true
+        }
+      },
+      {
+        "ref": "创作说明",
+        "text": "允许用生成式 AI 制作草图，需在说明中列出用途。",
+        "facts": {
+          "ai": true
+        }
+      },
+      {
+        "ref": "材料说明",
+        "text": "助手可帮忙整理作品目录。本活动不要求本人另作声明。",
+        "facts": {
+          "proxy": null,
+          "declaration": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "A02",
+    "title": "木纹剧场",
+    "edition": "R01",
+    "terms": [
+      {
+        "ref": "简章 1",
+        "text": "限三人一队，队员不得单独参赛。",
+        "facts": {
+          "solo": false
+        }
+      },
+      {
+        "ref": "竞赛流程",
+        "text": "线上提交初稿，入围队伍所有成员必须到现场完成终评。",
+        "facts": {
+          "remote": false
+        }
+      },
+      {
+        "ref": "费用说明",
+        "text": "每队报名须缴材料费 20 元。",
+        "facts": {
+          "free": false
+        }
+      },
+      {
+        "ref": "创作说明",
+        "text": "作品和草图均不得使用生成式 AI。",
+        "facts": {
+          "ai": false
+        }
+      },
+      {
+        "ref": "提交要求",
+        "text": "仅限参赛者亲自报名，不接受代办。无额外的本人声明。",
+        "facts": {
+          "proxy": false,
+          "declaration": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "A03",
+    "title": "风筝手册",
+    "edition": "R01",
+    "terms": [
+      {
+        "ref": "简章 1",
+        "text": "个人可以独立参赛，从报名到最终展示都在线上完成。",
+        "facts": {
+          "solo": true,
+          "remote": true
+        }
+      },
+      {
+        "ref": "工具说明",
+        "text": "可用矢量绘图软件制作草图。",
+        "facts": {
+          "ai": null
+        }
+      },
+      {
+        "ref": "报名流程",
+        "text": "本人另行授权后，代理人可代填并递交报名材料。",
+        "facts": {
+          "proxy": true
+        }
+      },
+      {
+        "ref": "其他说明",
+        "text": "报名材料只收一份电子文件。",
+        "facts": {}
+      }
+    ]
+  },
+  {
+    "id": "B01",
+    "title": "折纸海港",
+    "edition": "R01",
+    "terms": [
+      {
+        "ref": "简章 1",
+        "text": "个人可参加。全部环节均可在线完成。",
+        "facts": {
+          "solo": true,
+          "remote": true
+        }
+      },
+      {
+        "ref": "简章 2",
+        "text": "不收任何参赛费用。允许在披露用途后用生成式 AI 画草图。",
+        "facts": {
+          "free": true,
+          "ai": true
+        }
+      },
+      {
+        "ref": "同版附件 1",
+        "text": "所有参赛者须缴 10 元报名费。任何阶段禁止使用生成式 AI。",
+        "facts": {
+          "free": false,
+          "ai": false
+        }
+      },
+      {
+        "ref": "简章 3",
+        "text": "经本人授权可委托代理人代填并递交报名材料。无需本人声明。",
+        "facts": {
+          "proxy": true,
+          "declaration": false
+        }
+      },
+      {
+        "ref": "同版附件 2",
+        "text": "所有报名步骤必须由参赛者本人办理，不得委托他人。",
+        "facts": {
+          "proxy": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "B02",
+    "title": "薄雾书签",
+    "edition": "R01",
+    "terms": [
+      {
+        "ref": "简章 1",
+        "text": "面向个人，全程线上。无需支付任何参赛费用。",
+        "facts": {
+          "solo": true,
+          "remote": true,
+          "free": true
+        }
+      },
+      {
+        "ref": "工具说明",
+        "text": "允许用生成式 AI 辅助草图，须说明工具和用途。",
+        "facts": {
+          "ai": true
+        }
+      },
+      {
+        "ref": "材料说明",
+        "text": "经本人授权可由代理人代填并递交报名材料。",
+        "facts": {
+          "proxy": true
+        }
+      },
+      {
+        "ref": "原创声明",
+        "text": "参赛者必须亲自阅读并确认原创与授权声明，不能由他人代签。",
+        "facts": {
+          "declaration": true
+        }
+      }
+    ]
+  },
+  {
+    "id": "B03",
+    "title": "浮岛年历",
+    "edition": "R01",
+    "terms": [
+      {
+        "ref": "简章 1",
+        "text": "单人或团队均可，全程线上，免收全部强制费用。",
+        "facts": {
+          "solo": true,
+          "remote": true,
+          "free": true
+        }
+      },
+      {
+        "ref": "创作说明",
+        "text": "可使用生成式 AI 绘制草图，并披露用法。",
+        "facts": {
+          "ai": true
+        }
+      },
+      {
+        "ref": "代理条款",
+        "text": "允许经本人另行授权的代理人代填并递交报名材料。",
+        "facts": {
+          "proxy": true
+        }
+      },
+      {
+        "ref": "声明条款",
+        "text": "报名不要求参赛者另作本人声明。",
+        "facts": {
+          "declaration": false
+        }
+      }
+    ]
+  }
+]

@@ -11,6 +11,10 @@ header{height:76px;border-bottom:1px solid var(--rule)}
 .brand{font:750 22px/1 Arial,sans-serif;letter-spacing:-1px;gap:10px}
 .tools,.intro p,footer,.labels,th,.list-head label{color:var(--muted);font-size:13px}
 .tools{gap:24px}
+.practice-link{font-weight:650;color:var(--green);text-underline-offset:4px}
+.practice-link:focus-visible{outline:3px solid #478972;outline-offset:3px}
+@media(max-width:600px){.tools .sample{display:none}}
+@media(max-width:365px){header .brand svg{display:none}}
 .sample:before{content:"";display:inline-block;background:#198262;height:7px;width:7px;margin:0 8px 1px 0;border-radius:50%}
 #about,select{padding:7px 12px;border:1px solid #c7d2ca;border-radius:8px;color:var(--ink);font-weight:550}
 #about:hover,select:hover{background:#fff}

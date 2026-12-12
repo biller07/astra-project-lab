@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:">
+  <title>参赛条件练习 · Hack Window</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="eligibility.css">
+  <script src="eligibility-data.js" defer></script>
+  <script src="eligibility.js" defer></script>
+</head>
+<body>
+<header><a href="index.html">‹　Hack Window</a><span>参赛条件练习　·　离线合成数据</span></header>
+<main>
+  <noscript>请启用 JavaScript，或在本目录运行 python3 -B eligibility.py 查看条件对照。</noscript>
+  <h1>时间还够，<em>条件也合适吗？</em></h1>
+  <p class="intro">假设你想单人参赛、全程线上、不付费，用生成式 AI 画草图并披露用途。另核对能否委托报名，以及是否需要本人声明。</p>
+  <nav id="events" aria-label="切换合成案例"></nav>
+  <section class="timing" aria-labelledby="name">
+    <div class="heading">
+      <h2 id="name" tabindex="-1"></h2>
+      <div role="group" aria-label="在同一时刻比较是否纳入延期公告" id="versions">
+        <button id="original">只看原日程</button><button id="updated">加入延期公告</button>
+      </div>
+    </div>
+    <div id="clock" aria-live="polite">
+      <strong id="window"></strong>
+      <span id="deadline"></span>
+      <span id="reference"></span>
+    </div>
+    <p id="time-source"></p>
+  </section>
+  <section id="outcome" aria-labelledby="decision" hidden>
+    <h2 id="decision" tabindex="-1">条件对照 · 未报名</h2>
+    <div id="paths" aria-live="polite"></div>
+    <p id="note"></p>
+  </section>
+  <div class="panels">
+    <section class="paper" aria-labelledby="paper-heading">
+      <h2 id="paper-heading">公告摘录</h2>
+      <p>同一届的有效条款。未注明替代关系时，不能自行挑选其中一条。</p>
+      <ol id="terms"></ol>
+    </section>
+    <section class="practice" aria-labelledby="task">
+      <div class="heading"><h2 id="task">逐项判断</h2><span id="progress" role="status"></span></div>
+      <p>只依据公告。缺少明确依据选「未说明」，正反条款同时存在选「有冲突」。</p>
+      <div id="checks"></div>
+      <div class="actions">
+        <button id="reset">重做本题</button>
+        <button class="primary" id="review" disabled>核对六项</button>
+        <button class="primary" id="next" hidden>下一题</button>
+      </div>
+    </section>
+  </div>
+  <section id="comparison" aria-labelledby="recap" hidden>
+    <h2 tabindex="-1" id="recap">六题对照 · 报名时限与条件</h2>
+    <p id="totals"></p>
+    <ol id="summary-list"></ol>
+  </section>
+  <footer>仅练习读公告，不代表取得参赛资格、获得代理授权或完成报名。选择只在本页保留，刷新清空。</footer>
+</main>
+</body>
+</html>

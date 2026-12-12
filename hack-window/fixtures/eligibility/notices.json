@@ -1,0 +1,20 @@
+[
+  {
+    "id": "N31",
+    "url": "https://practice.example/light",
+    "edition": "R01",
+    "issued": "2026-12-13T12:30+11:00",
+    "stage": "registration",
+    "action": "extend",
+    "deadline": "2026-12-13T06:00Z"
+  },
+  {
+    "id": "N32",
+    "url": "https://practice.example/harbor",
+    "edition": "R01",
+    "issued": "2026-12-13T12:30+11:00",
+    "stage": "registration",
+    "action": "extend",
+    "deadline": "2026-12-19T17:00"
+  }
+]

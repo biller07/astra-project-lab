@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>逐对装配 · 斗拱之外 Arch Studio</title>
+  <link rel="stylesheet" href="pairs.css">
+  <script src="geometry.js" defer></script>
+  <script src="view.js" defer></script>
+  <script src="pairs.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="wrap row">
+      <div class="brand">
+        <svg viewBox="0 0 48 48" width="36" height="36" aria-hidden="true">
+          <rect width="48" height="48" rx="12" fill="#153f3c"/>
+          <path stroke="#fff6e3" stroke-width="7" stroke-dasharray="7 2" fill="none" d="M9 35V26A15 15 0 0 1 39 26V35"/>
+          <path fill="#ff9b64" stroke="#153f3c" stroke-width="2" d="M18 6Q24 4 30 6L27 17H21Z"/>
+        </svg>
+        斗拱之外 <span lang="en">ARCH STUDIO</span>
+      </div>
+      <a href="index.html">整桥演示与导出 <span aria-hidden="true">→</span></a>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="settings row">
+      <div>
+        <h1>逐对装配</h1>
+        <p id="dimensions"></p>
+      </div>
+      <div class="settings-right">
+        <label for="count">拱圈分段</label>
+        <select id="count" aria-describedby="resetInfo">
+          <option value="7">7 块</option><option value="9">9 块</option>
+          <option value="11">11 块</option><option value="13" selected>13 块</option>
+          <option value="15">15 块</option><option value="17">17 块</option>
+          <option value="19">19 块</option><option value="21">21 块</option>
+          <option value="23">23 块</option>
+        </select>
+        <p id="resetInfo">更改分段将从桥台重新开始。</p>
+      </div>
+    </div>
+    <div class="workspace">
+      <section class="paper" aria-label="装配图">
+        <div class="row">
+          <div class="gap">内缘缺口 <strong id="opening"></strong></div>
+          <div class="views" role="group" aria-label="观察方向">
+            <button id="front" aria-pressed="true">正视</button>
+            <button id="iso" aria-pressed="false">轴测</button>
+          </div>
+        </div>
+        <div id="scene" role="img" aria-label="装配图"></div>
+        <ul id="legend" aria-label="装配图图例">
+          <li id="emptyLabel">空位</li><li id="nextLabel">下一对</li><li id="placedLabel">已放入</li><li>内缘缺口</li>
+        </ul>
+      </section>
+      <section class="station" aria-label="手动放入拱石">
+        <div class="row totals">
+          <span>已放 <strong id="placed"></strong> 块</span>
+          <span>剩余 <strong id="remaining"></strong> 块</span>
+        </div>
+        <div id="progress" role="img" aria-label="拱圈进度"></div>
+        <div class="row step-line">
+          <span id="step"></span>
+          <strong id="pairIds"></strong>
+        </div>
+        <div class="buttons">
+          <button id="pair">放入第 1 对</button>
+          <button id="key" disabled>放入拱顶石</button>
+        </div>
+        <div class="note">
+          <h2 id="heading" tabindex="-1"></h2>
+          <p id="explain"></p>
+        </div>
+        <div class="buttons secondary">
+          <button id="undo" disabled>撤回一步</button>
+          <button id="restart" disabled>从头开始</button>
+        </div>
+        <div id="live" role="status" aria-live="polite" aria-atomic="true"></div>
+      </section>
+    </div>
+    <noscript>请在浏览器中启用 JavaScript 以逐对放入拱石。</noscript>
+    <footer>
+      <p><b>读图</b>　从左右拱脚向中间拼。红线量两端内缘的直线距离，最后单独放入拱顶石。</p>
+      <p>从整桥页进入时，请切回原标签页导出。这里的分段和进度仅在本页生效。</p>
+      <p>仅作几何示意。未模拟支撑、受力或施工过程，不可用作工程依据。</p>
+    </footer>
+  </main>
+</body>
+</html>

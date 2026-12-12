@@ -46,7 +46,12 @@ def run(name):
                 subprocess.run(cmd+flags+[str(out)], cwd=folder, check=True, stdout=subprocess.PIPE, timeout=15)
             if hashlib.sha256(out.read_bytes()).hexdigest() != "34e0909581efbb87fc6d241a5a315910fb12f7a5cb1b5d87831547bbab0dc916":
                 raise ValueError("Recovery bundle differs from the reviewed release")
+    if name == 'hack-window':
+        for script in ['build_demo.py', 'eligibility.py']:
+            subprocess.run([sys.executable, '-B', script, '--check'], cwd=folder, check=True, timeout=20)
     if name == 'integration':
+        for name_in_film in ['index.html', 'peony.html']:
+            Markup(ROOT / 'showcase/v10' / name_in_film)
         args = ['node', '--test', 'integration.test.cjs']
     elif name in ('hack-window','deadline-lab'):
         args = [sys.executable, '-B', '-m', 'unittest', 'discover']
