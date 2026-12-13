@@ -174,6 +174,44 @@ const WatchLesson=((F,R,T)=>{
    retryAt:last.error?(step===0?later(last.time,30):recoveryTime):null,
    scope:'虚构公告。变化只统计本次命中的新见或标题更新。仅上次出现的公告另列，未见无法证明撤销。'}
  }
- return {combine,ranking,stars,trend,bids,recovery,choices:options.map(x=>x[0])}
+ // A failed request has no rows of its own. A successful page can omit a saved URL.
+ const east=notice(41,'灯影巡展布置','东岸'),west=notice(42,east.label,'西岸')
+ const revised={...east,label:'灯影巡展布置（更正）'}
+ const pinSamples=[[east,west],[west,revised],null,[west],[revised,west]]
+   .map((rows,i)=>({time:stamp(String(9+i).padStart(2,'0')),rows}))
+ function pinFrame(step){
+  if(!Number.isInteger(step)||step<0||step>=pinSamples.length)throw Error('请选择示例时刻')
+  return pinSamples.slice(0,step+1).filter(sample=>sample.rows!==null).at(-1)
+ }
+ // Keep unselected choices out of the exported brief. Never accept supplied titles or times.
+ function pinOptions(step=0){
+  return pinFrame(step).rows.map(({url,label,area})=>({url,label,area}))
+ }
+ function pins(step=0,selection=[]){
+  const current=pinFrame(step),attempt=pinSamples[step],cached=attempt!==current
+  const rows=[],seen=new Set()
+  if(!Array.isArray(selection))throw Error('请选择练习中的公告')
+  for(const choice of selection){
+   if(!Array.isArray(choice)||choice.length!==2)throw Error('请选择练习中的公告')
+   const [url,start]=choice,source=pinFrame(start)
+   const original=source.rows.find(r=>r.url===url)
+   if(!original||seen.has(url))throw Error('收藏链接重复或不在当时的样本中')
+   seen.add(url)
+   if(start>step)continue // Reviewing an earlier sample must not expose a later pin.
+   const history=pinSamples.slice(pinSamples.indexOf(source),step+1).filter(s=>s.rows!==null)
+   const match=s=>s.rows.find(r=>r.url===url)
+   const last=history.filter(match).at(-1),latest=match(last)
+   const inSample=last===current,titleChanged=original.label!==latest.label
+   const returned=inSample&&history.length>1&&!match(history.at(-2))
+   const status=cached?'仅有缓存':!inSample?'本页未见':returned?'重回本页':titleChanged?'标题已改':'本页可见'
+   rows.push({url,area:original.area,pinnedAt:pinSamples[start].time,pinnedFrom:source.time,
+    originalTitle:original.label,lastSeenAt:last.time,lastSeenTitle:latest.label,
+    inSample,titleChanged,returned,status})
+  }
+  return {format:'hack-window-pins/1',kind:'合成',step,attemptedAt:attempt.time,
+   observedAt:current.time,cached,sampleSize:current.rows.length,rows,
+   scope:'虚构公告。按原链接识别。最近见到只取含该链接的成功样本。缓存不能确认现状，本页未见不能判定撤回。'}
+ }
+ return {combine,ranking,stars,trend,bids,recovery,pins,pinOptions,choices:options.map(x=>x[0])}
 })(typeof module==='undefined'?WatchFilters:require('./filters.js'),typeof module==='undefined'?RankCompare:require('./rank-core.js'),typeof module==='undefined'?RankTrend:require('./trend-core.js'))
 if(typeof module!=='undefined')module.exports=WatchLesson

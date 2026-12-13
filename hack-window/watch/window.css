@@ -132,3 +132,33 @@ footer{font-size:13px;border-top:1px solid #c0cfc6;margin:24px 0;padding:16px 0 
  .sampleTimes b{font-size:17px}
 }
 @media print{#recovery{display:none}.sampleTimes div{border-color:black}}
+#pins{border-radius:12px;padding:18px 22px;background:#e1ece3}
+#pins h2{font-size:20px}
+#pins p{margin:6px 0 12px;font-size:15px}
+#pinTimes,.pinList li{display:grid;align-items:center;gap:8px;font-variant-numeric:tabular-nums}
+#pinTimes{grid-template-columns:repeat(5,minmax(0,1fr))}
+#pinTimes button{padding:7px 2px}
+#pinTimes b{display:block;font-size:18px}
+.pinList{margin-bottom:10px}
+.pinList li{grid-template-columns:minmax(0,1fr) auto;gap:14px}
+.pinList button{min-width:100px}
+.pinUrl{font:13px/1.8 ui-monospace,monospace}
+.pinList strong{font-size:14px;margin-top:3px}
+#report .pinTip{color:#435c50}
+@media(max-width:610px){
+ #pins{padding:14px}
+ #pinTimes{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+ #pinTimes button{grid-column:span 2;font-size:13px}
+ #pinTimes button:nth-child(n+4){grid-column:span 3}
+ .pinList li{gap:4px 8px}
+ .pinList button{min-width:78px}
+ .pinUrl{font-size:12px}
+}
+@media(max-width:420px){
+ .pinList li{grid-template-columns:minmax(0,1fr)}
+ .pinList button{margin-top:3px}
+}
+@media print{
+ #pins,.pinList button,.pinList .available,#report .pinTip{display:none}
+ .pinList li{grid-template-columns:1fr}
+}

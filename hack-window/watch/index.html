@@ -20,6 +20,7 @@
 <p class="intro">标题里有地名，就能确定项目地点吗？累计星数最多的仓库，这次也涨得最多吗？这次新见的标题，之前出现过吗？用虚构样本试一遍，页面不会向平台取数。</p>
 <nav aria-label="练习类型">
 <button data-scene="watch" aria-pressed="true">公告与 GitHub</button>
+<button data-scene="pins" aria-pressed="false">公告收藏</button>
 <button data-scene="recovery" aria-pressed="false">采样恢复</button>
 <button data-scene="bids" aria-pressed="false">招标筛选</button>
 <button data-scene="stars" aria-pressed="false">Star 增量</button>
@@ -27,6 +28,17 @@
 <button data-scene="zhihu" aria-pressed="false">知乎榜</button>
 <button data-scene="trend" aria-pressed="false">四次走势</button>
 </nav>
+<section id="pins" hidden>
+<h2>标题变了，还是我收藏的那条吗？</h2>
+<p>先收藏一条或两条同名公告，再切换时刻。按原链接追踪，刷新页面清空收藏。</p>
+<div id="pinTimes" role="group" aria-label="选择公告收藏练习时刻">
+<button aria-pressed="true"><b>09:00</b>同名两条</button>
+<button aria-pressed="false"><b>10:00</b>东岸改题</button>
+<button aria-pressed="false"><b>11:00</b>刷新失败</button>
+<button aria-pressed="false"><b>12:00</b>移出本页</button>
+<button aria-pressed="false"><b>13:00</b>重回本页</button>
+</div>
+</section>
 <section id="recovery" hidden>
 <h2>没看到公告，能说没有新消息吗？</h2>
 <p>先选「春日」，依次查看四次尝试。再改变第三次失败的原因，观察最早能在什么时候重新采样。</p>
@@ -99,7 +111,7 @@
 <p id="meaning"></p>
 </section>
 <div id="report"></div>
-<div class="actions"><button id="save">导出合成结果 JSON ↓</button><button id="print">打印简报</button></div>
+<div class="actions"><button id="save">导出合成结果 JSON ↓</button><button id="print">打印简报</button><button id="pinReset" hidden>重做收藏练习</button></div>
 <noscript>请启用 JavaScript 运行离线练习。</noscript>
 </main>
 <footer>Hack Window　/　合成示例。条目、时间与数值均为虚构。Star、榜单热度和名次都不能换算成搜索量。</footer>

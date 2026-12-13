@@ -21,6 +21,10 @@
 | 09 [Trace Studio](trace-studio/) | 导入两版样本，导出 SVG 回放 | 排除失败项，检查同名用例是否配对 |
 | 10 [Route Race](route-race/) | 在加权网格下比较三种路径搜索 | 同时观察步数、总代价与访问节点 |
 
+## 1.15.0 · 标题改了，还能认出原来那条公告吗？
+
+打开[公告收藏](hack-window/watch/index.html#pins)，在 09:00 收藏两条同名公告。10:00，东岸公告改了标题，原链接仍可对照。11:00 刷新失败，12:00 东岸公告移出本页。此时查看最近见到的时间，再切到 13:00 核对。五个时刻都用虚构数据，可以打印或导出当前时刻的收藏，刷新页面会重置练习。
+
 ## 1.14.0 · 看不到新公告，能说没有更新吗？
 
 打开[采样恢复](hack-window/watch/index.html#recovery)，用「春日」走完四次尝试。第一次连不上，第二次查到零条，第三次只能看到旧结果，最后才看到一条新公告。将第三次故障改成「来源要求等 15 小时」，观察日期切换，再把关键词改成「巡展」。命中条数没变，具体公告却变了。可以导出合成时间和匹配记录，或直接打印。
@@ -121,6 +125,8 @@
 - 所有界面示例和性能输入只用于说明方法。演示和源码由 AI 辅助制作，呈现任务与项目迭代，不用于给模型评级。工具不需要上传个人文件。使用本地导出时，请自行保管记录。
 
 ## English
+
+[Follow two notices with the same title](hack-window/watch/index.html#pins). Pin both at 09:00 and follow their original links across five fictional snapshots. Check the last successful observation when a refresh fails or a notice leaves the page. Print your selection or export it as JSON before reloading the exercise.
 
 [Replay a failed refresh](hack-window/watch/index.html#recovery). Follow four fictional attempts to load tender notices. Distinguish an unavailable sample from a valid search with zero matches. Change the retry period to cross midnight, then compare the recovered data with the last successful sample. Export the selected step as JSON or print the report.
 

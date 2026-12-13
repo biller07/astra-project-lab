@@ -8,8 +8,11 @@
   return node
  }
  const app=WatchLesson,body=$('report')
- let scene=['#stars','#trend','#bids','#recovery'].includes(location.hash)?location.hash.slice(1):'watch',phase=1,order='source',doc
+ const linkedScene=()=>['#stars','#trend','#bids','#recovery','#pins'].includes(location.hash)?location.hash.slice(1):'watch'
+ let scene=linkedScene(),phase=1,order='source',doc
  let attempt=2
+ let pinStep=0
+ const saved=new Map()
  const boxes=app.choices.map((name,i)=>{
   const label=put($('rules'),'label',''),box=put(label,'input','')
   box.type='checkbox';box.checked=i<3;box.autocomplete='off'
@@ -210,8 +213,50 @@
   for(const old of doc.missing)put(body,'p','仅上次命中 · '+old.label+'。未出现在本次样本，尚不能判定已撤回。')
   $('save').disabled=$('print').disabled=false
  }
+ function pins(){
+  doc=app.pins(pinStep,[...saved])
+  const time=clock(doc.attemptedAt),sample=clock(doc.observedAt)
+  const picked=new Map(doc.rows.map(r=>[r.url,r]))
+  // Keep the printed rows in the same order as the JSON, even when a link leaves this page.
+  const options=doc.rows.map(r=>({url:r.url,area:r.area,label:r.lastSeenTitle}))
+  for(const r of app.pinOptions(pinStep))if(!picked.has(r.url))options.push(r)
+  for(const [i,b] of [...$('pinTimes').children].entries())b.setAttribute('aria-pressed',String(i===pinStep))
+  $('total').textContent='公告收藏 · '+picked.size+' 条'
+  $('meaning').textContent='合成示例 · '+doc.attemptedAt.slice(0,10)+' · '+(doc.cached?
+   time+' 刷新失败，沿用 '+sample+' 缓存。无法确认当前是否仍在本页。':
+   sample+' 采样成功，本页 '+doc.sampleSize+' 条。')+' 本页未见不能判定撤回。'
+  const list=put(body,'ol','');list.className='pinList'
+  for(const entry of options){
+   const pin=picked.get(entry.url),id=entry.url.split('/').at(-1)
+   const row=put(list,'li',''),info=put(row,'div','')
+   row.className=pin?'saved':'available'
+   put(info,'b',entry.area+' · '+entry.label)
+   put(info,'small',entry.url).className='pinUrl'
+   if(pin){
+    const from=pin.pinnedAt===pin.pinnedFrom?'':'（取自 '+clock(pin.pinnedFrom)+' 缓存）'
+    put(info,'small',clock(pin.pinnedAt)+' 收藏时原题'+from+'「'+pin.originalTitle+'」')
+    put(info,'strong',pin.status+' · 最近见到 '+clock(pin.lastSeenAt))
+   }
+   const toggle=put(row,'button',pin?'取消收藏':'收藏')
+   toggle.id='pin'+id
+   toggle.setAttribute('aria-label',toggle.textContent+' · '+entry.area+' · 链接 '+id)
+   toggle.setAttribute('aria-pressed',String(!!pin))
+   toggle.onclick=()=>{
+    if(pin)saved.delete(entry.url)
+    else saved.set(entry.url,pinStep)
+    draw()
+    const target=$(toggle.id)||$('pinTimes').children[pinStep]
+    target.focus()
+   }
+  }
+  const hint=put(body,'p',saved.size>picked.size?'回看时只统计当时已有的收藏。此时重新收藏会提前收藏起点。':
+   '按原链接分别收藏。JSON 和打印只含此时的收藏，最近见到按成功样本计算。')
+  hint.className='pinTip'
+  $('save').disabled=$('print').disabled=!picked.size
+ }
  function draw(){
   body.replaceChildren()
+  $('pins').hidden=$('pinReset').hidden=scene!=='pins'
   $('recovery').hidden=scene!=='recovery'
   $('watch').hidden=scene!=='watch';$('rank').hidden=!['douyin','zhihu'].includes(scene)
   $('bids').hidden=scene!=='bids'
@@ -219,16 +264,19 @@
   for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-pressed',String(scene===b.dataset.scene))
   for(const [i,b] of [...$('clock').children].entries())b.setAttribute('aria-pressed',String(i===phase))
   if(scene==='watch')combined()
+  else if(scene==='pins')pins()
   else if(scene==='recovery')recovery()
   else if(scene==='bids')bids()
   else if(scene==='stars')stars()
   else if(scene==='trend')trend()
   else ranks()
  }
- for(const b of document.querySelectorAll('nav button'))b.onclick=()=>{
-  scene=b.dataset.scene;$('movement').value='';draw()
- }
+ function chooseScene(next){scene=next;$('movement').value='';draw()}
+ for(const b of document.querySelectorAll('nav button'))b.onclick=()=>chooseScene(b.dataset.scene)
+ window.onhashchange=()=>chooseScene(linkedScene())
  for(const [i,b] of [...$('clock').children].entries())b.onclick=()=>{phase=i;draw()}
+ for(const [i,b] of [...$('pinTimes').children].entries())b.onclick=()=>{pinStep=i;draw()}
+ $('pinReset').onclick=()=>{saved.clear();pinStep=0;draw();$('pinTimes').children[0].focus()}
  for(const [i,b] of [...$('attempts').children].entries())b.onclick=()=>{attempt=i;draw()}
  $('fault').onchange=$('lookup').onchange=draw
  for(const b of $('sort').children)b.onclick=()=>{order=b.dataset.order;draw()}

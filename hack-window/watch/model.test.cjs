@@ -1,6 +1,81 @@
 'use strict'
 const assert=require('node:assert/strict'),test=require('node:test'),M=require('./model.js')
 const preset=[0,1,2]
+const east='https://example.invalid/tender/41',west='https://example.invalid/tender/42'
+const at=hour=>'2026-01-01T'+String(hour).padStart(2,'0')+':00:00+08:00'
+const both=[[east,0],[west,0]]
+test('pins follow original URLs even when the two identical titles change order',()=>{
+ const initial=M.pins(0,both),next=M.pins(1,both)
+ assert.deepEqual(initial.rows.map(r=>r.url),[east,west])
+ assert.deepEqual(M.pinOptions(1).map(r=>r.url),[west,east])
+ assert.deepEqual(initial.rows.map(r=>r.originalTitle),['灯影巡展布置','灯影巡展布置'])
+ assert.deepEqual(next.rows.map(r=>r.lastSeenTitle),['灯影巡展布置（更正）','灯影巡展布置'])
+ assert.equal(next.rows[0].originalTitle,initial.rows[0].originalTitle)
+ assert.deepEqual(next.rows.map(r=>r.titleChanged),[true,false])
+ assert.deepEqual(M.pins(1,[[west,0]]).rows,[next.rows[1]])
+ assert(!JSON.stringify(M.pins(1,[[west,0]])).includes(east))
+ assert.equal(M.pins().rows.length,0)
+})
+test('cache, missing from this page and return are three different states',()=>{
+ const [cache,gap,back]=[2,3,4].map(i=>M.pins(i,both))
+ assert.deepEqual([cache.attemptedAt,cache.observedAt,cache.cached],[at(11),at(10),true])
+ assert.deepEqual(cache.rows.map(r=>r.lastSeenAt),[at(10),at(10)])
+ assert.deepEqual(cache.rows.map(r=>r.status),['仅有缓存','仅有缓存'])
+ assert.deepEqual(gap.rows.map(r=>r.lastSeenAt),[at(10),at(12)])
+ assert.deepEqual(gap.rows.map(r=>r.inSample),[false,true])
+ assert.equal(gap.rows[0].status,'本页未见')
+ assert.match(gap.scope,/不能判定撤回/)
+ assert.equal(gap.rows[0].lastSeenTitle,cache.rows[0].lastSeenTitle)
+ assert.equal(gap.sampleSize,1)
+ assert.deepEqual(back.rows.map(r=>r.returned),[true,false])
+ assert.equal(back.rows[0].status,'重回本页')
+ assert.equal(back.rows[0].pinnedAt,at(9))
+ assert.equal(back.rows[0].lastSeenAt,at(13))
+ assert.equal(M.pins(4,[[east,4]]).rows[0].returned,false)
+})
+test('pinning from cache retains the observed title and never invents a sample',()=>{
+ const pick=[[east,2]],row=M.pins(2,pick).rows[0]
+ assert.deepEqual([row.pinnedAt,row.pinnedFrom,row.lastSeenAt],[at(11),at(10),at(10)])
+ assert.equal(row.originalTitle,'灯影巡展布置（更正）')
+ assert.equal(row.titleChanged,false)
+ assert.deepEqual(M.pins(1,pick),M.pins(1))
+ assert.equal(M.pins(3,pick).rows[0].lastSeenAt,at(10))
+ assert.equal(M.pins(4,pick).rows[0].originalTitle,row.originalTitle)
+ const choices=M.pinOptions(2)
+ choices[0].url='modified'
+ assert.deepEqual(M.pinOptions(2),M.pinOptions(1))
+})
+test('150 combinations of pin times and replay steps use only visible evidence',()=>{
+ const seen=new Map([[east,[0,1,4]],[west,[0,1,3,4]]])
+ let count=0
+ for(const a of [null,0,1,2,4])for(const b of [null,0,1,2,3,4])for(let i=0;i<5;i++){
+  const selection=[[east,a],[west,b]].filter(([,start])=>start!==null)
+  const doc=M.pins(i,selection)
+  assert.equal(doc.format,'hack-window-pins/1')
+  assert.equal(doc.kind,'合成')
+  assert.equal(doc.attemptedAt,at(i+9))
+  assert.equal(doc.observedAt,at([9,10,10,12,13][i]))
+  assert.equal(doc.cached,i===2)
+  assert.deepEqual(doc.rows.map(r=>r.url),selection.filter(([,start])=>start<=i).map(([url])=>url))
+  for(const row of doc.rows){
+   const history=seen.get(row.url)
+   const start=row.url===east?a:b
+   assert.equal(row.pinnedAt,at(start+9))
+   assert.equal(row.pinnedFrom,at(9+history.filter(s=>s<=start).at(-1)))
+   assert.equal(row.lastSeenAt,at(9+history.filter(s=>s<=i).at(-1)))
+   assert.equal(row.inSample,history.includes(i===2?1:i))
+   assert.equal(row.titleChanged,row.url===east&&start===0&&i>0)
+   assert.equal(row.returned,row.url===east&&i===4&&start<4)
+  }
+  count++
+ }
+ assert.equal(count,150)
+})
+test('pins reject missing, unknown or duplicate links and non-fixture times',()=>{
+ for(const step of [-1,5,null,'1',1.5])assert.throws(()=>M.pins(step))
+ for(const input of [null,{},[east],[[east,0,'custom']],[[east,3]],[[east,'1']],
+  [[west,0],[west,1]],[[east+'?extra',0]],[['灯影巡展布置',0]]])assert.throws(()=>M.pins(4,input))
+})
 test('no sample, zero hits and a cached zero are distinguishable',()=>{
  const [a,b,c,d]=[0,1,2,3].map(n=>M.recovery(n))
  assert.deepEqual([a,b,c,d].map(x=>x.state),['unavailable','baseline','cached','compared'])

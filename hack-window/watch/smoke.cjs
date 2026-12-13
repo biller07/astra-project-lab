@@ -1,7 +1,104 @@
 'use strict'
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
-const {pathToFileURL}=require('node:url'),{chromium}=require('playwright'),model=require('./model.js')
+const {pathToFileURL}=require('node:url'),model=require('./model.js')
+
+// A small DOM double for offline checks without Chrome. The full run below checks
+// actual keyboard input, downloads, responsive layout and print media.
+async function pinDom(){
+ const vm=require('node:vm')
+ const read=name=>fs.readFileSync(path.join(__dirname,name),'utf8')
+ const html=read('index.html')
+ let focus,blob,filename,prints=0
+ class Element{
+  constructor(tag){this.tag=tag;this.children=[];this.attrs={};this.dataset={};this.text=''}
+  append(x){this.children.push(x)}
+  replaceChildren(){this.children=[]}
+  set textContent(value){this.text=value;this.replaceChildren()}
+  get textContent(){return this.text+this.children.map(x=>x.textContent??x).join(' ')}
+  setAttribute(key,value){this.attrs[key]=value}
+  focus(){focus=this}
+  find(id){return this.id===id?this:this.children.map(c=>c.find?.(id)).find(Boolean)}
+  click(){
+   assert(!this.disabled&&!this.hidden)
+   if(this.tag==='a'){filename=this.download;return}
+   this.onclick()
+  }
+ }
+ const nodes=new Map()
+ for(const [,tag,id] of html.matchAll(/<(\w+)[^>]*\sid="([^"]+)"/g)){
+  assert(!nodes.has(id))
+  nodes.set(id,new Element(tag))
+ }
+ const get=id=>nodes.get(id)||nodes.get('report').find(id)
+ const nav=Array.from(html.matchAll(/<button data-scene="(\w+)"/g),m=>{
+  const button=new Element('button');button.dataset.scene=m[1];return button
+ })
+ const times=get('pinTimes').children
+ const panel=html.split('<div id="pinTimes"')[1].split('</div>')[0]
+ for(const m of panel.matchAll(/<button [^>]*><b>(\d+:\d+)<\/b>/g)){
+  const button=new Element('button');button.textContent=m[1];times.push(button)
+ }
+ assert.deepEqual(times.map(b=>b.textContent),['09:00','10:00','11:00','12:00','13:00'])
+ const sandbox=vm.createContext({
+  document:{getElementById:get,createElement:t=>new Element(t),querySelectorAll:s=>s==='nav button'?nav:[]},
+  location:{hash:'#pins'},Blob,window:{print(){prints++}},
+  URL:{createObjectURL(data){blob=data;return 'blob:practice'},revokeObjectURL(){}},setTimeout:fn=>fn()
+ })
+ for(const [,name] of html.matchAll(/<script defer src="([\w.-]+)"/g)){
+  vm.runInContext(read(name),sandbox,{filename:name})
+ }
+ const step=i=>times[i].click(),press=id=>get(id).click()
+ const report=()=>get('report').textContent
+ const exportRows=async()=>{
+  press('save')
+  assert.equal(filename,'pins-synthetic.json')
+  assert.equal(blob.type,'application/json')
+  return JSON.parse(await blob.text())
+ }
+ assert.equal(nav.find(b=>b.dataset.scene==='pins').attrs['aria-pressed'],'true')
+ assert(!get('pins').hidden&&get('save').disabled&&get('print').disabled)
+ press('pin41');assert.equal(focus,get('pin41'))
+ assert.equal((await exportRows()).rows.length,1)
+ press('pin42')
+ const both=model.pinOptions().map(r=>[r.url,0])
+ for(let i=0;i<5;i++){
+  step(i)
+  assert.equal(times[i].attrs['aria-pressed'],'true')
+  assert.deepEqual(await exportRows(),model.pins(i,both))
+  assert.match(report(),/09:00 收藏时原题「灯影巡展布置」/)
+  assert(report().includes(['本页可见','标题已改','仅有缓存','本页未见','重回本页'][i]))
+ }
+ step(3);press('pin42');press('print')
+ assert.equal(prints,1)
+ assert.match(report(),/本页未见 · 最近见到 10:00/)
+ assert.match(get('meaning').textContent,/不能判定撤回/)
+ assert.deepEqual(await exportRows(),model.pins(3,both.slice(0,1)))
+ press('pin41')
+ assert(!get('pin41')&&get('save').disabled&&get('print').disabled)
+ assert.equal(focus,times[3])
+ step(2);press('pin41')
+ assert.match(report(),/11:00 收藏时原题（取自 10:00 缓存）/)
+ step(0);assert(get('save').disabled);assert(!report().includes('更正'))
+ step(2);assert(!get('save').disabled)
+ nav.find(b=>b.dataset.scene==='watch').click()
+ assert(get('pinReset').hidden&&get('pins').hidden)
+ assert.equal(get('total').textContent,'6 次命中，合计 5 条')
+ nav.find(b=>b.dataset.scene==='pins').click()
+ assert.equal((await exportRows()).rows[0].pinnedAt,'2026-01-01T11:00:00+08:00')
+ sandbox.location.hash='';sandbox.window.onhashchange()
+ assert(get('pins').hidden)
+ sandbox.location.hash='#pins';sandbox.window.onhashchange()
+ assert(!get('pins').hidden)
+ step(0);press('pin41');step(2)
+ assert.deepEqual(await exportRows(),model.pins(2,both.slice(0,1)))
+ press('pinReset')
+ assert(get('save').disabled&&get('print').disabled)
+ assert.equal(focus,times[0])
+ console.log('PASS pins · in-memory DOM, five steps, origins, focus, JSON bytes, print handler, rewind and reset')
+}
 ;(async()=>{
+ if(process.argv.includes('--dom'))return pinDom()
+ const {chromium}=require('playwright')
  const b=await chromium.launch({channel:'chrome',headless:true,args:['--disable-background-networking','--disable-sync','--disable-extensions']})
  try{
   const page=await b.newPage({offline:true,acceptDownloads:true,serviceWorkers:'block'})
@@ -200,6 +297,69 @@ const {pathToFileURL}=require('node:url'),{chromium}=require('playwright'),model
    assert.equal(await page.locator('#report li').count(),0)
    assert.match(await page.innerText('#total'),/恢复后命中 0 条/)
    console.log('PASS',width,'recovery, unknown vs zero, cached data, overnight retry, independent comparison and print')
+   await press('button[data-scene="pins"]')
+   const east='https://example.invalid/tender/41',west='https://example.invalid/tender/42'
+   const saved=[[east,0],[west,0]]
+   const pickPin=async n=>{
+    await page.locator('#pinTimes button').nth(n).press('Enter')
+    assert.equal(await page.locator('#pinTimes [aria-pressed=true]').count(),1)
+    await fit()
+    assert(await page.evaluate(()=>[...document.querySelectorAll('#pinTimes button,.pinList li,.pinUrl')]
+      .every(el=>el.scrollWidth<=el.clientWidth+1)))
+   }
+   assert(await page.isDisabled('#save')&&await page.isDisabled('#print'))
+   assert.equal(await page.locator('.pinList button').count(),2)
+   await page.locator('#pin41').press('Space')
+   assert.equal(await page.locator(':focus').getAttribute('id'),'pin41')
+   assert.deepEqual(await save('pins'),model.pins(0,saved.slice(0,1)))
+   await press('#pin42')
+   assert.match(await page.innerText('#total'),/收藏 · 2 条/)
+   await pickPin(1)
+   assert.match(await page.innerText('.pinList'),/09:00 收藏时原题「灯影巡展布置」/)
+   assert.match(await page.innerText('.pinList'),/标题已改 · 最近见到 10:00/)
+   await pickPin(2)
+   assert.match(await page.innerText('#meaning'),/11:00 刷新失败，沿用 10:00 缓存/)
+   assert.deepEqual(await save('pins'),model.pins(2,saved))
+   await pickPin(3)
+   assert.match(await page.innerText('.pinList'),/本页未见 · 最近见到 10:00/)
+   assert.match(await page.innerText('#meaning'),/不能判定撤回/)
+   assert.deepEqual(await save('pins'),model.pins(3,saved))
+   await press('#pin42')
+   await page.emulateMedia({media:'print'})
+   assert(await page.isHidden('#pins'))
+   assert(await page.isHidden('.actions'))
+   assert.equal(await page.locator('.pinList button:visible').count(),0)
+   assert.equal(await page.locator('.pinList li:visible').count(),1)
+   const paper=await page.innerText('body')
+   assert.match(paper,/公告收藏.*1 条/)
+   for(const text of [east,'收藏时原题','最近见到 10:00','12:00 采样成功','本页未见不能判定撤回'])assert(paper.includes(text))
+   assert(!paper.includes(west))
+   await page.emulateMedia({media:'screen'})
+   await pickPin(4)
+   assert.match(await page.innerText('.pinList'),/重回本页 · 最近见到 13:00/)
+   assert.deepEqual(await save('pins'),model.pins(4,saved.slice(0,1)))
+   await pickPin(3)
+   await press('#pin41')
+   assert(await page.isDisabled('#save')&&await page.isDisabled('#print'))
+   assert.equal(await page.locator('#pin41').count(),0)
+   assert(await page.locator('#pinTimes button').nth(3).evaluate(el=>el===document.activeElement))
+   await pickPin(2)
+   await press('#pin41')
+   assert.match(await page.innerText('.pinList'),/11:00 收藏时原题（取自 10:00 缓存）「灯影巡展布置（更正）」/)
+   assert.deepEqual(await save('pins'),model.pins(2,[[east,2]]))
+   await pickPin(0)
+   assert(await page.isDisabled('#save'))
+   assert.doesNotMatch(await page.innerText('.pinList'),/更正/)
+   await pickPin(2)
+   await press('button[data-scene="recovery"]')
+   assert(await page.isHidden('#pinReset'))
+   await press('button[data-scene="pins"]')
+   assert.equal(await page.locator('.pinList .saved').count(),1)
+   await press('#pinReset')
+   assert.equal(await page.locator('.pinList .saved').count(),0)
+   assert(await page.isDisabled('#save'))
+   assert(await page.locator('#pinTimes button').first().evaluate(el=>el===document.activeElement))
+   console.log('PASS',width,'two URLs, cache and pin times, missing, return, keyboard, filtered JSON, print, rewind and reset')
    await press('button[data-scene="watch"]')
    assert(await page.isDisabled('#save'))
    await page.locator('#rules input').nth(3).press('Space')
@@ -222,6 +382,15 @@ const {pathToFileURL}=require('node:url'),{chromium}=require('playwright'),model
   await page.reload()
   assert(await page.isVisible('#recovery'))
   assert.match(await page.innerText('#total'),/仍是 10:00 的结果/)
+  await page.goto(pathToFileURL(path.join(__dirname,'index.html')).href+'#pins')
+  await page.locator('#pins').waitFor({state:'visible'})
+  await page.reload()
+  assert(await page.isVisible('#pins'))
+  await press('#pin41')
+  assert(await page.isEnabled('#save'))
+  await page.reload()
+  assert(await page.isDisabled('#save'))
+  assert.equal(await page.locator('.pinList .saved').count(),0)
   assert.deepEqual(errors,[])
   console.log('PASS synthetic data offline, no remote requests or page errors')
  }finally{await b.close()}
