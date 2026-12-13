@@ -212,6 +212,22 @@ const WatchLesson=((F,R,T)=>{
    observedAt:current.time,cached,sampleSize:current.rows.length,rows,
    scope:'虚构公告。按原链接识别。最近见到只取含该链接的成功样本。缓存不能确认现状，本页未见不能判定撤回。'}
  }
- return {combine,ranking,stars,trend,bids,recovery,pins,pinOptions,choices:options.map(x=>x[0])}
+ // Rebuild the selected snapshot. Only these six visible lines can enter a text file.
+ function pinExcerpt(step,selection,url){
+  const page=pins(step,selection)
+  const row=page.rows.find(r=>r.url===url)
+  if(!row)throw Error('请选择当前时刻已收藏的一条公告')
+  const when=stamp=>stamp.slice(0,16).replace('T',' ')
+  const status=page.cached?'刷新失败，仅有缓存（'+page.observedAt.slice(11,16)+' 样本），现状未知':
+   !row.inSample?'本页未见，不能判定公告已撤销':row.status
+  return ['【合成公告摘录 · 只含这一条】',
+   '原链接　'+row.url,
+   '最近所见标题　'+row.lastSeenTitle,
+   '地区　'+row.area,
+   '最近见到　'+when(row.lastSeenAt)+'（北京时间）',
+   '当前状态　'+when(page.attemptedAt)+'（北京时间）'+status+'。'
+  ].join('\n')
+ }
+ return {combine,ranking,stars,trend,bids,recovery,pins,pinOptions,pinExcerpt,choices:options.map(x=>x[0])}
 })(typeof module==='undefined'?WatchFilters:require('./filters.js'),typeof module==='undefined'?RankCompare:require('./rank-core.js'),typeof module==='undefined'?RankTrend:require('./trend-core.js'))
 if(typeof module!=='undefined')module.exports=WatchLesson

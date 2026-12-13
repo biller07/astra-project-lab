@@ -21,6 +21,12 @@
 | 09 [Trace Studio](trace-studio/) | 导入两版样本，导出 SVG 回放 | 排除失败项，检查同名用例是否配对 |
 | 10 [Route Race](route-race/) | 在加权网格下比较三种路径搜索 | 同时观察步数、总代价与访问节点 |
 
+## 1.16.0 · 两条公告同名，怎样只摘录东岸这一条？
+
+在[公告收藏](hack-window/watch/index.html#pins)中把 09:00 的两条都收藏。切至 12:00，点击东岸的「单条摘录」。原链接末尾是 41，最近见到的时间是 10:00。试着选中全文或保存 TXT，检查里面有没有末尾为 42 的西岸链接。切换到 13:00 后重新摘录，对比两次看到的状态。
+
+练习全部采用虚构公告。只想核对一条时可用 TXT，保留整组选择可用 JSON。页面不会自动发送或写入剪贴板。
+
 ## 1.15.0 · 标题改了，还能认出原来那条公告吗？
 
 打开[公告收藏](hack-window/watch/index.html#pins)，在 09:00 收藏两条同名公告。10:00，东岸公告改了标题，原链接仍可对照。11:00 刷新失败，12:00 东岸公告移出本页。此时查看最近见到的时间，再切到 13:00 核对。五个时刻都用虚构数据，可以打印或导出当前时刻的收藏，刷新页面会重置练习。
@@ -125,6 +131,8 @@
 - 所有界面示例和性能输入只用于说明方法。演示和源码由 AI 辅助制作，呈现任务与项目迭代，不用于给模型评级。工具不需要上传个人文件。使用本地导出时，请自行保管记录。
 
 ## English
+
+[Prepare a one-notice handoff](hack-window/watch/index.html#pins). Pin both fictional notices at 09:00, move to 12:00, and open the east bank excerpt. The link ends in 41 and the last sighting was at 10:00. Save the text, check that the west bank link is absent, and repeat at 13:00. The page sends nothing and leaves the clipboard untouched.
 
 [Follow two notices with the same title](hack-window/watch/index.html#pins). Pin both at 09:00 and follow their original links across five fictional snapshots. Check the last successful observation when a refresh fails or a notice leaves the page. Print your selection or export it as JSON before reloading the exercise.
 

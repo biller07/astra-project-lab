@@ -8,11 +8,13 @@
   return node
  }
  const app=WatchLesson,body=$('report')
+ const saveLabel=$('save').textContent,printLabel=$('print').textContent
  const linkedScene=()=>['#stars','#trend','#bids','#recovery','#pins'].includes(location.hash)?location.hash.slice(1):'watch'
  let scene=linkedScene(),phase=1,order='source',doc
  let attempt=2
  let pinStep=0
  const saved=new Map()
+ let opened=null
  const boxes=app.choices.map((name,i)=>{
   const label=put($('rules'),'label',''),box=put(label,'input','')
   box.type='checkbox';box.checked=i<3;box.autocomplete='off'
@@ -213,6 +215,28 @@
   for(const old of doc.missing)put(body,'p','仅上次命中 · '+old.label+'。未出现在本次样本，尚不能判定已撤回。')
   $('save').disabled=$('print').disabled=false
  }
+ function clearExcerpt(restore=false){
+  const trigger=opened?.button
+  opened=null
+  $('excerptText').value=''
+  $('excerptSave').disabled=true
+  $('excerpt').hidden=true
+  if(trigger){
+   trigger.setAttribute('aria-expanded','false')
+   if(restore)trigger.focus()
+  }
+ }
+ function showExcerpt(button,url){
+  if(scene!=='pins'||$(button.id)!==button)return
+  if(opened?.button===button)return clearExcerpt(true)
+  clearExcerpt()
+  $('excerptText').value=app.pinExcerpt(pinStep,[...saved],url)
+  opened={button,url}
+  button.setAttribute('aria-expanded','true')
+  $('excerpt').hidden=false
+  $('excerptSave').disabled=false
+  $('excerptText').focus()
+ }
  function pins(){
   doc=app.pins(pinStep,[...saved])
   const time=clock(doc.attemptedAt),sample=clock(doc.observedAt)
@@ -237,7 +261,8 @@
     put(info,'small',clock(pin.pinnedAt)+' 收藏时原题'+from+'「'+pin.originalTitle+'」')
     put(info,'strong',pin.status+' · 最近见到 '+clock(pin.lastSeenAt))
    }
-   const toggle=put(row,'button',pin?'取消收藏':'收藏')
+   const tools=put(row,'div','');tools.className='pinTools'
+   const toggle=put(tools,'button',pin?'取消收藏':'收藏')
    toggle.id='pin'+id
    toggle.setAttribute('aria-label',toggle.textContent+' · '+entry.area+' · 链接 '+id)
    toggle.setAttribute('aria-pressed',String(!!pin))
@@ -248,14 +273,25 @@
     const target=$(toggle.id)||$('pinTimes').children[pinStep]
     target.focus()
    }
+   if(pin){
+    const button=put(tools,'button','单条摘录')
+    button.id='excerpt'+id
+    button.setAttribute('aria-label','单条摘录 · '+entry.area+' · 链接 '+id)
+    button.setAttribute('aria-expanded','false')
+    button.setAttribute('aria-controls','excerpt')
+    button.onclick=()=>showExcerpt(button,entry.url)
+   }
   }
   const hint=put(body,'p',saved.size>picked.size?'回看时只统计当时已有的收藏。此时重新收藏会提前收藏起点。':
-   '按原链接分别收藏。JSON 和打印只含此时的收藏，最近见到按成功样本计算。')
+   '按原链接分别收藏。单条摘录只含所选公告，JSON 和打印包含此时的全部收藏。')
   hint.className='pinTip'
   $('save').disabled=$('print').disabled=!picked.size
  }
  function draw(){
+  clearExcerpt()
   body.replaceChildren()
+  $('save').textContent=scene==='pins'?'导出整组收藏 JSON ↓':saveLabel
+  $('print').textContent=scene==='pins'?'打印整组收藏':printLabel
   $('pins').hidden=$('pinReset').hidden=scene!=='pins'
   $('recovery').hidden=scene!=='recovery'
   $('watch').hidden=scene!=='watch';$('rank').hidden=!['douyin','zhihu'].includes(scene)
@@ -287,11 +323,27 @@
  for(const id of ['city','exactArea','subject','outcome','exclude','starTime','starDirection','starMin','platform','coverage','presence'])$(id).onchange=draw
  $('change').checked=false
  $('change').onchange=$('movement').onchange=draw
- $('save').onclick=()=>{
-  const href=URL.createObjectURL(new Blob([JSON.stringify(doc,null,2)],{type:'application/json'}))
+ function download(content,type,name){
+  const href=URL.createObjectURL(new Blob([content],{type}))
   const link=document.createElement('a')
-  link.download=scene+'-synthetic.json';link.href=href;link.click()
+  link.download=name;link.href=href;link.click()
   setTimeout(()=>URL.revokeObjectURL(href),3000)
+ }
+ $('save').onclick=()=>download(JSON.stringify(doc,null,2),'application/json',scene+'-synthetic.json')
+ $('excerptSelect').onclick=()=>{
+  if(!opened)return
+  $('excerptText').focus()
+  $('excerptText').select()
+ }
+ $('excerptSave').onclick=()=>{
+  if(!opened||scene!=='pins')return
+  const text=app.pinExcerpt(pinStep,[...saved],opened.url)
+  if(text!==$('excerptText').value)return clearExcerpt(true)
+  download(text,'text/plain;charset=utf-8','pin-'+opened.url.split('/').at(-1)+'-synthetic.txt')
+ }
+ $('excerptClose').onclick=()=>clearExcerpt(true)
+ $('excerpt').onkeydown=event=>{
+  if(event.key==='Escape'&&opened){event.preventDefault();clearExcerpt(true)}
  }
  $('print').onclick=()=>window.print()
  draw()

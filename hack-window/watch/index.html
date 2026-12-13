@@ -30,7 +30,7 @@
 </nav>
 <section id="pins" hidden>
 <h2>标题变了，还是我收藏的那条吗？</h2>
-<p>先收藏一条或两条同名公告，再切换时刻。按原链接追踪，刷新页面清空收藏。</p>
+<p>先收藏同名公告，再切换时刻。点「单条摘录」核查其中一条。刷新页面清空收藏。</p>
 <div id="pinTimes" role="group" aria-label="选择公告收藏练习时刻">
 <button aria-pressed="true"><b>09:00</b>同名两条</button>
 <button aria-pressed="false"><b>10:00</b>东岸改题</button>
@@ -111,6 +111,16 @@
 <p id="meaning"></p>
 </section>
 <div id="report"></div>
+<section id="excerpt" hidden aria-labelledby="excerptTitle">
+<h3 id="excerptTitle">单条摘录 · 只含这一条</h3>
+<p id="excerptHelp">可手动选取或下载合成文本，交给助手核查。页面不会复制或发送内容。</p>
+<textarea id="excerptText" aria-label="合成公告单条摘录" aria-describedby="excerptHelp" readonly autocomplete="off" spellcheck="false" rows="6"></textarea>
+<div class="excerptTools">
+<button id="excerptSelect">选中全文</button>
+<button id="excerptSave" disabled>下载单条 .txt ↓</button>
+<button id="excerptClose">收起摘录</button>
+</div>
+</section>
 <div class="actions"><button id="save">导出合成结果 JSON ↓</button><button id="print">打印简报</button><button id="pinReset" hidden>重做收藏练习</button></div>
 <noscript>请启用 JavaScript 运行离线练习。</noscript>
 </main>

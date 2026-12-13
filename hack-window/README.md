@@ -4,6 +4,18 @@ Practice checking eligibility against six fictional contest notices. Compare dea
 
 从两份虚构 RSS 和一份专用截止日日历出发，看看一则公告怎样改变筛选结果。候选仅供后续核实。工具不判断本人资格，也没有报名或提交功能。
 
+## 只把一条公告交给助手核查
+
+1. 打开[公告收藏](watch/index.html#pins)，在 09:00 收藏两条同名公告。切到 11:00，点东岸的「单条摘录」。只读框里只含链接以 `/41` 结尾的这一条，标题是最近看到的更正版。11:00 刷新失败，最近见到仍是 10:00。
+2. 点「选中全文」后自行复制，或点「下载单条 .txt」保留本地文本。可以把这段合成示例交给助手，问「这条公告最后一次出现是什么时候？能确认撤销吗？」页面不会写入剪贴板或发送内容。**整组 JSON 和打印仍包含当时的全部收藏。**
+3. 切到 12:00，旧摘录自动清空。再打开东岸摘录，本页未见不能证明撤销。13:00 再查，同一链接已重回本页。切换练习、增删收藏、重做也会清空摘录。
+
+键盘用 Tab 移到所选公告的「单条摘录」，空格或回车打开并聚焦文本框。可自行选择部分文字，或用「选中全文」。按 Esc 收起并返回原按钮。
+
+### Share one synthetic notice
+
+Open [saved notices](watch/index.html#pins), save both rows at 09:00 and choose **单条摘录** on one row. Select the text or download that single UTF-8 `.txt` file for a manual review. Nothing is sent or copied automatically. A failed refresh keeps the last successful observation time. Absence from one page cannot establish withdrawal. Changing the sample clears the preview. The JSON and print controls still cover the whole saved group for that step.
+
 ## 两条同名公告，怎样找回收藏的那条？
 
 打开[公告收藏](watch/index.html#pins)。09:00 的两条「灯影巡展布置」同名，东岸链接以 `/41` 结尾，西岸为 `/42`。先各点一次「收藏」，再按北京时间切换样本。
@@ -19,7 +31,7 @@ Practice checking eligibility against six fictional contest notices. Compare dea
 
 可用 Tab 配合空格或回车操作。导出的 `pins-synthetic.json` 和打印简报只列当前时刻已收藏的公告。切换练习会保留当前选择，刷新页面即清空。样本和选项全部内置，页面不用浏览器存储，也不会访问公告链接。
 
-在项目目录运行 `node --test watch/*.test.cjs` 和 `node watch/smoke.cjs --dom`。后者只用 Node.js 18+ 内置模块模拟控件、焦点、JSON 内容和打印调用。有本地 Playwright 和 Chrome 时，可另运行 `node watch/smoke.cjs` 检查实际键盘输入、浏览器下载、窄屏及打印布局。
+在项目目录运行 `node --test watch/*.test.cjs` 和 `node watch/smoke.cjs --dom`。后者只用 Node.js 18+ 内置模块模拟控件、焦点、文本选择、TXT 和 JSON 字节及打印调用。有本地 Playwright 和 Chrome 时，可另运行 `node watch/smoke.cjs --excerpt` 检查单条摘录的键盘输入、浏览器下载、窄屏和打印布局，或用 `node watch/smoke.cjs` 复验全部快照练习。
 
 ## 刷新失败后，下一次成功该跟哪次比较？
 

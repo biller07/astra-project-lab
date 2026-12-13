@@ -17,6 +17,7 @@ async function pinDom(){
   get textContent(){return this.text+this.children.map(x=>x.textContent??x).join(' ')}
   setAttribute(key,value){this.attrs[key]=value}
   focus(){focus=this}
+  select(){this.selectionStart=0;this.selectionEnd=this.value.length}
   find(id){return this.id===id?this:this.children.map(c=>c.find?.(id)).find(Boolean)}
   click(){
    assert(!this.disabled&&!this.hidden)
@@ -55,32 +56,74 @@ async function pinDom(){
   assert.equal(blob.type,'application/json')
   return JSON.parse(await blob.text())
  }
+ const excerpt=get('excerptText')
+ const cleared=()=>{
+  assert(get('excerpt').hidden&&get('excerptSave').disabled)
+  assert.equal(excerpt.value,'')
+ }
+ const checkExcerpt=async(id,step)=>{
+  const button=get('excerpt'+id)
+  button.click()
+  assert.equal(focus,excerpt)
+  assert.equal(button.attrs['aria-expanded'],'true')
+  assert.match(get('save').textContent,/整组收藏 JSON/)
+  assert.match(get('print').textContent,/打印整组收藏/)
+  assert(!get('excerpt').hidden&&!get('excerptSave').disabled)
+  const expected=model.pinExcerpt(step,both,'https://example.invalid/tender/'+id)
+  assert.equal(excerpt.value,expected)
+  const old=blob
+  press('excerptSelect')
+  assert.equal(focus,excerpt)
+  assert.deepEqual([excerpt.selectionStart,excerpt.selectionEnd],[0,expected.length])
+  assert.equal(old,blob)
+  press('excerptSave')
+  assert.equal(filename,'pin-'+id+'-synthetic.txt')
+  assert.equal(blob.type,'text/plain;charset=utf-8')
+  assert.deepEqual(Buffer.from(await blob.arrayBuffer()),Buffer.from(expected))
+ }
  assert.equal(nav.find(b=>b.dataset.scene==='pins').attrs['aria-pressed'],'true')
  assert(!get('pins').hidden&&get('save').disabled&&get('print').disabled)
+ cleared()
+ assert(!get('excerpt41')&&!get('excerpt42'))
  press('pin41');assert.equal(focus,get('pin41'))
+ assert(get('excerpt41')&&!get('excerpt42'))
+ press('excerpt41')
  assert.equal((await exportRows()).rows.length,1)
  press('pin42')
+ cleared()
  const both=model.pinOptions().map(r=>[r.url,0])
  for(let i=0;i<5;i++){
   step(i)
+  cleared()
+  await checkExcerpt(41,i)
+  await checkExcerpt(42,i)
+  assert.equal(get('excerpt41').attrs['aria-expanded'],'false')
   assert.equal(times[i].attrs['aria-pressed'],'true')
   assert.deepEqual(await exportRows(),model.pins(i,both))
   assert.match(report(),/09:00 收藏时原题「灯影巡展布置」/)
   assert(report().includes(['本页可见','标题已改','仅有缓存','本页未见','重回本页'][i]))
  }
- step(3);press('pin42');press('print')
+ const stale=get('excerpt41')
+ step(3);stale.click();cleared()
+ press('excerpt41')
+ get('excerpt').onkeydown({key:'Escape',preventDefault(){}})
+ cleared();assert.equal(focus,get('excerpt41'))
+ press('excerpt42')
+ press('pin42');cleared();press('print')
  assert.equal(prints,1)
  assert.match(report(),/本页未见 · 最近见到 10:00/)
  assert.match(get('meaning').textContent,/不能判定撤回/)
  assert.deepEqual(await exportRows(),model.pins(3,both.slice(0,1)))
- press('pin41')
+ press('excerpt41');press('pin41');cleared()
  assert(!get('pin41')&&get('save').disabled&&get('print').disabled)
  assert.equal(focus,times[3])
- step(2);press('pin41')
+ step(2);press('pin41');press('excerpt41')
  assert.match(report(),/11:00 收藏时原题（取自 10:00 缓存）/)
- step(0);assert(get('save').disabled);assert(!report().includes('更正'))
+ step(0);cleared();assert(!get('excerpt41'));assert(get('save').disabled);assert(!report().includes('更正'))
  step(2);assert(!get('save').disabled)
+ press('excerpt41')
  nav.find(b=>b.dataset.scene==='watch').click()
+ cleared()
  assert(get('pinReset').hidden&&get('pins').hidden)
  assert.equal(get('total').textContent,'6 次命中，合计 5 条')
  nav.find(b=>b.dataset.scene==='pins').click()
@@ -91,10 +134,91 @@ async function pinDom(){
  assert(!get('pins').hidden)
  step(0);press('pin41');step(2)
  assert.deepEqual(await exportRows(),model.pins(2,both.slice(0,1)))
- press('pinReset')
+ press('excerpt41');press('excerptClose');cleared();assert.equal(focus,get('excerpt41'))
+ press('excerpt41')
+ const previousBlob=blob
+ excerpt.value+='\n合成干扰行'
+ press('excerptSave')
+ assert.equal(blob,previousBlob);cleared()
+ press('excerpt41');press('pinReset');cleared()
  assert(get('save').disabled&&get('print').disabled)
  assert.equal(focus,times[0])
  console.log('PASS pins · in-memory DOM, five steps, origins, focus, JSON bytes, print handler, rewind and reset')
+ console.log('PASS excerpts · 10 UTF-8 blobs, same-title isolation, selection, dismissal, stale and edited previews')
+}
+async function excerptBrowser(page){
+ const both=model.pinOptions().map(r=>[r.url,0])
+ const press=selector=>page.locator(selector).press('Enter')
+ const active=()=>page.locator(':focus').getAttribute('id')
+ const text=page.locator('#excerptText')
+ const cleared=async()=>{
+  assert(await page.isHidden('#excerpt'))
+  assert(await page.isDisabled('#excerptSave'))
+  assert.equal(await text.inputValue(),'')
+  assert.equal(await page.locator('.pinTools [aria-expanded=true]').count(),0)
+ }
+ const fit=async()=>{
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth &&
+   [...document.querySelectorAll('.pinTools button,#excerpt,#excerptText,.excerptTools button')].every(el=>{
+    const box=el.getBoundingClientRect()
+    return box.left>=0&&box.right<=innerWidth+1&&el.scrollWidth<=el.clientWidth+1
+   })))
+ }
+ const step=async i=>{
+  await page.locator('#pinTimes button').nth(i).press('Enter')
+  await cleared()
+ }
+ await page.goto(pathToFileURL(path.join(__dirname,'index.html')).href+'#pins')
+ for(const width of [1360,768,611,421,390,320]){
+  await page.setViewportSize({width,height:780})
+  await page.reload()
+  await cleared()
+  await press('#pin41')
+  await page.keyboard.press('Tab')
+  assert.equal(await active(),'excerpt41')
+  await page.keyboard.press('Space')
+  assert.equal(await active(),'excerptText')
+  assert(await text.evaluate(el=>el.readOnly))
+  assert.equal(await text.inputValue(),model.pinExcerpt(0,both,both[0][0]))
+  await page.keyboard.press('Escape')
+  await cleared()
+  assert.equal(await active(),'excerpt41')
+  await press('#pin42')
+  for(let i=0;i<5;i++){
+   await step(i)
+   for(const [url] of both){
+    const id=url.split('/').at(-1),trigger='#excerpt'+id
+    await press(trigger)
+    const expected=model.pinExcerpt(i,both,url)
+    assert.equal(await text.inputValue(),expected)
+    assert.equal(await page.locator('.pinTools [aria-expanded=true]').count(),1)
+    assert.equal(await active(),'excerptText')
+    await fit()
+    if((i===2&&id==='41')||i===3){
+     await page.keyboard.press('Tab')
+     assert.equal(await active(),'excerptSelect')
+     await page.keyboard.press('Enter')
+     assert.deepEqual(await text.evaluate(el=>[el.selectionStart,el.selectionEnd]),[0,expected.length])
+     const [file]=await Promise.all([page.waitForEvent('download'),press('#excerptSave')])
+     assert.equal(file.suggestedFilename(),'pin-'+id+'-synthetic.txt')
+     assert.deepEqual(fs.readFileSync(await file.path()),Buffer.from(expected))
+    }
+   }
+  }
+  await page.emulateMedia({media:'print'})
+  assert(await page.isHidden('#excerpt'))
+  assert.equal(await page.locator('.pinList li:visible').count(),2)
+  assert.doesNotMatch(await page.innerText('body'),/只含这一条|单条摘录/)
+  await page.emulateMedia({media:'screen'})
+  await press('#excerptClose')
+  await cleared()
+  assert.equal(await active(),'excerpt42')
+  await press('#excerpt41');await press('#pin41');await cleared()
+  await press('#excerpt42');await press('#pinReset');await cleared()
+  assert(await page.locator('#pinTimes button').first().evaluate(el=>el===document.activeElement))
+  assert(await page.isDisabled('#save'))
+  console.log('PASS',width,'10 previews, keyboard, selection, three text downloads, print isolation, cancel and reset')
+ }
 }
 ;(async()=>{
  if(process.argv.includes('--dom'))return pinDom()
@@ -120,6 +244,11 @@ async function pinDom(){
    const result=JSON.parse(fs.readFileSync(await d.path(),'utf8'))
    assert.equal(result.kind,'合成')
    return result
+  }
+  if(process.argv.includes('--excerpt')){
+   await excerptBrowser(page)
+   assert.deepEqual(errors,[])
+   return
   }
   await page.goto(pathToFileURL(path.join(__dirname,'index.html')).href)
   for(const width of [1360,768,390,320]){
@@ -391,6 +520,7 @@ async function pinDom(){
   await page.reload()
   assert(await page.isDisabled('#save'))
   assert.equal(await page.locator('.pinList .saved').count(),0)
+  await excerptBrowser(page)
   assert.deepEqual(errors,[])
   console.log('PASS synthetic data offline, no remote requests or page errors')
  }finally{await b.close()}

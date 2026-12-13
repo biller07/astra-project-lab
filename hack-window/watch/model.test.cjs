@@ -4,6 +4,68 @@ const preset=[0,1,2]
 const east='https://example.invalid/tender/41',west='https://example.invalid/tender/42'
 const at=hour=>'2026-01-01T'+String(hour).padStart(2,'0')+':00:00+08:00'
 const both=[[east,0],[west,0]]
+test('an excerpt contains only the chosen notice as seen at that step',()=>{
+ const expected=[
+  '【合成公告摘录 · 只含这一条】',
+  '原链接　https://example.invalid/tender/41',
+  '最近所见标题　灯影巡展布置（更正）',
+  '地区　东岸',
+  '最近见到　2026-01-01 10:00（北京时间）',
+  '当前状态　2026-01-01 11:00（北京时间）刷新失败，仅有缓存（10:00 样本），现状未知。'
+ ]
+ assert.deepEqual(M.pinExcerpt(2,both,east).split('\n'),expected)
+ assert.equal(M.pinExcerpt(2,[[east,2]],east),expected.join('\n'))
+ assert.equal(M.pinExcerpt(2,[[west,1],[east,0]],east),expected.join('\n'))
+ assert.equal(M.pinExcerpt(3,both,east),[...expected.slice(0,5),
+  '当前状态　2026-01-01 12:00（北京时间）本页未见，不能判定公告已撤销。'].join('\n'))
+ assert.match(M.pinExcerpt(4,both,east),/最近见到　2026-01-01 13:00.*\n.*重回本页。$/)
+ assert.doesNotMatch(M.pinExcerpt(0,both,east),/更正|10:00|11:00|12:00|13:00/)
+ assert.doesNotMatch(M.pinExcerpt(3,both,west),/更正|东岸|41|10:00|11:00|13:00|撤销/)
+})
+test('no excerpt for a future, unselected, ambiguous or invented pin',()=>{
+ for(const args of [[2,[],east],[0,[[east,1]],east],[3,[[east,3]],east],
+   [4,[[west,0]],east],[4,both,'灯影巡展布置'],[1,both,east+'?extra'],
+   [1,both,west+'\n'+east],[1,[[east,0],[east,0]],east],[5,both,west],
+   [1,both,{url:east,label:'伪造字段'}],[1,[[east,0,'隐藏字段']],east]]){
+  assert.throws(()=>M.pinExcerpt(...args))
+ }
+ const page=M.pins(1,both)
+ page.rows[0].lastSeenTitle='伪造字段'
+ assert.doesNotMatch(M.pinExcerpt(1,both,east),/伪造字段/)
+})
+test('all 300 excerpt requests isolate same-title URLs and preserve the 0.10.0 group JSON',()=>{
+ const pages=[]
+ let produced=0,rejected=0
+ for(const a of [null,0,1,2,4])for(const b of [null,0,1,2,3,4])for(let step=0;step<5;step++){
+  const selection=[[east,a],[west,b]].filter(([,start])=>start!==null)
+  for(const [url,start] of [[east,a],[west,b]]){
+   if(start===null||start>step){
+    assert.throws(()=>M.pinExcerpt(step,selection,url))
+    rejected++;continue
+   }
+   const result=M.pinExcerpt(step,selection,url)
+   assert.equal(result,M.pinExcerpt(step,[[url,start]],url))
+   const lines=result.split('\n'),isEast=url===east
+   const seen=(isEast?['09','10','10','10','13']:['09','10','10','12','13'])[step]
+   const now=['09','10','11','12','13'][step]
+   assert.equal(lines.length,6)
+   assert.equal(lines[0],'【合成公告摘录 · 只含这一条】')
+   assert.equal(lines[1],'原链接　'+url)
+   assert.equal(lines[2],'最近所见标题　灯影巡展布置'+(isEast&&step?'（更正）':''))
+   assert.equal(lines[3],'地区　'+(isEast?'东岸':'西岸'))
+   assert.equal(lines[4],'最近见到　2026-01-01 '+seen+':00（北京时间）')
+   const state=step===2?'刷新失败，仅有缓存（10:00 样本），现状未知':
+    isEast&&step===3?'本页未见，不能判定公告已撤销':
+    isEast&&step===4&&start<4?'重回本页':isEast&&step===1&&start===0?'标题已改':'本页可见'
+   assert.equal(lines[5],'当前状态　2026-01-01 '+now+':00（北京时间）'+state+'。')
+   produced++
+  }
+  pages.push(M.pins(step,selection))
+ }
+ assert.deepEqual([produced,rejected],[153,147])
+ const digest=require('node:crypto').createHash('sha256').update(JSON.stringify(pages)).digest('hex')
+ assert.equal(digest,'95860431f1df7ddecf8c7ecaf28fe299510ada326d186e5d0fe418ce9ac2eee4')
+})
 test('pins follow original URLs even when the two identical titles change order',()=>{
  const initial=M.pins(0,both),next=M.pins(1,both)
  assert.deepEqual(initial.rows.map(r=>r.url),[east,west])

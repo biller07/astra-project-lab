@@ -162,3 +162,23 @@ footer{font-size:13px;border-top:1px solid #c0cfc6;margin:24px 0;padding:16px 0 
  #pins,.pinList button,.pinList .available,#report .pinTip{display:none}
  .pinList li{grid-template-columns:1fr}
 }
+.pinTools,.excerptTools{display:flex;gap:8px}
+.pinTools [aria-expanded=true],#excerptSave{background:#174b41;border-color:#174b41;color:white}
+#excerpt{padding:16px 18px;border:1px solid #9ab6a6;border-left:4px solid #185340;border-radius:12px;background:#eaf1e9;margin-top:16px}
+#excerpt h3{margin:0;font-size:18px}
+#excerptHelp{font-size:14px;margin:3px 0 10px}
+#excerptText{display:block;width:100%;min-width:0;padding:10px 12px;color:#143831;background:white;border:1px solid #94aa9e;border-radius:8px;resize:vertical;font:16px/1.6 system-ui,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}
+.excerptTools{margin-top:12px;flex-wrap:wrap}
+@media(max-width:610px){
+ .pinTools{display:grid}
+ #excerpt{padding:12px}
+ #excerptText{height:18em;padding:8px}
+ .excerptTools{gap:6px}
+ .excerptTools button{flex:1 1 auto}
+}
+@media(max-width:420px){
+ .pinTools{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .pinTools button:only-child{grid-column:1/-1}
+}
+@supports(field-sizing:content){#excerptText{field-sizing:content;height:auto}}
+@media print{#excerpt,.pinTools{display:none}}

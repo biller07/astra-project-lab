@@ -1,5 +1,11 @@
 # 版本记录
 
+## 0.11.0 · 2026-12-13
+
+- [公告收藏](watch/index.html#pins)新增「单条摘录」。支持选择文字、下载单份合成 TXT、键盘收起和返回。切换时刻或重做时清空旧预览。
+- 区分缓存、成功采样和本页未见。保留五步回放、整组 JSON 格式与打印范围。新增同名隔离、时刻边界、输出字节、手机宽度与焦点回归。
+- Added a selectable, downloadable single-notice text excerpt. Group JSON and print output retain their original scope.
+
 ## 0.10.0 · 2026-12-13
 
 - 增加[公告收藏](watch/index.html#pins)。按原链接区分两条同名公告，切换五个时刻核对改题、沿用缓存、移出本页和重回。保留收藏时原题及最近见到的成功样本时间。

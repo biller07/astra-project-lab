@@ -93,6 +93,14 @@
 
 导出不会混入未选公告。页面只在内存中记录合成链接与收藏起点。取消收藏会移除该记录，回看不会重建已取消的收藏。
 
+### 单条摘录 · Single-notice text
+
+[单条摘录](watch/index.html#pins)只接受当前时刻已收藏的完整示例链接。按所选时刻重新计算收藏状态，逐行写出合成标记、原链接、最近所见标题、地区、最近见到的北京时间、所选时刻的状态。仅这六行进入 UTF-8 文件，以 LF 分隔。原题和最近标题不同时，只摘录最近标题。文件名中的 41 或 42 取自所选示例链接。
+
+11:00 的失败与 10:00 的成功样本分别标明。12:00 的东岸公告仍采用最后见到的标题和时间，同时说明本页缺席不足以判定撤销。按链接查找，无法根据同名标题或列表位置索取文本。下载前重新生成并比对预览，内容不一致时清空。无需读取剪贴板、浏览历史、地址栏参数或本地文件。整组 JSON 沿用 `hack-window-pins/1`，打印时隐藏单条预览。
+
+The six lines contain the synthetic label, one exact URL, the title last seen, area, last observation time and status at the selected step. Times use Beijing time (UTC+08:00). No other pins, search conditions, browsing records or internal fields are included. The preview and the download use the same text. There is no automatic clipboard or network transfer.
+
 ## 采样恢复
 
 本练习复用[快照演练中的虚构公告](watch/model.js)，另设一条北京时间的时间线。模拟器在第三次连接中断后等 30 分钟，遇到限流等 12 小时，若示例来源要求等 15 小时就采用后者。这些时间是本练习的假设。没有访问真实接口或读取浏览器记录。
