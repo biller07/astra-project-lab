@@ -20,12 +20,32 @@
 <p class="intro">标题里有地名，就能确定项目地点吗？累计星数最多的仓库，这次也涨得最多吗？这次新见的标题，之前出现过吗？用虚构样本试一遍，页面不会向平台取数。</p>
 <nav aria-label="练习类型">
 <button data-scene="watch" aria-pressed="true">公告与 GitHub</button>
+<button data-scene="recovery" aria-pressed="false">采样恢复</button>
 <button data-scene="bids" aria-pressed="false">招标筛选</button>
 <button data-scene="stars" aria-pressed="false">Star 增量</button>
 <button data-scene="douyin" aria-pressed="false">抖音榜</button>
 <button data-scene="zhihu" aria-pressed="false">知乎榜</button>
 <button data-scene="trend" aria-pressed="false">四次走势</button>
 </nav>
+<section id="recovery" hidden>
+<h2>没看到公告，能说没有新消息吗？</h2>
+<p>先选「春日」，依次查看四次尝试。再改变第三次失败的原因，观察最早能在什么时候重新采样。</p>
+<div class="criteria">
+<label>公告关键词<select id="lookup" autocomplete="off">
+<option selected>春日</option><option>巡展</option><option>牡丹</option><option value="">全部公告</option>
+</select></label>
+<label>第三次失败的原因<select id="fault" autocomplete="off">
+<option value="connection" selected>连接中断</option><option value="limit">限流 · 等待至少 12 小时</option>
+<option value="overnight">限流 · 来源要求等 15 小时</option>
+</select></label>
+</div>
+<div id="attempts" role="group" aria-label="查看一次尝试">
+<button aria-pressed="false"><b>09:00</b>首次失败</button>
+<button aria-pressed="false"><b>10:00</b>首次成功</button>
+<button aria-pressed="true"><b>11:00</b>更新失败</button>
+<button aria-pressed="false"><b id="resumeAt">11:30</b>恢复成功</button>
+</div>
+</section>
 <section id="watch">
 <div id="clock" role="group" aria-label="采样时刻">
 <button aria-pressed="false">09:00 · 首次采样</button>

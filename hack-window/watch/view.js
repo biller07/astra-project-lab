@@ -8,7 +8,8 @@
   return node
  }
  const app=WatchLesson,body=$('report')
- let scene=['#stars','#trend','#bids'].includes(location.hash)?location.hash.slice(1):'watch',phase=1,order='source',doc
+ let scene=['#stars','#trend','#bids','#recovery'].includes(location.hash)?location.hash.slice(1):'watch',phase=1,order='source',doc
+ let attempt=2
  const boxes=app.choices.map((name,i)=>{
   const label=put($('rules'),'label',''),box=put(label,'input','')
   box.type='checkbox';box.checked=i<3;box.autocomplete='off'
@@ -170,14 +171,55 @@
   }
   $('save').disabled=$('print').disabled=false
  }
+ function recovery(){
+  const failure=$('fault').value,word=$('lookup').value
+  doc=app.recovery(attempt,failure,word)
+  const when=s=>s?(s.slice(8,10)==='02'?'次日 ':'')+clock(s):'暂无'
+  $('resumeAt').textContent=when(app.recovery(3,failure,word).observedAt)
+  for(const [i,button] of [...$('attempts').children].entries())button.setAttribute('aria-pressed',String(i===attempt))
+  const scope=word?'「'+word+'」':'全部公告'
+  const title={
+   unavailable:'未取得样本，命中数未知',
+   baseline:'首次成功，命中 '+doc.hits+' 条',
+   cached:'仍是 10:00 的结果，命中 '+doc.hits+' 条',
+   compared:'恢复后命中 '+doc.hits+' 条，其中 '+doc.changes+' 条有变化'
+  }
+  $('total').textContent=scope+' · '+title[doc.state]
+  const reason=attempt===0?'连接中断':$('fault').selectedOptions[0].textContent
+  const notes={
+   unavailable:'首次连接中断，无法判断有没有相关公告。稍后才能重试。',
+   baseline:'成功读取三条公告。这次能数出命中条数，但还没有上一次成功样本可作比较。',
+   cached:reason+'。保留旧结果，11:00 是否有新公告仍然未知。',
+   compared:'本次对照 10:00 的成功样本。11:00 的请求没有取得公告，不能用来计算增量。'
+  }
+  $('meaning').textContent='合成示例 · '+notes[doc.state]
+  const panel=put(body,'div','');panel.className='sampleTimes'
+  for(const [name,v] of [['本次尝试',doc.attemptedAt],['样本来自',doc.observedAt],
+    doc.retryAt?['最早可重试',doc.retryAt]:['对照样本',doc.comparedWith]]){
+   const cell=put(panel,'div','')
+   put(cell,'small',name);put(cell,'b',when(v))
+  }
+  if(doc.retryAt)put(body,'p','从失败时刻起等待至少 '+(doc.waitMinutes===30?'30 分钟':doc.waitMinutes/60+' 小时')+'。本页只模拟经过的时间，不会自动请求。')
+  if(doc.hits===0)put(body,'p','这份样本中没有命中关键词的公告。只看了三条，不能推断其他公告也没有。')
+  const list=put(body,'ol','')
+  for(const r of doc.rows){
+   const old=r.status==='changed'?' · 原题「'+r.previousTitle+'」':''
+   item(list,r.label,r.area+' · '+when(r.observedAt)+old,
+    doc.cached?'沿用缓存':({baseline:'首次采样',same:'未变',new:'新见',changed:'标题更新'})[r.status])
+  }
+  for(const old of doc.missing)put(body,'p','仅上次命中 · '+old.label+'。未出现在本次样本，尚不能判定已撤回。')
+  $('save').disabled=$('print').disabled=false
+ }
  function draw(){
   body.replaceChildren()
+  $('recovery').hidden=scene!=='recovery'
   $('watch').hidden=scene!=='watch';$('rank').hidden=!['douyin','zhihu'].includes(scene)
   $('bids').hidden=scene!=='bids'
   $('stars').hidden=scene!=='stars';$('trend').hidden=scene!=='trend'
   for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-pressed',String(scene===b.dataset.scene))
   for(const [i,b] of [...$('clock').children].entries())b.setAttribute('aria-pressed',String(i===phase))
   if(scene==='watch')combined()
+  else if(scene==='recovery')recovery()
   else if(scene==='bids')bids()
   else if(scene==='stars')stars()
   else if(scene==='trend')trend()
@@ -187,6 +229,8 @@
   scene=b.dataset.scene;$('movement').value='';draw()
  }
  for(const [i,b] of [...$('clock').children].entries())b.onclick=()=>{phase=i;draw()}
+ for(const [i,b] of [...$('attempts').children].entries())b.onclick=()=>{attempt=i;draw()}
+ $('fault').onchange=$('lookup').onchange=draw
  for(const b of $('sort').children)b.onclick=()=>{order=b.dataset.order;draw()}
  $('startOver').onclick=()=>{
   for(const id of ['city','exactArea','subject','outcome'])$(id).selectedIndex=0

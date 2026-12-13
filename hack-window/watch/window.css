@@ -114,3 +114,21 @@ footer{font-size:13px;border-top:1px solid #c0cfc6;margin:24px 0;padding:16px 0 
  .steps div:last-child{background:white;color:black;border-color:black}
  .tenders .selected,.tenders .reason{color:black}
 }
+#recovery{border-radius:12px;padding:18px 22px;background:#e1ece3}
+#recovery h2{font-size:20px}
+#recovery p{font-size:15px}
+#attempts,.sampleTimes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:16px;font-variant-numeric:tabular-nums}
+#attempts button{padding:10px 4px}
+#attempts b,.sampleTimes b{display:block;font-size:20px}
+#attempts [aria-pressed=true]{box-shadow:inset 0 -4px #e5b775}
+.sampleTimes{grid-template-columns:repeat(3,minmax(0,1fr));margin:0 0 14px}
+.sampleTimes div{border-top:2px solid #478570;background:#fff;padding:10px 14px}
+.sampleTimes div:first-child{border-color:#b2592b}
+@media(max-width:610px){
+ #recovery{padding:14px}
+ #attempts{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .sampleTimes{grid-template-columns:1fr;gap:3px}
+ .sampleTimes div{display:flex;align-items:center;justify-content:space-between;border-width:1px;padding:6px 10px}
+ .sampleTimes b{font-size:17px}
+}
+@media print{#recovery{display:none}.sampleTimes div{border-color:black}}

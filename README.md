@@ -21,6 +21,10 @@
 | 09 [Trace Studio](trace-studio/) | 导入两版样本，导出 SVG 回放 | 排除失败项，检查同名用例是否配对 |
 | 10 [Route Race](route-race/) | 在加权网格下比较三种路径搜索 | 同时观察步数、总代价与访问节点 |
 
+## 1.14.0 · 看不到新公告，能说没有更新吗？
+
+打开[采样恢复](hack-window/watch/index.html#recovery)，用「春日」走完四次尝试。第一次连不上，第二次查到零条，第三次只能看到旧结果，最后才看到一条新公告。将第三次故障改成「来源要求等 15 小时」，观察日期切换，再把关键词改成「巡展」。命中条数没变，具体公告却变了。可以导出合成时间和匹配记录，或直接打印。
+
 ## 1.13.0 · 为什么只选中一条公告？
 
 打开[招标筛选](hack-window/watch/index.html#bids)，把「来源地区等于」从全国样本改为河南。对比洛阳沿河巡展、洛阳老街展陈和洛阳展陈保洁。三条标题都提到洛阳，只有第一条同时满足来源地区、主题和排除条件。试着取消排除物业、保洁，看看哪条会回来。练习使用八条虚构公告，支持导出和打印。
@@ -117,6 +121,8 @@
 - 所有界面示例和性能输入只用于说明方法。演示和源码由 AI 辅助制作，呈现任务与项目迭代，不用于给模型评级。工具不需要上传个人文件。使用本地导出时，请自行保管记录。
 
 ## English
+
+[Replay a failed refresh](hack-window/watch/index.html#recovery). Follow four fictional attempts to load tender notices. Distinguish an unavailable sample from a valid search with zero matches. Change the retry period to cross midnight, then compare the recovered data with the last successful sample. Export the selected step as JSON or print the report.
 
 [Explain a tender shortlist](hack-window/watch/index.html#bids). Follow eight fictional notices through location, subject and exclusion filters. Compare a city mentioned in the title with the exact region supplied by the source. Each rejected row lists all failed checks. Export the visible rows or print the report offline.
 

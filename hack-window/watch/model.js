@@ -138,6 +138,42 @@ const WatchLesson=((F,R,T)=>{
   return {format:'hack-window-bids/1',kind:'合成',asof:stamp('10'),query:q,show,stages,rows,
    scope:'虚构公告。按地区、主题、排除词依次筛选。地名出现不能证明项目实施地。来源地区按样本原值精确匹配。'}
  }
- return {combine,ranking,stars,trend,bids,choices:options.map(x=>x[0])}
+ // In this independent exercise, only a successful attempt can replace a sample.
+ function recovery(step=2,failure='connection',keyword='春日'){
+  if(![0,1,2,3].includes(step)||!['connection','limit','overnight'].includes(failure)||
+     !['春日','巡展','牡丹',''].includes(keyword))throw Error('请选择练习中的时刻、故障和关键词。')
+  const interval=failure==='connection'?30:Math.max(12*60,failure==='overnight'?15*60:0)
+  const later=(time,minutes)=>{
+   const date=new Date(Date.parse(time)+(minutes+480)*60000)
+   return date.toISOString().slice(0,19)+'+08:00'
+  }
+  const recoveryTime=later(stamp('11'),interval)
+  const events=[
+   {time:stamp('09'),error:'connection'},
+   {time:stamp('10'),sample:0},
+   {time:stamp('11'),error:failure},
+   {time:recoveryTime,sample:1}
+  ]
+  const attempts=events.slice(0,step+1)
+  const last=attempts[step]
+  const successes=attempts.filter(x=>!x.error)
+  const good=successes[successes.length-1]
+  const current=good?{...sample('bids',good.sample),asof:good.time,
+    previous:successes.length>1?successes[0].time:null,error:last.error||null}:{}
+  const result=F.digest({bids:current},[{...base,keyword}])
+  const group=result.groups[0]
+  const missing=group.previous?current.previousRows.filter(old=>
+    F.matches(old,{...base,keyword})&&!current.rows.some(row=>row.url===old.url)).map(row=>({...row,observedAt:group.previous})):[]
+  const rows=result.rows.map(row=>({...row,previousTitle:group.previous?
+    current.previousRows.find(x=>x.url===row.url)?.label??null:null}))
+  return {format:'hack-window-recovery/1',kind:'合成',step,keyword,state:group.state,
+   attemptedAt:last.time,observedAt:group.asof,comparedWith:group.previous,
+   cached:group.state==='cached',sampleSize:group.sampleSize,hits:good?group.unique:null,
+   changes:group.changes,rows,missing,attempts,
+   waitMinutes:last.error?(step===0?30:interval):null,
+   retryAt:last.error?(step===0?later(last.time,30):recoveryTime):null,
+   scope:'虚构公告。变化只统计本次命中的新见或标题更新。仅上次出现的公告另列，未见无法证明撤销。'}
+ }
+ return {combine,ranking,stars,trend,bids,recovery,choices:options.map(x=>x[0])}
 })(typeof module==='undefined'?WatchFilters:require('./filters.js'),typeof module==='undefined'?RankCompare:require('./rank-core.js'),typeof module==='undefined'?RankTrend:require('./trend-core.js'))
 if(typeof module!=='undefined')module.exports=WatchLesson

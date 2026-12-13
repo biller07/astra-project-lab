@@ -1,6 +1,58 @@
 'use strict'
 const assert=require('node:assert/strict'),test=require('node:test'),M=require('./model.js')
 const preset=[0,1,2]
+test('no sample, zero hits and a cached zero are distinguishable',()=>{
+ const [a,b,c,d]=[0,1,2,3].map(n=>M.recovery(n))
+ assert.deepEqual([a,b,c,d].map(x=>x.state),['unavailable','baseline','cached','compared'])
+ assert.deepEqual([a,b,c,d].map(x=>x.hits),[null,0,0,1])
+ assert.deepEqual([a,b,c,d].map(x=>x.changes),[null,null,null,1])
+ assert.deepEqual([a,b,c,d].map(x=>x.sampleSize),[null,3,3,3])
+ assert.equal(a.observedAt,null)
+ assert.equal(c.observedAt,b.attemptedAt)
+ assert.equal(c.cached,true)
+ assert.equal(d.comparedWith,b.observedAt)
+ assert.equal(d.rows[0].status,'new')
+ assert.equal(d.rows[0].previousTitle,null)
+})
+test('waiting for longer source limits can cross midnight in Beijing',()=>{
+ for(const [cause,minutes,expected] of [
+  ['connection',30,'2026-01-01T11:30:00+08:00'],
+  ['limit',720,'2026-01-01T23:00:00+08:00'],
+  ['overnight',900,'2026-01-02T02:00:00+08:00']]){
+  const cached=M.recovery(2,cause,'巡展'),done=M.recovery(3,cause,'巡展')
+  assert.equal(cached.waitMinutes,minutes)
+  assert.equal(cached.retryAt,expected)
+  assert.equal(done.observedAt,expected)
+  assert.equal(done.comparedWith,cached.observedAt)
+  assert.equal(done.retryAt,null)
+  assert.deepEqual(done.rows.map(x=>x.status),['new','changed'])
+  assert.equal(done.rows[1].previousTitle,'成都城市记忆巡展')
+  assert.deepEqual(done.missing.map(x=>x.label),['郑州工艺巡展展台'])
+  assert.equal(done.missing[0].observedAt,done.comparedWith)
+ }
+})
+test('48 recovery views preserve timing, sample identity and provenance',()=>{
+ for(const fault of ['connection','limit','overnight'])for(const word of ['春日','巡展','牡丹','']){
+  for(let step=0;step<4;step++){
+   const doc=M.recovery(step,fault,word)
+   assert.equal(doc.kind,'合成')
+   assert.equal(doc.attempts.length,step+1)
+   assert.equal(doc.attemptedAt,doc.attempts.at(-1).time)
+   assert.equal(doc.observedAt,doc.attempts.filter(x=>!x.error).at(-1)?.time??null)
+   assert.equal(doc.hits,step?doc.rows.length:null)
+   assert(doc.rows.every(r=>r.label.includes(word)&&r.observedAt===doc.observedAt))
+   assert([...doc.rows,...doc.missing].every(r=>r.url.startsWith('https://example.invalid/')))
+   assert(doc.missing.every(old=>!doc.rows.some(r=>r.url===old.url)))
+   assert.equal(doc.changes,step===3?doc.rows.filter(x=>x.status!=='same').length:null)
+   assert.equal(doc.cached,step===2)
+  }
+ }
+})
+test('recovery accepts only fixed synthetic choices',()=>{
+ for(const args of [[4],[null],['1'],[1,'custom'],[2,'limit','replacement']]){
+  assert.throws(()=>M.recovery(...args))
+ }
+})
 test('first sample has no comparison or implied new arrivals',()=>{
  const d=M.combine(0,preset,false)
  assert.deepEqual([d.unique,d.hits,d.absent.length],[5,5,0])
